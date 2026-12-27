@@ -4,6 +4,7 @@
 #include "QtDialogHost.h"
 
 #include "QtDialogControls.h"
+#include "QtSystemDialogs.h"
 #include <QWindow>
 #if defined(Q_OS_LINUX)
 #include <QtGui/qguiapplication_platform.h>
@@ -139,6 +140,11 @@ QtDialogHost::QtDialogHost(const SalLangDialog& dialog, const QtControlPainter& 
     if (auto* ownerHost = dynamic_cast<QtDialogHost*>(owner != nullptr ? owner->window() : nullptr);
         ownerHost != nullptr && ownerHost->parentWidget() == nullptr)
         setWindowModality(Qt::WindowModal);
+    if (owner != nullptr && owner->window()->property(BlocksOnlyOwner).toBool())
+    {
+        setWindowModality(Qt::WindowModal);
+        setProperty(BlocksOnlyOwner, true);
+    }
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     setAttribute(Qt::WA_DeleteOnClose, false);
@@ -174,6 +180,8 @@ std::unique_ptr<QtDialogControl> QtDialogHost::MakeControl(const DialogControlLa
             control = std::make_unique<QtDialogEdit>(*this, item);
         else if (c.Class == L"msctls_trackbar32")
             control = std::make_unique<QtDialogTrackBar>(*this, item);
+        else if (c.Class == L"msctls_hotkey32")
+            control = std::make_unique<QtDialogHotKey>(*this, item);
         else if (c.Class == L"SysDateTimePick32")
             control = std::make_unique<QtDialogDateTime>(*this, item);
         else
@@ -364,6 +372,7 @@ void QtDialogHost::ReleaseRunningOwned(QWidget* owner)
 {
     if (owner == nullptr)
         return;
+    const auto systems = QtOpenSystemDialogs(owner);
     for (QWidget* child : owner->findChildren<QWidget*>())
         if (auto* dialog = dynamic_cast<QtDialogHost*>(child); dialog != nullptr && dialog->isWindow() &&
                                                                 dialog->loop_ != nullptr)
@@ -371,6 +380,7 @@ void QtDialogHost::ReleaseRunningOwned(QWidget* owner)
             dialog->OwnerGoing();
             dialog->setParent(nullptr, dialog->windowFlags());
         }
+    QtCancelSystemDialogs(systems, true);
 }
 
 int QtDialogHost::Execute()
@@ -679,6 +689,8 @@ void QtDialogHost::keyPressEvent(QKeyEvent* event)
     }
     if (focus_ >= 0 && ForwardedKey(controls_[static_cast<size_t>(focus_)]->Id(), event->key(), event->modifiers()))
         return;
+    if (focus_ >= 0 && controls_[static_cast<size_t>(focus_)]->FirstKey(*event))
+        return;
     const std::vector<DialogKeyControl> keys = KeyControls();
     bool shift = (event->modifiers() & Qt::ShiftModifier) != 0;
     const bool alt = (event->modifiers() & Qt::AltModifier) != 0;
@@ -787,6 +799,8 @@ void QtDialogHost::keyReleaseEvent(QKeyEvent* event)
             button->KeyRelease(event->key());
         else if (auto* check = dynamic_cast<QtDialogCheck*>(controls_[static_cast<size_t>(focus_)].get()))
             check->KeyRelease(event->key());
+        else
+            controls_[static_cast<size_t>(focus_)]->KeyUp(*event);
     }
     QWidget::keyReleaseEvent(event);
 }
@@ -950,7 +964,7 @@ SalAccessibleNode QtDialogHost::AccessibleChild(int flat) const
     if (!AccessibleAt(controls_, flat, index, item))
         return SalAccessibleNode();
     const auto& control=controls_[static_cast<size_t>(index)];
-    SalAccessibleNode node = item>=0 ? control->AccessibleItem(item) : control->Accessible(index==focus_);
+    SalAccessibleNode node = item>=0 ? control->AccessibleItem(item) : control->Accessible(index==focus_ && (active_ || isWindow()));
     node.state.invisible |= !control->Visible();
     if(const auto clip=ControlClip(static_cast<size_t>(index)))
     {
@@ -968,6 +982,18 @@ SalAccessibleNode QtDialogHost::AccessibleChild(int flat) const
                dynamic_cast<const QtDialogDateTime*>(controls_[static_cast<size_t>(index)].get()) != nullptr)
             label--;
         node.name = controls_[static_cast<size_t>(label)]->Accessible(false).name;
+    }
+    if (node.role == SalAccessibleRole::HotKeyField && node.name.empty())
+    {
+        const QRect& field = control->Rect();
+        const QtDialogControl* before = nullptr;
+        for (const auto& other : controls_)
+            if (const QRect& r = other->Rect(); other != control && other->Visible() && r.left() < field.left() && r.top() <= field.center().y() &&
+                                                r.bottom() >= field.center().y() && r.height() <= 2 * field.height() &&
+                                                (before == nullptr || r.left() > before->Rect().left()))
+                before = other.get();
+        if (before != nullptr)
+            node.name = before->Accessible(false).name;
     }
     return node;
 }

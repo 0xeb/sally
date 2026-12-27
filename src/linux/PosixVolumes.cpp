@@ -75,7 +75,7 @@ std::string Unescape(const std::string& field)
 struct Mount
 {
     unsigned major = 0, minor = 0;
-    std::string root, point, options, type;
+    std::string root, point, options, type, source, superOptions;
 };
 
 bool ParseLine(const std::string& line, Mount& m)
@@ -96,6 +96,8 @@ bool ParseLine(const std::string& line, Mount& m)
     m.point = Unescape(f[4]);
     m.options = f[5];
     m.type = *(dash + 1);
+    m.source = f.end() - dash > 2 ? Unescape(*(dash + 2)) : std::string();
+    m.superOptions = f.end() - dash > 3 ? Unescape(*(dash + 3)) : std::string();
     return true;
 }
 
@@ -318,6 +320,54 @@ public:
 };
 
 PosixVolumes g_posixVolumes;
+}
+
+std::vector<SmbMount> SalSmbMountsFromMountInfo(const std::string& mountInfo)
+{
+    std::vector<SmbMount> out;
+    std::istringstream lines(mountInfo);
+    for (std::string line; std::getline(lines, line);)
+    {
+        Mount m;
+        if (!ParseLine(line, m) || (m.type != "cifs" && m.type != "smb3"))
+            continue;
+        const size_t host = m.source.find('/', 2);
+        const size_t folder = host == std::string::npos ? host : m.source.find('/', host + 1);
+        if (m.root != "/" && (folder == std::string::npos || m.source.substr(folder) != m.root))
+            continue;
+        SmbMount mount;
+        std::string bytes;
+        for (char c : m.source)
+            bytes += c == '%' ? std::string("%25") : std::string(1, c);
+        mount.source = SalWideFromUtf8(bytes);
+        mount.point = SalWidePathFromPosix(m.point);
+        std::istringstream options(m.superOptions);
+        for (std::string o; std::getline(options, o, ',');)
+            if (o.compare(0, 9, "username=") == 0)
+                mount.user = SalWideFromUtf8(o.substr(9));
+            else if (o.compare(0, 7, "domain=") == 0)
+                mount.domain = SalWideFromUtf8(o.substr(7));
+        out.push_back(mount);
+    }
+    return out;
+}
+
+std::vector<SmbMount> SalSmbMounts()
+{
+#ifdef __APPLE__
+    std::vector<SmbMount> out;
+    struct statfs* mounts = nullptr;
+    const int count = getmntinfo(&mounts, MNT_NOWAIT);
+    for (int i = 0; i < count; i++)
+        if (std::string(mounts[i].f_fstypename) == "smbfs" && mounts[i].f_owner == getuid())
+            out.push_back({SalWideFromUtf8(mounts[i].f_mntfromname), SalWidePathFromPosix(mounts[i].f_mntonname), std::wstring(), std::wstring()});
+    return out;
+#else
+    std::ifstream in("/proc/self/mountinfo");
+    std::stringstream text;
+    text << in.rdbuf();
+    return SalSmbMountsFromMountInfo(text.str());
+#endif
 }
 
 IVolumes* GetPosixVolumes() { return &g_posixVolumes; }

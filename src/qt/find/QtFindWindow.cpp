@@ -2227,6 +2227,8 @@ void QtFindWindow::OnDelete(bool toRecycle)
         QGuiApplication::setOverrideCursor(Qt::WaitCursor);
         const std::uint32_t error = QtPlatformShellDelete(static_cast<std::uintptr_t>(self->winId()), paths, recycle);
         QGuiApplication::restoreOverrideCursor();
+        if (self == nullptr) // closed with Sally meanwhile
+            return;
         if (error != 0 && error != ERROR_CANCELLED)
             QtMessageBox::Start(self->String(IDS_ERRORTITLE), QtPlatformErrorText(error), QtSystemIcon::Exclamation, self->Painter(),
                                 self);

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "SalWin32Posix.h"
+#include "SalWin32PosixGdi.h"
 #include "common/IEnvironment.h"
 #include "common/IFileEnumerator.h"
 #include "common/IFileSystem.h"
@@ -29,6 +30,9 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) __attribu
 SAL_PLUGIN_EXPORT CPluginInterfaceAbstract* SalPluginExportEntry(CSalamanderPluginEntryAbstract* salamander) SAL_PLUGIN_ASM("SalamanderPluginEntry");
 SAL_PLUGIN_EXPORT int SalPluginExportGetReqVer() SAL_PLUGIN_ASM("SalamanderPluginGetReqVer");
 SAL_PLUGIN_EXPORT int SalPluginExportGetSDKVer() SAL_PLUGIN_ASM("SalamanderPluginGetSDKVer");
+
+SAL_PLUGIN_EXPORT void* SalPluginBitmapSurface(HBITMAP bitmap);
+void* SalPluginBitmapSurface(HBITMAP bitmap) { return SalPosixBitmapSurface(bitmap); }
 
 CPluginInterfaceAbstract* SalPluginExportEntry(CSalamanderPluginEntryAbstract* salamander) { return SalamanderPluginEntry(salamander); }
 int SalPluginExportGetReqVer() { return SalamanderPluginGetReqVer(); }

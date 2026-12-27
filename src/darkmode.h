@@ -59,3 +59,5 @@ void DarkMode_DrawSunkenFrame(HDC hDC, const RECT* r, const DarkModeMainFramePal
 
 // Keep native scrollbar input/tracking, but retain visible themed arrow glyphs.
 void DarkMode_PaintConfigurationScrollbarArrows(HWND window);
+// A file panel's scroll bar control, themed with the rest when the panel creates it (dark in dark mode).
+void DarkMode_InstallPanelScrollbar(HWND scrollbar);

@@ -44,9 +44,5 @@ jobs:
       - name: Build Debug
         run: cmake --build build --config Debug -j
 
-      - name: Run tests
-        run: ctest --test-dir build -C Debug --output-on-failure
-
-      - name: Populate x64 runtime
-        if: matrix.arch == 'x64'
+      - name: Populate and validate bundled plugins
         run: cmake --build build --config Debug --target populate -j

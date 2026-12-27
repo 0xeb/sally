@@ -67,6 +67,8 @@ public:
         (void)text;
         return false;
     }
+    virtual bool FirstKey(const QKeyEvent& event) { (void)event; return false; }
+    virtual void KeyUp(const QKeyEvent& event) { (void)event; }
     virtual void MousePress(const QPoint& p, Qt::MouseButton button) { (void)p, (void)button; }
     virtual void MouseDoubleClick(const QPoint& p, Qt::MouseButton button) { MousePress(p, button); }
     virtual void MouseMove(const QPoint& p, Qt::MouseButtons buttons) { (void)p, (void)buttons; }
@@ -104,6 +106,7 @@ protected:
 class QtDialogHost : public QWidget, public SalAccessibleProvider
 {
 public:
+    static constexpr const char* BlocksOnlyOwner = "salBlocksOnlyOwner";
     QtDialogHost(const SalLangDialog& dialog, const QtControlPainter& painter, QWidget* owner,
                  const std::function<void(DialogLayout&, const QtGdiText&, const DialogBaseUnits&)>& adjust = {},
                  std::unique_ptr<QtControlPainter> ownedPainter = {});
@@ -128,6 +131,7 @@ public:
     void FocusEdge(bool last);
     std::uint32_t FocusedId() const;
     bool HasKeyboard() const { return active_; }
+    void StartWithoutKeyboard() { active_ = false; }
     const DialogLayout& Layout() const { return layout_; }
     void SetFocusTo(int index, bool byButton = false);
     void SetFocusToId(std::uint32_t id, bool byButton = false);

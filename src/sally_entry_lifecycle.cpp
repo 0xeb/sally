@@ -13,9 +13,6 @@
 #include "common/ui/StockIconTable.h"
 #include "common/ui/StockIconsWin32.h"
 #include "command_actions_native.h"
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-#include "common/update/BootUpdateCourtesy.h"
-#endif
 #include "windows_terminal_ui.h"
 #include "tabwnd.h"
 #include "SallyUrls.h"
@@ -67,7 +64,7 @@
 
 #include "bottombar_keycaps.h"
 #include "salext_cleanup.h"
-#include "common/Win32UpdateFileOps.h"
+#include "common/update/PlatformUpdateFileOps.h"
 #include "update_check.h"
 #include "common/ConfigProfile.h"
 #include "configuration_profiles.h"
@@ -156,7 +153,7 @@ static void CleanupUpdateLeftovers()
     if (!BuildModuleRelativePathW(NULL, L"", folder) || folder.empty())
         return;
     folder.pop_back(); // the separator
-    Sally::Update::Win32UpdateFileOps ops;
+    Sally::Update::PlatformUpdateFileOps ops;
     const std::vector<std::wstring> remaining = Sally::Update::CleanUpdateLeftovers(folder, ops);
     if (!remaining.empty())
         TRACE_I("CleanupUpdateLeftovers(): " << remaining.size() << " file(s) from an update still in use");
@@ -3950,9 +3947,6 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                     if (PublishConfigurationProfile(MainWindow->HWindow))
                         TaskList.SetProcessState(PROCESS_STATE_RUNNING, MainWindow->HWindow);
                     FinishConfigurationProfileStartup();
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-                    Sally::Update::InitializeBootUpdateCourtesy();
-#endif
 
                     // ask Salmon to check if there are old bug reports on disk that need to be sent
                     SalmonCheckBugs();

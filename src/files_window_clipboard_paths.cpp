@@ -72,6 +72,16 @@ static BOOL IsFileURLPathW(const std::wstring& path)
 
 BOOL PostProcessPathFromUserW(HWND parent, std::wstring& path)
 {
+    // smb://server/share: the UNC path of the same share
+    const SmbParse share = SmbUrlToUnc(path);
+    if (share == SmbParse::Ok)
+        return TRUE;
+    if (share == SmbParse::Invalid)
+    {
+        gPrompter->ShowError(LoadStrW(IDS_ERRORCHANGINGDIR), LoadStrW(IDS_THEPATHISINVALID));
+        return FALSE;
+    }
+
     if (!IsFileURLPathW(path) && IsPluginFSPath(path.c_str()))
         return TRUE;
 

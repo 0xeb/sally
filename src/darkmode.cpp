@@ -1420,6 +1420,15 @@ void DarkMode_ApplyGroupBoxThemeRecursive(HWND root)
 // Windows 11's active Explorer scrollbars may collapse their arrow artwork,
 // unlike the disabled ListBox bars. Keep explicit arrows in the native hit
 // regions; USER32 continues to own all range, capture and tracking behavior.
+void DarkMode_InstallPanelScrollbar(HWND scrollbar)
+{
+    // The panel creates its bars lazily, possibly after the startup theme walk: theme each one now.
+    // On Windows 11 the themed bar is the overlay style (thin at rest, arrows under the pointer), as in
+    // File Explorer; Windows draws it above anything painted into the control, so it is left as it is.
+    if (scrollbar != NULL && IsWindow(scrollbar))
+        DarkMode_ApplyListTreeThemeRecursive(scrollbar);
+}
+
 void DarkMode_PaintConfigurationScrollbarArrows(HWND window)
 {
     if (GetPropW(window, L"Sally.ConfigurationViewport") == NULL) return;

@@ -2,14 +2,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "QtPluginWindowsPosix.h"
+#include "QtPluginBars.h"
 
 #include "../QtGdiText.h"
 #include "../../controls/QtScrollBar.h"
 #include "../../controls/QtEditLine.h"
 #include "common/PaneViewport.h"
 #include "../../mainwindow/QtMainFrameSpec.h"
+#include "../../mainwindow/QtRebarRow.h"
 #include "../../mainwindow/QtToolTip.h"
+#include "../../dialogs/QtActionKeys.h"
 #include "../../dialogs/QtDialogHost.h"
+#include "../../dialogs/QtSystemDialogs.h"
 #include "../../dialogs/QtDialogControls.h"
 #include "SalWin32Posix.h"
 #include "SalWindowServices.h"
@@ -21,7 +25,12 @@
 #include <QCursor>
 #include <QFile>
 #include <QFileInfo>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QFocusEvent>
+#include <QMimeData>
+#include <QUrl>
+#include <QWindowStateChangeEvent>
 #include <QPixmap>
 #include <QGuiApplication>
 #include <QImage>
@@ -30,6 +39,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPointer>
+#include <QShortcut>
 #include <QThread>
 #include <QTimer>
 #include <QWindow>
@@ -86,11 +96,6 @@ QRect ClipRect(const Surface& s, const int32_t clip[4])
 }
 
 class Frame;
-std::function<QtToolTip*()>& ToolTipSource()
-{
-    static std::function<QtToolTip*()> source;
-    return source;
-}
 std::set<Frame*>& LiveFrames()
 {
     static std::set<Frame*> frames;
@@ -100,8 +105,24 @@ Frame* FrameOf(void* window);
 intptr_t ControlProc(void* window, uint32_t message, uintptr_t wParam, intptr_t lParam);
 const QtGdiText& TextOf(const SalFontSpec* font);
 
-int VirtualKey(int key)
+int VirtualKey(const QKeyEvent& e)
 {
+    const int key = e.key();
+    if ((e.modifiers() & Qt::KeypadModifier) != 0)
+    {
+        if (key >= Qt::Key_0 && key <= Qt::Key_9)
+            return VK_NUMPAD0 + (key - Qt::Key_0);
+        switch (key)
+        {
+        case Qt::Key_Asterisk: return VK_MULTIPLY;
+        case Qt::Key_Plus: return VK_ADD;
+        case Qt::Key_Minus: return VK_SUBTRACT;
+        case Qt::Key_Period:
+        case Qt::Key_Comma: return 0x6E;
+        case Qt::Key_Slash: return VK_DIVIDE;
+        default: break;
+        }
+    }
     if (key >= Qt::Key_A && key <= Qt::Key_Z)
         return 'A' + (key - Qt::Key_A);
     if (key >= Qt::Key_0 && key <= Qt::Key_9)
@@ -130,7 +151,8 @@ int VirtualKey(int key)
     case Qt::Key_Down: return VK_DOWN;
     case Qt::Key_Insert: return VK_INSERT;
     case Qt::Key_Delete: return VK_DELETE;
-    default: return 0;
+    case Qt::Key_Menu: return VK_APPS;
+    default: return static_cast<int>(QtSignKey(key));
     }
 }
 WPARAM MouseKeys(Qt::MouseButtons buttons, Qt::KeyboardModifiers modifiers)
@@ -140,6 +162,8 @@ WPARAM MouseKeys(Qt::MouseButtons buttons, Qt::KeyboardModifiers modifiers)
         k |= MK_LBUTTON;
     if ((buttons & Qt::RightButton) != 0)
         k |= MK_RBUTTON;
+    if ((buttons & Qt::MiddleButton) != 0)
+        k |= 0x0010;
     if ((modifiers & Qt::ShiftModifier) != 0)
         k |= MK_SHIFT;
     if ((modifiers & Qt::ControlModifier) != 0)
@@ -174,6 +198,8 @@ protected:
     void focusOutEvent(QFocusEvent*) override;
     bool focusNextPrevChild(bool) override { return false; }
     void timerEvent(QTimerEvent* e) override;
+    void dragEnterEvent(QDragEnterEvent* e) override;
+    void dropEvent(QDropEvent* e) override;
 };
 
 struct Bar
@@ -185,7 +211,8 @@ struct Bar
 class Frame final : public QWidget, public SalAccessibleProvider
 {
 public:
-    Frame(QWidget* parent, int kind, uint32_t style, uint32_t exStyle, SalWindowProc proc, intptr_t id, const std::wstring& text);
+    Frame(QWidget* parent, int kind, uint32_t style, uint32_t exStyle, SalWindowProc proc, intptr_t id, const std::wstring& text,
+          bool messageOnly = false);
     ~Frame() override;
     int kind;
     uint32_t style, exStyle;
@@ -224,6 +251,9 @@ public:
     int current = -1;
     Frame* edit = nullptr;
     std::unique_ptr<QtEditLine> editLine;
+    QWidget* embedded = nullptr;
+    bool never = false;
+    bool sized = false;
     bool trackLeave = false;
     QtDialogHost* listHost = nullptr;
     QtDialogListView* list = nullptr;
@@ -241,7 +271,7 @@ public:
     std::wstring Tooltip(int command) const;
 
     intptr_t Call(uint32_t message, uintptr_t wParam, intptr_t lParam);
-    int Border() const { return (exStyle & WS_EX_CLIENTEDGE) != 0 ? 2 : (exStyle & WS_EX_STATICEDGE) != 0 || (style & WS_BORDER) != 0 ? 1 : 0; }
+    int Border() const { return (exStyle & WS_EX_CLIENTEDGE) != 0 ? 2 : (exStyle & WS_EX_STATICEDGE) != 0 || (style & WS_CAPTION) == WS_BORDER ? 1 : 0; }
     QWidget* ClientParent() { return client != nullptr ? static_cast<QWidget*>(client) : this; }
     void Layout();
     intptr_t Notify(uint32_t message, uintptr_t wParam, intptr_t lParam);
@@ -250,6 +280,9 @@ public:
     void LayoutToolbar();
     void LayoutRebar();
     int RebarHeight() const;
+    void RebarChanged();
+    bool ClassicRebar() const;
+    int SizeState() const;
 
 protected:
     void paintEvent(QPaintEvent*) override;
@@ -303,7 +336,7 @@ protected:
         nm.hdr.hwndFrom = static_cast<HWND>(Handle(frame_));
         nm.hdr.idFrom = static_cast<UINT_PTR>(frame_->id);
         nm.hdr.code = LVN_KEYDOWN;
-        nm.wVKey = static_cast<WORD>(VirtualKey(e->key()));
+        nm.wVKey = static_cast<WORD>(VirtualKey(*e));
         QPointer<ListHost> alive(this);
         if (nm.wVKey != 0)
             frame_->Notify(WM_NOTIFY, static_cast<uintptr_t>(frame_->id), reinterpret_cast<intptr_t>(&nm));
@@ -442,7 +475,7 @@ void Client::resizeEvent(QResizeEvent*)
 {
     EnsureSurface();
     if (frame->kind == 0)
-        frame->Call(WM_SIZE, SIZE_RESTORED, PointParam(width(), height()));
+        frame->Call(WM_SIZE, frame->SizeState(), PointParam(width(), height()));
 }
 void Client::mousePressEvent(QMouseEvent* e)
 {
@@ -452,6 +485,8 @@ void Client::mousePressEvent(QMouseEvent* e)
         frame->Call(WM_LBUTTONDOWN, keys, PointParam(p.x(), p.y()));
     else if (e->button() == Qt::RightButton)
         frame->Call(WM_RBUTTONDOWN, keys, PointParam(p.x(), p.y()));
+    else if (e->button() == Qt::MiddleButton)
+        frame->Call(WM_MBUTTONDOWN, keys, PointParam(p.x(), p.y()));
 }
 void Client::mouseReleaseEvent(QMouseEvent* e)
 {
@@ -459,6 +494,8 @@ void Client::mouseReleaseEvent(QMouseEvent* e)
     const WPARAM keys = MouseKeys(e->buttons(), e->modifiers());
     if (e->button() == Qt::LeftButton)
         frame->Call(WM_LBUTTONUP, keys, PointParam(p.x(), p.y()));
+    else if (e->button() == Qt::MiddleButton)
+        frame->Call(WM_MBUTTONUP, keys, PointParam(p.x(), p.y()));
     else if (e->button() == Qt::RightButton)
     {
         const QPoint g = e->globalPosition().toPoint();
@@ -478,6 +515,36 @@ void Client::mouseDoubleClickEvent(QMouseEvent* e)
     const QPoint p = e->position().toPoint();
     if (e->button() == Qt::LeftButton)
         frame->Call(WM_LBUTTONDBLCLK, MouseKeys(e->buttons(), e->modifiers()), PointParam(p.x(), p.y()));
+    else
+        mousePressEvent(e);
+}
+void Client::dragEnterEvent(QDragEnterEvent* e)
+{
+    const QList<QUrl> urls = e->mimeData()->urls();
+    if (std::any_of(urls.begin(), urls.end(), [](const QUrl& url) { return url.isLocalFile(); }))
+        e->acceptProposedAction();
+}
+void Client::dropEvent(QDropEvent* e)
+{
+    std::vector<std::wstring> paths;
+    for (const QUrl& url : e->mimeData()->urls())
+        if (url.isLocalFile())
+            paths.push_back(url.toLocalFile().toStdWString());
+    if (paths.empty())
+        return;
+    e->setDropAction(Qt::CopyAction);
+    e->accept();
+    const QPoint at = e->position().toPoint();
+    QPointer<Client> self(this);
+    QTimer::singleShot(0, this, [self, paths, at] {
+        if (!self || FrameOf(self->frame) == nullptr)
+            return;
+        std::vector<const wchar_t*> names;
+        for (const std::wstring& path : paths)
+            names.push_back(path.c_str());
+        const SalDroppedFiles files{names.data(), static_cast<int>(names.size()), at.x(), at.y()};
+        self->frame->Call(WM_DROPFILES, reinterpret_cast<uintptr_t>(&files), 0);
+    });
 }
 QPointer<Frame>& PointerWindow()
 {
@@ -507,13 +574,18 @@ void Client::mouseMoveEvent(QMouseEvent* e)
 void Client::wheelEvent(QWheelEvent* e)
 {
     const QPoint g = e->globalPosition().toPoint();
-    const int delta = e->angleDelta().y();
-    const WPARAM keys = MouseKeys(e->buttons(), e->modifiers()) | (static_cast<WPARAM>(static_cast<uint16_t>(delta)) << 16);
-    frame->Call(WM_MOUSEWHEEL, keys, PointParam(g.x(), g.y()));
+    const WPARAM keys = MouseKeys(e->buttons(), e->modifiers());
+    const auto turned = [&](int delta) { return keys | (static_cast<WPARAM>(static_cast<uint16_t>(delta)) << 16); };
+    const QPoint delta = e->angleDelta();
+    QPointer<Client> alive(this);
+    if (delta.y() != 0)
+        frame->Call(WM_MOUSEWHEEL, turned(delta.y()), PointParam(g.x(), g.y()));
+    if (delta.x() != 0 && alive)
+        frame->Call(WM_MOUSEHWHEEL, turned(-delta.x()), PointParam(g.x(), g.y()));
 }
 void Client::keyPressEvent(QKeyEvent* e)
 {
-    const int vk = VirtualKey(e->key());
+    const int vk = VirtualKey(*e);
     const bool alt = (e->modifiers() & Qt::AltModifier) != 0;
     if (frame->Accelerate(e))
         return;
@@ -524,11 +596,13 @@ void Client::keyPressEvent(QKeyEvent* e)
     for (const QChar c : chars)
         if (c.unicode() >= 0x20 || c.unicode() == 0x08 || c.unicode() == 0x09 || c.unicode() == 0x0D || c.unicode() == 0x1B)
             messages.emplace_back(alt ? WM_SYSCHAR : WM_CHAR, c.unicode(), 1);
+    if (vk == VK_APPS || (vk == VK_F1 + 9 && (e->modifiers() & Qt::ShiftModifier) != 0))
+        messages.emplace_back(WM_CONTEXTMENU, reinterpret_cast<uintptr_t>(Handle(frame)), PointParam(-1, -1));
     frame->PostKeys(std::move(messages), e->modifiers());
 }
 void Client::keyReleaseEvent(QKeyEvent* e)
 {
-    const int vk = VirtualKey(e->key());
+    const int vk = VirtualKey(*e);
     if (vk != 0)
         frame->PostKeys({{(e->modifiers() & Qt::AltModifier) != 0 ? WM_SYSKEYUP : WM_KEYUP, static_cast<uintptr_t>(vk), 0xC0000001}}, e->modifiers());
 }
@@ -555,7 +629,7 @@ void Client::timerEvent(QTimerEvent* e)
         }
 }
 
-Frame::Frame(QWidget* parent, int k, uint32_t st, uint32_t ex, SalWindowProc p, intptr_t i, const std::wstring& t)
+Frame::Frame(QWidget* parent, int k, uint32_t st, uint32_t ex, SalWindowProc p, intptr_t i, const std::wstring& t, bool messageOnly)
     : QWidget(parent, parent == nullptr ? Qt::Window : Qt::Widget), kind(k), style(st), exStyle(ex), proc(p), id(i), text(t)
 {
     if (kind != 0)
@@ -576,6 +650,7 @@ Frame::Frame(QWidget* parent, int k, uint32_t st, uint32_t ex, SalWindowProc p, 
     if (parent == nullptr)
     {
         setWindowTitle(QString::fromStdWString(text));
+        setProperty(QtDialogHost::BlocksOnlyOwner, true);
         Qt::WindowFlags flags = (exStyle & WS_EX_TOOLWINDOW) != 0 ? Qt::Tool : Qt::Window;
         if ((exStyle & WS_EX_TOOLWINDOW) != 0)
             setAttribute(Qt::WA_MacAlwaysShowToolWindow);
@@ -589,12 +664,27 @@ Frame::Frame(QWidget* parent, int k, uint32_t st, uint32_t ex, SalWindowProc p, 
             setAttribute(Qt::WA_ShowWithoutActivating);
         }
         setWindowFlags(flags);
-        create();
+        never = messageOnly;
+        if (!never)
+            create();
     }
     setObjectName(parent == nullptr ? QStringLiteral("pluginWindow") : QStringLiteral("pluginChildWindow"));
     setAccessibleName(QString::fromStdWString(text));
     if (kind == 0)
         client = new Client(this, this);
+    if (parent == nullptr && client != nullptr)
+    {
+        setProperty("fidelityWindow", true);
+        client->setProperty("fidelityClient", true);
+#ifdef Q_OS_MACOS
+        auto* trash = new QShortcut(QKeySequence(Qt::META | Qt::Key_Backspace), client);
+        trash->setContext(Qt::WidgetShortcut);
+        trash->setAutoRepeat(false);
+        connect(trash, &QShortcut::activated, this, [this] {
+            PostKeys({{SAL_WM_MOVETOTRASH, 0, 0}}, Qt::MetaModifier);
+        });
+#endif
+    }
     for (int b = 0; b < 2 && kind == 0; ++b)
     {
         bars[b] = new QtScrollBar(b == SB_VERT, this);
@@ -677,10 +767,18 @@ void Frame::Layout()
         edit->setGeometry(rect().adjusted(2, 2, -2 - 17, -2));
     if (editLine)
         editLine->SetLayout(&TextOf(nullptr), 3, 1, width());
+    if (embedded != nullptr)
+        embedded->setGeometry(rect());
     if (kind == 1)
         LayoutToolbar();
     if (kind == 2)
         LayoutRebar();
+}
+int Frame::SizeState() const
+{
+    if (parentWidget() != nullptr)
+        return SIZE_RESTORED;
+    return isMinimized() ? SIZE_MINIMIZED : isMaximized() && !isFullScreen() ? SIZE_MAXIMIZED : SIZE_RESTORED;
 }
 void Frame::paintEvent(QPaintEvent*)
 {
@@ -732,6 +830,23 @@ void Frame::paintEvent(QPaintEvent*)
     if (kind == 2)
     {
         p.fillRect(rect(), face);
+        if (ClassicRebar())
+        {
+            int bottom = 0;
+            for (size_t i = 0; i < bands.size(); ++i)
+            {
+                if (i > 0 && bands[i].breakLine)
+                {
+                    p.fillRect(0, bottom, width(), 1, QColor(166, 166, 166));
+                    p.fillRect(0, bottom + 1, width(), 1, QColor(255, 255, 255));
+                    bottom += RebarBandSeparator;
+                }
+                int row = bands[i].minHeight;
+                while (i + 1 < bands.size() && !bands[i + 1].breakLine)
+                    row = std::max(row, bands[++i].minHeight);
+                bottom += row;
+            }
+        }
         return;
     }
     if (kind == 3 || kind == 4)
@@ -796,6 +911,9 @@ void Frame::changeEvent(QEvent* e)
 {
     if (e->type() == QEvent::ActivationChange && kind == 0 && parentWidget() == nullptr)
         Call(WM_ACTIVATE, isActiveWindow() ? 1   : WA_INACTIVE, 0);
+    if (e->type() == QEvent::WindowStateChange && kind == 0 && parentWidget() == nullptr &&
+        isMinimized() != ((static_cast<QWindowStateChangeEvent*>(e)->oldState() & Qt::WindowMinimized) != 0))
+        Call(WM_SIZE, SizeState(), isMinimized() ? 0 : PointParam(client->width(), client->height()));
     QWidget::changeEvent(e);
 }
 intptr_t Frame::Notify(uint32_t message, uintptr_t wParam, intptr_t lParam)
@@ -819,7 +937,7 @@ bool Frame::Accelerate(QKeyEvent* e)
     for (QWidget* w = this; w != nullptr; w = w->parentWidget())
         if (Frame* f = FrameOf(w))
             top = f;
-    const int vk = VirtualKey(e->key());
+    const int vk = VirtualKey(*e);
     if (vk == 0 || top->accelerators == nullptr)
         return false;
     const int mods = ((e->modifiers() & Qt::ShiftModifier) != 0 ? 4 : 0) | ((e->modifiers() & Qt::ControlModifier) != 0 ? 8 : 0) |
@@ -876,7 +994,7 @@ void Frame::keyPressEvent(QKeyEvent* e)
                 if (changed)
                     text = editLine->Text();
                 update();
-                const int vk = VirtualKey(e->key());
+                const int vk = VirtualKey(*e);
                 if (vk)
                     Call(WM_KEYDOWN, vk, 1);
                 return;
@@ -885,7 +1003,7 @@ void Frame::keyPressEvent(QKeyEvent* e)
     }
     if (Accelerate(e) || kind != 0)
         return;
-    const int vk = VirtualKey(e->key());
+    const int vk = VirtualKey(*e);
     if (vk != 0)
         PostKeys({{(e->modifiers() & Qt::AltModifier) != 0 ? WM_SYSKEYDOWN : WM_KEYDOWN, static_cast<uintptr_t>(vk), 1}}, e->modifiers());
 }
@@ -902,7 +1020,7 @@ void Frame::mouseMoveEvent(QMouseEvent* e)
     }
     if (kind == 1)
     {
-        QtToolTip* tip = ToolTipSource() ? ToolTipSource()() : nullptr;
+        QtToolTip* tip = PluginToolTip();
         if (tip != nullptr)
         {
             int command = 0;
@@ -932,7 +1050,7 @@ void Frame::mouseMoveEvent(QMouseEvent* e)
 void Frame::leaveEvent(QEvent* e)
 {
     if (kind == 1)
-        if (QtToolTip* tip = ToolTipSource() ? ToolTipSource()() : nullptr)
+        if (QtToolTip* tip = PluginToolTip())
             tip->SetCurrent(nullptr, 0, {});
     QWidget::leaveEvent(e);
 }
@@ -987,15 +1105,77 @@ void Frame::LayoutToolbar()
         x += w;
     }
 }
+bool Frame::ClassicRebar() const
+{
+    return !bands.empty() && std::all_of(bands.begin(), bands.end(), [](const Band& b) { return (b.style & RBBS_NOGRIPPER) != 0; });
+}
+void Frame::RebarChanged()
+{
+    LayoutRebar();
+    const int height = RebarHeight();
+    if (height == notifiedHeight)
+        return;
+    notifiedHeight = height;
+    if (ClassicRebar())
+        resize(width(), height);
+    for (const UINT code : {RBN_HEIGHTCHANGE, RBN_AUTOSIZE})
+    {
+        NMHDR header{};
+        header.hwndFrom = static_cast<HWND>(Handle(this));
+        header.idFrom = static_cast<UINT_PTR>(id);
+        header.code = code;
+        Notify(WM_NOTIFY, static_cast<uintptr_t>(id), reinterpret_cast<intptr_t>(&header));
+    }
+}
 int Frame::RebarHeight() const
 {
     int h = 0;
+    if (ClassicRebar())
+    {
+        int row = 0;
+        for (size_t i = 0; i < bands.size(); ++i)
+        {
+            if (i > 0 && bands[i].breakLine)
+                h += row + RebarBandSeparator, row = 0;
+            row = std::max(row, bands[i].minHeight);
+        }
+        return h + row;
+    }
     for (const Band& b : bands)
         h = std::max(h, b.minHeight);
     return h + 4;
 }
 void Frame::LayoutRebar()
 {
+    if (ClassicRebar())
+    {
+        int top = 0;
+        for (size_t i = 0; i < bands.size();)
+        {
+            std::vector<QtRebarRowBand> fit;
+            int height = 0;
+            const size_t first = i;
+            do
+            {
+                fit.push_back({bands[i].width, bands[i].minWidth + RebarPostChild});
+                height = std::max(height, bands[i].minHeight);
+            } while (++i < bands.size() && !bands[i].breakLine);
+            const std::vector<int> widths = LayoutRebarRow(width(), fit);
+            int left = 0;
+            for (size_t b = 0; b < widths.size(); ++b)
+            {
+                if (QWidget* child = bands[first + b].child)
+                {
+                    child->setGeometry(left, top, std::max(0, widths[b] - RebarPostChild), height);
+                    child->show();
+                }
+                left += widths[b] + RebarBandSeparator;
+            }
+            top += height + RebarBandSeparator;
+        }
+        update();
+        return;
+    }
     int x = 2;
     for (size_t i = 0; i < bands.size(); ++i)
     {
@@ -1089,6 +1269,16 @@ intptr_t Frame::ControlMessage(uint32_t message, uintptr_t wParam, intptr_t lPar
 {
     if (kind == 5 && list != nullptr && message >= LVM_FIRST && message < LVM_FIRST + 0x100)
         return ListMessage(message, wParam, lParam);
+    if (kind == 2 && message == RB_DELETEBAND)
+    {
+        if (wParam >= bands.size())
+            return FALSE;
+        if (bands[wParam].child != nullptr)
+            bands[wParam].child->hide();
+        bands.erase(bands.begin() + static_cast<std::ptrdiff_t>(wParam));
+        RebarChanged();
+        return TRUE;
+    }
     switch (message)
     {
     case TB_BUTTONSTRUCTSIZE:
@@ -1189,18 +1379,9 @@ intptr_t Frame::ControlMessage(uint32_t message, uintptr_t wParam, intptr_t lPar
         if (message == RB_SETBANDINFOW && wParam < bands.size())
             bands[wParam] = band;
         else
-            bands.push_back(band);
-        LayoutRebar();
-        const int height = RebarHeight();
-        if (height != notifiedHeight)
-        {
-            notifiedHeight = height;
-            NMHDR header{};
-            header.hwndFrom = static_cast<HWND>(Handle(this));
-            header.idFrom = static_cast<UINT_PTR>(id);
-            header.code = RBN_HEIGHTCHANGE;
-            Notify(WM_NOTIFY, static_cast<uintptr_t>(id), reinterpret_cast<intptr_t>(&header));
-        }
+            bands.insert(message == RB_INSERTBANDW && wParam < bands.size() ? bands.begin() + static_cast<std::ptrdiff_t>(wParam) : bands.end(),
+                         band);
+        RebarChanged();
         return TRUE;
     }
     case RB_GETBARHEIGHT:
@@ -1247,6 +1428,14 @@ intptr_t Frame::ControlMessage(uint32_t message, uintptr_t wParam, intptr_t lPar
             *r = RECT{2, 0, 2, 0};
         return TRUE;
     }
+    case EM_SETPASSWORDCHAR:
+        if (editLine)
+        {
+            style = wParam ? style | ES_PASSWORD : style & ~static_cast<uint32_t>(ES_PASSWORD);
+            editLine->SetPasswordMask(static_cast<wchar_t>(wParam));
+            update();
+        }
+        return 0;
     case EM_SETREADONLY:
         if (!editLine)
             return FALSE;
@@ -1671,7 +1860,7 @@ int OwnIsEnabled(void* window)
 int OwnShow(void* window, int command)
 {
     Frame* f = FrameOf(window);
-    if (f == nullptr)
+    if (f == nullptr || f->never)
         return FALSE;
     const bool was = f->isVisible();
     const bool activates = command != SW_HIDE && command != SW_SHOWNOACTIVATE && command != SW_SHOWNA &&
@@ -1693,14 +1882,27 @@ int OwnShow(void* window, int command)
     case SW_SHOWMAXIMIZED: f->showMaximized(); break;
     case SW_MINIMIZE:
     case SW_SHOWMINNOACTIVE: f->showMinimized(); break;
-    case SW_RESTORE: f->showNormal(); break;
+    case SW_RESTORE:
+        if (f->isMinimized())
+        {
+            f->setWindowState(f->windowState() & ~Qt::WindowMinimized);
+            f->show();
+        }
+        else
+            f->showNormal();
+        break;
     default: f->show(); break;
     }
-    if (f->parentWidget() == nullptr && command != SW_HIDE)
+    if (f->parentWidget() == nullptr && command != SW_HIDE && command != SW_MINIMIZE && command != SW_SHOWMINNOACTIVE)
     {
         f->raise();
         if (activates)
             f->activateWindow();
+        if (!f->sized && f->client != nullptr)
+        {
+            f->sized = true;
+            f->Call(WM_SIZE, static_cast<uintptr_t>(f->SizeState()), PointParam(f->client->width(), f->client->height()));
+        }
     }
     return was ? TRUE : FALSE;
 }
@@ -1784,13 +1986,39 @@ int OwnSetPos(void* window, int x, int y, int cx, int cy, uint32_t flags)
     Frame* f = FrameOf(window);
     if (f == nullptr)
         return FALSE;
-    QRect r = f->parentWidget() == nullptr ? f->geometry() : f->geometry();
+    if (f->parentWidget() == nullptr && (flags & SWP_FRAMECHANGED) != 0 && (f->style & WS_CAPTION) == 0 && !f->isFullScreen() &&
+        (flags & (SWP_NOMOVE | SWP_NOSIZE)) == 0)
+    {
+        int32_t whole[4];
+        for (int i = 0; i < OwnScreens(i, whole, nullptr); ++i)
+            if (whole[0] == x && whole[1] == y && whole[2] - whole[0] == cx && whole[3] - whole[1] == cy)
+            {
+                f->setWindowState(f->windowState() | Qt::WindowFullScreen);
+                if (OwnWindowless())
+                    f->setGeometry(x, y, cx, cy);
+                return TRUE;
+            }
+    }
+    if (f->isFullScreen())
+    {
+        if ((f->style & WS_CAPTION) == WS_CAPTION)
+            f->setWindowState(f->windowState() & ~Qt::WindowFullScreen);
+        if (!OwnWindowless() || f->isFullScreen())
+            return TRUE;
+    }
+    QRect r = f->geometry();
+    if (f->parentWidget() == nullptr)
+    {
+        const QRect frame = f->frameGeometry();
+        x += r.left() - frame.left(), y += r.top() - frame.top();
+        cx -= frame.width() - r.width(), cy -= frame.height() - r.height();
+    }
     if ((flags & SWP_NOMOVE) == 0)
         r.moveTo(x, y);
     if ((flags & SWP_NOSIZE) == 0)
         r.setSize(QSize(std::max(cx, 0), std::max(cy, 0)));
     f->setGeometry(r);
-    if ((flags & SWP_SHOWWINDOW) != 0)
+    if ((flags & SWP_SHOWWINDOW) != 0 && !f->never)
         f->show();
     if ((flags & SWP_HIDEWINDOW) != 0)
         f->hide();
@@ -1830,12 +2058,13 @@ void* OwnCreateWindow(void* parent, int kind, uint32_t style, uint32_t exStyle, 
 {
     if (!OnUi())
         return nullptr;
-    Frame* p = FrameOf(parent);
+    const bool messageOnly = parent == HWND_MESSAGE;
+    Frame* p = messageOnly ? nullptr : FrameOf(parent);
     QWidget* parentWidget = (style & WS_CHILD) != 0 && p != nullptr ? p->ClientParent() : nullptr;
     if (qEnvironmentVariableIntValue("SALLY_PLUGIN_WINDOW_TRACE") >= 2 && rect != nullptr)
         fprintf(stderr, "plugin window: create kind %d style %08X at %d,%d %dx%d\n", kind, static_cast<unsigned>(style), rect[0],
                 rect[1], rect[2], rect[3]);
-    auto* f = new Frame(parentWidget, kind, style, exStyle, proc, id, text != nullptr ? text : L"");
+    auto* f = new Frame(parentWidget, kind, style, exStyle, proc, id, text != nullptr ? text : L"", messageOnly);
     const bool place = rect != nullptr && rect[0] != CW_USEDEFAULT;
     const bool size = rect != nullptr && rect[2] != CW_USEDEFAULT;
     const int height = kind == 3 ? 21 : (size ? std::max(rect[3], 0) : 0);
@@ -1846,7 +2075,7 @@ void* OwnCreateWindow(void* parent, int kind, uint32_t style, uint32_t exStyle, 
     else
     {
         QWidget* main = QApplication::activeWindow();
-        const QRect over = main != nullptr ? main->geometry() : QRect(100, 100, 800, 600);
+        const QRect over = main != nullptr && main->isVisible() ? main->geometry() : QRect(100, 100, 800, 600);
         f->setGeometry(place ? rect[0] : over.left(), place ? rect[1] : over.top(), size ? std::max(rect[2], 100) : over.width(),
                        size ? std::max(rect[3], 100) : over.height());
         if (p != nullptr && f->windowHandle() != nullptr && p->window()->windowHandle() != nullptr)
@@ -1910,16 +2139,20 @@ const QtGdiText& FontText(const SalFontSpec* font)
 bool EndRunningDialogs()
 {
     std::vector<QtDialogHost*> running;
+    auto own = QtOpenSystemDialogs(nullptr);
     for (Frame* f : LiveFrames())
+    {
         for (QWidget* child : f->findChildren<QWidget*>(Qt::FindDirectChildrenOnly))
             if (auto* dialog = dynamic_cast<QtDialogHost*>(child); dialog != nullptr && dialog->isWindow() && dialog->Running())
                 running.push_back(dialog);
+        for (const auto& dialog : QtOpenSystemDialogs(f))
+            own.push_back(dialog);
+    }
     for (QtDialogHost* dialog : running)
         dialog->OwnerGoing();
-    return !running.empty();
+    QtCancelSystemDialogs(own, false);
+    return !running.empty() || !own.empty();
 }
-
-void SetToolTipSource(std::function<QtToolTip*()> source) { ToolTipSource() = std::move(source); }
 
 int OwnDestroyWindow(void* window)
 {
@@ -2013,9 +2246,32 @@ int OwnKillTimer(void* window, uintptr_t id)
     f->timers.erase(it);
     return TRUE;
 }
+namespace
+{
+QPointer<Frame>& Captured()
+{
+    static QPointer<Frame> window;
+    return window;
+}
+}
+QImage SurfaceCopy(void* surface)
+{
+    const Surface* s = SurfaceOf(surface);
+    return s != nullptr ? s->image.copy() : QImage();
+}
+QImage* SurfacePicture(void* surface)
+{
+    Surface* s = SurfaceOf(surface);
+    return s != nullptr ? &s->image : nullptr;
+}
+void* OwnGetCapture()
+{
+    Frame* window = Captured().data();
+    return window != nullptr ? Handle(window) : nullptr;
+}
 void* OwnSetCapture(void* window)
 {
-    static QPointer<Frame> captured;
+    QPointer<Frame>& captured = Captured();
     Frame* before = captured.data();
     if (before != nullptr && before->client != nullptr)
         before->client->releaseMouse();
@@ -2169,6 +2425,12 @@ int OwnSetCursor(void* window, int shape)
         case 32644: shown = QCursor(Qt::SizeHorCursor); break;
         case 32645: shown = QCursor(Qt::SizeVerCursor); break;
         case 32514: shown = QCursor(Qt::WaitCursor); break;
+        case 0: shown = QCursor(Qt::BlankCursor); break;
+        case 32515: shown = QCursor(Qt::CrossCursor); break;
+        case 32642: shown = QCursor(Qt::SizeFDiagCursor); break;
+        case 32643: shown = QCursor(Qt::SizeBDiagCursor); break;
+        case 32646: shown = QCursor(Qt::SizeAllCursor); break;
+        case 32649: shown = QCursor(Qt::PointingHandCursor); break;
         default: break;
         }
     f->setCursor(shown);
@@ -2363,6 +2625,233 @@ int OwnBlit(void* target, const int32_t clip[4], int x, int y, int cx, int cy, v
     p.setClipRect(ClipRect(*to, clip));
     p.drawImage(QRect(x, y, cx, cy), part);
     return 1;
+}
+int OwnFillPattern(void* surface, const int32_t clip[4], const int32_t rect[4], const uint8_t rows[8], int originX, int originY,
+                   uint32_t color, uint32_t background, int rop)
+{
+    Surface* s = SurfaceOf(surface);
+    if (s == nullptr || rect == nullptr || rows == nullptr)
+        return 0;
+    const QRect area = QRect(QPoint(rect[0], rect[1]), QPoint(rect[2] - 1, rect[3] - 1)) & ClipRect(*s, clip);
+    const QRgb ink = ColorOf(color).rgb(), paper = ColorOf(background).rgb();
+    for (int y = area.top(); y <= area.bottom(); ++y)
+    {
+        auto* line = reinterpret_cast<QRgb*>(s->image.scanLine(y));
+        const uint8_t row = rows[(y - originY) & 7];
+        for (int x = area.left(); x <= area.right(); ++x)
+        {
+            const bool set = ((row >> (7 - ((x - originX) & 7))) & 1) != 0;
+            if (rop == 1)
+                line[x] = set ? (line[x] ^ 0x00FFFFFF) | 0xFF000000u : line[x];
+            else
+                line[x] = set ? paper : ink;
+        }
+    }
+    return 1;
+}
+int OwnDrawPixels(void* surface, const int32_t clip[4], const int32_t target[4], const void* pixels, int stride, int cx, int cy,
+                  const int32_t source[4], int smooth)
+{
+    Surface* s = SurfaceOf(surface);
+    if (s == nullptr || target == nullptr || source == nullptr || pixels == nullptr || cx <= 0 || cy <= 0)
+        return 0;
+    const QRect to(target[0], target[1], target[2], target[3]), from(source[0], source[1], source[2], source[3]);
+    const QRect shown = to & ClipRect(*s, clip);
+    if (from.isEmpty())
+        return 0;
+    if (shown.isEmpty() || !QRect(0, 0, cx, cy).contains(from))
+        return shown.isEmpty() ? 1 : 0;
+    const auto rowOf = [&](int y) {
+        return reinterpret_cast<const QRgb*>(static_cast<const uchar*>(pixels) + static_cast<std::ptrdiff_t>(y) * stride);
+    };
+    const auto at = [](int offset, int length, int extent) {
+        return static_cast<int64_t>(offset) * (static_cast<int64_t>(extent) << 16) / length;
+    };
+    const bool shrinks = to.width() < from.width() || to.height() < from.height();
+    if (smooth == 0 || to.size() == from.size())
+    {
+        std::vector<int> columns(static_cast<size_t>(shown.width()));
+        for (int x = 0; x < shown.width(); ++x)
+            columns[static_cast<size_t>(x)] = from.left() + static_cast<int>(at(shown.left() - to.left() + x, to.width(), from.width()) >> 16);
+        for (int y = shown.top(); y <= shown.bottom(); ++y)
+        {
+            const QRgb* line = rowOf(from.top() + static_cast<int>(at(y - to.top(), to.height(), from.height()) >> 16));
+            auto* out = reinterpret_cast<QRgb*>(s->image.scanLine(y)) + shown.left();
+            for (int x = 0; x < shown.width(); ++x)
+                out[x] = line[columns[static_cast<size_t>(x)]] | 0xFF000000u;
+        }
+        return 1;
+    }
+    if (!shrinks)
+    {
+        struct Between
+        {
+            int first, second;
+            float part;
+        };
+        const auto steps = [](int skipped, int count, int length, int extent, int start) {
+            std::vector<Between> all;
+            all.reserve(static_cast<size_t>(count));
+            const float step = static_cast<float>(extent) / static_cast<float>(length);
+            constexpr int Run = 256;
+            float place = 0;
+            for (int i = skipped / Run * Run; i < skipped + count; ++i, place += step)
+            {
+                if (i % Run == 0)
+                    place = static_cast<float>(static_cast<double>(i) * extent / length);
+                if (i < skipped)
+                    continue;
+                const int first = std::min(static_cast<int>(place), extent - 1);
+                all.push_back({start + first, start + std::min(first + 1, extent - 1), std::min(place - static_cast<float>(first), 1.0f)});
+            }
+            return all;
+        };
+        const std::vector<Between> columns = steps(shown.left() - to.left(), shown.width(), to.width(), from.width(), from.left());
+        const std::vector<Between> lines = steps(shown.top() - to.top(), shown.height(), to.height(), from.height(), from.top());
+        for (int y = 0; y < shown.height(); ++y)
+        {
+            const Between& l = lines[static_cast<size_t>(y)];
+            const QRgb *above = rowOf(l.first), *below = rowOf(l.second);
+            auto* out = reinterpret_cast<QRgb*>(s->image.scanLine(shown.top() + y)) + shown.left();
+            for (int x = 0; x < shown.width(); ++x)
+            {
+                const Between& c = columns[static_cast<size_t>(x)];
+                const QRgb a = above[c.first], b = above[c.second], d = below[c.first], e = below[c.second];
+                if (((a ^ b) | (a ^ d) | (a ^ e)) << 8 == 0)
+                {
+                    out[x] = a | 0xFF000000u;
+                    continue;
+                }
+                const auto mix = [&](int shift) {
+                    const auto of = [shift](QRgb pixel) { return static_cast<float>((pixel >> shift) & 0xFF); };
+                    const float up = of(a) + (of(b) - of(a)) * c.part, down = of(d) + (of(e) - of(d)) * c.part;
+                    return std::clamp(static_cast<int>(up + (down - up) * l.part + 0.5f), 0, 255);
+                };
+                out[x] = qRgb(mix(16), mix(8), mix(0));
+            }
+        }
+        return 1;
+    }
+    struct Span
+    {
+        int first, last;
+    };
+    const auto span = [&at](int offset, int length, int extent, int start) {
+        const int first = static_cast<int>(at(offset, length, extent) >> 16);
+        const int next = static_cast<int>(at(offset + 1, length, extent) >> 16);
+        return Span{start + first, start + std::max(first, next - 1)};
+    };
+    std::vector<Span> columns;
+    for (int x = shown.left(); x <= shown.right(); ++x)
+        columns.push_back(span(x - to.left(), to.width(), from.width(), from.left()));
+    std::vector<uint64_t> sums(columns.size() * 3);
+    for (int y = shown.top(); y <= shown.bottom(); ++y)
+    {
+        const Span lines = span(y - to.top(), to.height(), from.height(), from.top());
+        std::fill(sums.begin(), sums.end(), 0);
+        for (int l = lines.first; l <= lines.last; ++l)
+        {
+            const QRgb* line = rowOf(l);
+            for (size_t c = 0; c < columns.size(); ++c)
+                for (int x = columns[c].first; x <= columns[c].last; ++x)
+                    sums[c * 3] += (line[x] >> 16) & 0xFF, sums[c * 3 + 1] += (line[x] >> 8) & 0xFF, sums[c * 3 + 2] += line[x] & 0xFF;
+        }
+        auto* out = reinterpret_cast<QRgb*>(s->image.scanLine(y)) + shown.left();
+        for (size_t c = 0; c < columns.size(); ++c)
+        {
+            const uint64_t n = static_cast<uint64_t>(columns[c].last - columns[c].first + 1) * static_cast<uint64_t>(lines.last - lines.first + 1);
+            out[c] = qRgb(static_cast<int>(sums[c * 3] / n), static_cast<int>(sums[c * 3 + 1] / n), static_cast<int>(sums[c * 3 + 2] / n));
+        }
+    }
+    return 1;
+}
+uint32_t OwnStatusBar(void* pixels, int stride, int cx, int cy, const int32_t* panes, int count, int grip)
+{
+    const QtControlPainter& light = QtLightControls();
+    const SalRgb ink = light.Colors().systemText;
+    if (pixels != nullptr && cx > 0 && cy > 0)
+    {
+        QImage image(static_cast<uchar*>(pixels), cx, cy, stride, QImage::Format_RGB32);
+        std::vector<QRect> parts;
+        for (int i = 0; i < count; ++i)
+        {
+            const int32_t* r = panes + static_cast<ptrdiff_t>(i) * 4;
+            parts.emplace_back(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+        }
+        light.StatusBar(image, image.rect(), parts, grip != 0);
+    }
+    return static_cast<uint32_t>(ink.R | (ink.G << 8) | (ink.B << 16));
+}
+int OwnReadSurface(void* surface, void* pixels, int stride, int cx, int cy)
+{
+    Surface* s = SurfaceOf(surface);
+    if (s == nullptr || pixels == nullptr || cx <= 0 || cy <= 0 || stride < cx * 4 || cx > s->image.width() || cy > s->image.height())
+        return 0;
+    const QImage image = s->image.format() == QImage::Format_ARGB32_Premultiplied ? s->image.convertToFormat(QImage::Format_ARGB32) : s->image;
+    for (int y = 0; y < cy; ++y)
+        std::copy_n(image.constScanLine(y), static_cast<size_t>(cx) * 4, static_cast<uchar*>(pixels) + static_cast<size_t>(y) * static_cast<size_t>(stride));
+    return 1;
+}
+int OwnWriteAlpha(void* surface, int x, int y, const void* pixels, int stride, int cx, int cy)
+{
+    Surface* s = SurfaceOf(surface);
+    if (s == nullptr || pixels == nullptr || cx <= 0 || cy <= 0 || stride < cx * 4)
+        return 0;
+    QPainter p(&s->image);
+    p.setCompositionMode(QPainter::CompositionMode_Source);
+    p.drawImage(x, y, QImage(static_cast<const uchar*>(pixels), cx, cy, stride, QImage::Format_ARGB32));
+    return 1;
+}
+int OwnAcceptDrops(void* window, int on)
+{
+    Frame* f = FrameOf(window);
+    if (f == nullptr || f->client == nullptr)
+        return FALSE;
+    f->client->setAcceptDrops(on != 0);
+    return TRUE;
+}
+void* OwnEmbed(void* parent, QWidget* widget)
+{
+    Frame* p = FrameOf(parent);
+    if (p == nullptr || widget == nullptr)
+        return nullptr;
+    auto* f = new Frame(p->ClientParent(), 6, WS_CHILD | WS_VISIBLE, 0, nullptr, 0, L"");
+    f->embedded = widget;
+    widget->setParent(f);
+    widget->show();
+    f->Layout();
+    f->show();
+    return Handle(f);
+}
+QWidget* OwnEmbedded(void* window)
+{
+    Frame* f = FrameOf(window);
+    return f != nullptr ? f->embedded : nullptr;
+}
+int OwnVirtualKey(const QKeyEvent& e) { return VirtualKey(e); }
+QWidget* OwnTopWidget(void* window)
+{
+    Frame* f = FrameOf(window);
+    return f != nullptr ? f->window() : nullptr;
+}
+QImage OwnListImage(const SalImageList* list, int index)
+{
+    Surface* strip = list != nullptr ? SurfaceOf(list->surface) : nullptr;
+    if (strip == nullptr || index < 0 || index >= list->count)
+        return {};
+    QImage image = strip->image.copy(index * list->cx, 0, list->cx, list->cy).convertToFormat(QImage::Format_ARGB32);
+    if (list->alpha == 0 && list->hasMask != 0)
+    {
+        const QRgb hole = ColorOf(list->mask).rgb();
+        for (int y = 0; y < image.height(); ++y)
+        {
+            auto* line = reinterpret_cast<QRgb*>(image.scanLine(y));
+            for (int x = 0; x < image.width(); ++x)
+                if ((line[x] | 0xFF000000u) == hole)
+                    line[x] = 0;
+        }
+    }
+    return image;
 }
 bool OwnSetMenuBar(void* window, QWidget* bar, int height)
 {

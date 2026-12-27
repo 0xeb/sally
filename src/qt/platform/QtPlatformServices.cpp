@@ -5,6 +5,13 @@
 #include "common/DateTimePicture.h"
 #include "common/DocumentsFolder.h"
 #include "common/ManualBugReport.h"
+#include "common/diagnostics/DiagnosticReport.h"
+#include <QSysInfo>
+#ifdef _WIN32
+#include "common/diagnostics/WindowsDiagnosticCapture.h"
+#else
+#include "common/diagnostics/PosixDiagnosticCapture.h"
+#endif
 #include "common/PlatformCapabilities.h"
 
 #include "common/IShell.h"
@@ -42,6 +49,7 @@
 #include <shobjidl.h>
 #include <commctrl.h>
 #include <QWidget>
+#include "plugins/QtUiThread.h"
 #endif
 
 #if !defined(_WIN32)
@@ -174,7 +182,10 @@ namespace
 #else
         const auto base = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation).toStdWString();
 #endif
-        return base.empty() ? std::wstring() : diagnostics::ManualReportPath(NativePathFlavor(), base);
+        if (base.empty()) return {};
+        const auto path = diagnostics::ManualReportPath(NativePathFlavor(), base);
+        const auto explicitFolder = qEnvironmentVariable("SALLY_DIAGNOSTIC_DIRECTORY");
+        return explicitFolder.isEmpty() ? path : (std::filesystem::path(explicitFolder.toStdWString()) / std::filesystem::path(path).filename()).wstring();
     }
 
     QStringList LoadedModules()
@@ -208,6 +219,12 @@ namespace
     }
 }
 
+std::filesystem::path QtPlatformDiagnosticDirectory()
+{
+    const auto path = ManualReportPath();
+    return path.empty() ? std::filesystem::path() : std::filesystem::path(path).parent_path();
+}
+
 std::wstring QtPlatformWriteManualReport(const std::wstring& version, const QStringList& configuration)
 {
     const auto path = ManualReportPath();
@@ -229,7 +246,17 @@ std::wstring QtPlatformWriteManualReport(const std::wstring& version, const QStr
     const bool written = file.write(bytes) == bytes.size() && file.flush();
     file.close();
     if (written && file.error() == QFileDevice::NoError)
+    {
+        auto base = std::filesystem::path(path); base.replace_extension();
+#ifdef _WIN32
+        auto report = diagnostics::CaptureWindowsManualReport();
+#else
+        auto report = diagnostics::CapturePosixManualReport(QString::fromStdWString(version).toUtf8().toStdString());
+#endif
+        report.frontend = "Qt";
+        if (!diagnostics::SaveReport(base,report)) return {};
         return path;
+    }
     if (!file.remove())
         qWarning("Could not remove an incomplete manual report");
     return {};
@@ -384,6 +411,7 @@ bool QtPlatformForeignOwner::Restore()
     const HWND window = static_cast<HWND>(std::exchange(window_, nullptr));
     if (window == nullptr || !IsWindow(window))
         return false;
+    const UiThreadWaiting waiting;
     EnableWindow(window, TRUE);
     ActivateForeignOwner(window);
     return true;
@@ -568,10 +596,10 @@ std::uint32_t QtPlatformOpenFolder(std::uintptr_t owner, const std::wstring& fol
     if (!item.empty())
     {
         const QString fullPath = QString::fromStdWString(PathJoin(PathFlavor::Posix, folder, item));
-        QtPlatformStartExternal(QStringLiteral("/usr/bin/open"), {QStringLiteral("-R"), fullPath}, folderText);
+        QtPlatformStartExternal(QStringLiteral("open"), {QStringLiteral("-R"), fullPath}, folderText);
     }
     else
-        QtPlatformStartExternal(QStringLiteral("/usr/bin/open"), {folderText}, folderText);
+        QtPlatformStartExternal(QStringLiteral("open"), {folderText}, folderText);
     return 0;
 #else
     (void)owner;
@@ -673,7 +701,7 @@ std::uint32_t QtPlatformOpenSpecialFolder(std::uintptr_t owner, QtSpecialFolder 
     {
 #if defined(__APPLE__)
         const QString trash = QDir::homePath() + QStringLiteral("/.Trash");
-        QtPlatformStartExternal(QStringLiteral("/usr/bin/open"), {trash}, QDir::homePath());
+        QtPlatformStartExternal(QStringLiteral("open"), {trash}, QDir::homePath());
 #else
         ShowInFileManager(QStringLiteral("trash:///"), false, QStringLiteral("trash:///"), QDir::homePath());
 #endif
@@ -695,7 +723,7 @@ std::uint32_t QtPlatformOpenSpecialFolder(std::uintptr_t owner, QtSpecialFolder 
     if (!QDir(text).exists())
         return ERROR_PATH_NOT_FOUND;
 #if defined(__APPLE__)
-    QtPlatformStartExternal(QStringLiteral("/usr/bin/open"), {text}, text);
+    QtPlatformStartExternal(QStringLiteral("open"), {text}, text);
 #else
     ShowInFileManager(QUrl::fromLocalFile(text).toString(QUrl::FullyEncoded), false, text, text);
 #endif
@@ -736,7 +764,7 @@ void QtPlatformShowProperties(std::uintptr_t owner, const std::wstring& folder, 
                                        "end run")};
     for (const std::wstring& name : names)
         args << QString::fromStdWString(PathJoin(PathFlavor::Posix, folder, name));
-    QtPlatformStartExternal(QStringLiteral("/usr/bin/osascript"), args, QString::fromStdWString(folder));
+    QtPlatformStartExternal(QStringLiteral("osascript"), args, QString::fromStdWString(folder));
 #else
     (void)owner;
     QStringList uris;
@@ -871,7 +899,7 @@ bool QtPlatformEdit(const std::wstring& folder, const std::wstring& name, std::w
     return false;
 #elif defined(__APPLE__)
     const QString file = QString::fromStdWString(PathJoin(PathFlavor::Posix, folder, name));
-    return StartDetached({QStringLiteral("/usr/bin/open"), QStringLiteral("-t"), file}, folder, command, error);
+    return StartDetached({QStringLiteral("open"), QStringLiteral("-t"), file}, folder, command, error);
 #else
     const QString file = QString::fromStdWString(PathJoin(PathFlavor::Posix, folder, name));
     const QString exec = TextEditorExec();
@@ -887,7 +915,7 @@ bool QtPlatformView(const std::wstring& folder, const std::wstring& name, std::w
     return QtPlatformEdit(folder, name, command, error);
 #elif defined(__APPLE__)
     error = 0;
-    return StartDetached({QStringLiteral("/usr/bin/open"), QString::fromStdWString(PathJoin(PathFlavor::Posix, folder, name))},
+    return StartDetached({QStringLiteral("open"), QString::fromStdWString(PathJoin(PathFlavor::Posix, folder, name))},
                          folder, command, error);
 #else
     error = 0;
@@ -1459,6 +1487,9 @@ const wchar_t* OracleErrorText(std::uint32_t error)
     case 170: return L"Resource in use.";
     case 1223: return L"Operation canceled by user.";
     case 1921: return L"The filename cannot be resolved.";
+    case 53: return L"Network path not found.";
+    case 67: return L"Network name not found.";
+    case 1326: return L"Logon failure.";
     default: return nullptr;
     }
 }
@@ -1790,7 +1821,7 @@ bool QtPlatformOpenWebAddress(std::uintptr_t owner, const std::wstring& url)
     auto* opener = new QProcess();
     opener->setProcessEnvironment(QtPlatformExternalEnvironment());
 #if defined(__APPLE__)
-    opener->setProgram(QStringLiteral("/usr/bin/open"));
+    opener->setProgram(QStringLiteral("open"));
 #else
     opener->setProgram(QStringLiteral("xdg-open"));
 #endif

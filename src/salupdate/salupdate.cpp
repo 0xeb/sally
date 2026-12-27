@@ -13,6 +13,7 @@
 #include "common/BuiltinLanguages.h"
 #include "registry_names.h"
 #include "salupdate.h"
+#include "update/PlatformUpdateFileOps.h"
 #include "supporter/SupporterState.h"
 #include "salupdate.rh"
 #include "ui_style.h"
@@ -64,46 +65,12 @@ std::wstring ModulePath()
 
 bool RemoveTree(const std::wstring& folder)
 {
-    WIN32_FIND_DATAW find;
-    HANDLE handle = FindFirstFileExW(Sally::ToExtendedLengthPath(folder + L"\\*").c_str(), FindExInfoBasic, &find,
-                                     FindExSearchNameMatch, NULL, 0);
-    if (handle != INVALID_HANDLE_VALUE)
-    {
-        do
-        {
-            const std::wstring name = find.cFileName;
-            if (name == L"." || name == L"..")
-                continue;
-            const std::wstring child = folder + L"\\" + name;
-            const std::wstring extended = Sally::ToExtendedLengthPath(child);
-            if ((find.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
-            {
-                if ((find.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0 && !RemoveTree(child))
-                {
-                    FindClose(handle);
-                    return false;
-                }
-                if ((find.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 && !RemoveDirectoryW(extended.c_str()))
-                {
-                    FindClose(handle);
-                    return false;
-                }
-            }
-            else
-            {
-                if ((find.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0)
-                    SetFileAttributesW(extended.c_str(), find.dwFileAttributes & ~FILE_ATTRIBUTE_READONLY);
-                if (!DeleteFileW(extended.c_str()))
-                {
-                    FindClose(handle);
-                    return false;
-                }
-            }
-        } while (FindNextFileW(handle, &find));
-        FindClose(handle);
-    }
-    const BOOL removed = RemoveDirectoryW(Sally::ToExtendedLengthPath(folder).c_str());
-    return removed || GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND;
+    Sally::Update::PlatformUpdateFileOps ops;
+    DWORD error = 0;
+    if (Sally::Update::RemoveUpdateTree(folder, ops, error))
+        return true;
+    SetLastError(error);
+    return false;
 }
 
 LANGID Language = sally::languages::kEnglishLangId;

@@ -7,7 +7,8 @@
 // target), made into what the panel shows, toolkit-neutral:
 // - PostProcessPathFromUserW: the typed text cleaned (spaces and one pair of quotes around it, a
 //   file: URL made a path, the environment's %variables% expanded); a plugin path ("fs:...") is
-//   left as typed;
+//   left as typed; a share (common/SmbLocation.h) told apart from both: an smb: URL made a UNC path on
+//   Windows, an smb: URL or a UNC path given as its parts on Linux and macOS;
 // - the disk part of CFilesWindow::ChangeDir: the separators (Windows: '/' made '\', doubled ones
 //   removed), the full path from the panel's folder (common/PathFullName.h), then each name looked
 //   up on the disk in turn: its case as the disk spells it, a folder shown, a file focused in its
@@ -20,6 +21,7 @@
 #include "PathFullName.h"
 #include "PathModel.h"
 #include "SalWinTypes.h"
+#include "SmbLocation.h"
 #include "texts.rh2"
 
 #include <cstdint>
@@ -82,6 +84,7 @@ enum class ChangeDirPrepared
     PluginPath, // a plugin file system's path, as typed
     InvalidUrl, // a file: URL that names no path ("The path is invalid.")
     Failed,     // the variables could not be expanded (nothing is shown)
+    Share,      // a share to connect to (Linux and macOS), in 'share'
 };
 
 struct ChangeDirTextServices
@@ -134,9 +137,46 @@ inline std::wstring ChangeDirExpandPosix(const std::wstring& text,
     return out;
 }
 
-// PostProcessPathFromUserW
-inline ChangeDirPrepared ChangeDirPrepareText(std::wstring& text, const ChangeDirTextServices& services)
+// PostProcessPathFromUserW. 'share' (Linux and macOS): an smb: URL or a UNC path is given there as its parts and
+// 'text' loses the URL's password; without it (Windows) an smb: URL is made a UNC path, which the system connects
+inline ChangeDirPrepared ChangeDirPrepareText(std::wstring& text, const ChangeDirTextServices& services, SmbLocation* share = nullptr)
 {
+    if (share == nullptr)
+    {
+        // no variables in a URL: a '%' of the decoded name is the name's own
+        const SmbParse parsed = SmbUrlToUnc(text);
+        if (parsed != SmbParse::NotSmb)
+            return parsed == SmbParse::Ok ? ChangeDirPrepared::Ok : ChangeDirPrepared::InvalidUrl;
+    }
+    else
+    {
+        std::wstring name = text;
+        while (!name.empty() && name.back() <= L' ')
+            name.pop_back();
+        size_t from = 0;
+        while (from < name.size() && name[from] <= L' ')
+            from++;
+        name.erase(0, from);
+        if (name.size() >= 2 && name.front() == L'"' && name.back() == L'"')
+            name = name.substr(1, name.size() - 2);
+        if (SmbIsUrl(name))
+            name = SmbTrimUrl(name); // a quote or a space left over: a share's URL all the same
+        SmbParse parsed = SmbParseUrl(name, *share);
+        if (parsed == SmbParse::NotSmb && SmbIsUnc(name))
+        {
+            // %NAME% as on Windows; a '$' is the share's own ("C$")
+            std::wstring expanded;
+            if (services.expandVariables && services.expandVariables(name, expanded))
+                name = expanded.c_str();
+            parsed = SmbParseUnc(name, *share);
+        }
+        if (parsed != SmbParse::NotSmb)
+        {
+            text = SmbWithoutPassword(name);
+            return parsed == SmbParse::Ok ? ChangeDirPrepared::Share : ChangeDirPrepared::InvalidUrl;
+        }
+        text = SmbWithoutPassword(text); // "smb:/user:password@host" is shown in an error as well
+    }
     if (!ChangeDirIsFileUrl(text) && ChangeDirIsPluginPath(text))
         return ChangeDirPrepared::PluginPath;
     size_t start = 0, end = text.size(); // TrimSpacesFromBothSidesW

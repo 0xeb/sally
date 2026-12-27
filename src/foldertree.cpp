@@ -2891,6 +2891,14 @@ bool CFolderTreeHost::Command(CFilesWindow* panel, unsigned command)
     if (panel->Tabs.ActiveTab().Role != TabRole::Tree) return false;
     auto* session = State->Find(panel);
     if (!session) return false;
+    if (command == CM_PANEL_TREE_SCROLL_UP || command == CM_PANEL_TREE_SCROLL_DOWN)
+    {
+        if (State->Busy || HasErrorView(panel)) return true;
+        const auto window = State->Views[State->Side(panel)].Tree;
+        if (window)
+            SendMessage(window, WM_VSCROLL, command == CM_PANEL_TREE_SCROLL_UP ? SB_LINEUP : SB_LINEDOWN, 0);
+        return true;
+    }
     if (command == CM_OPEN || command == CM_PANEL_TREE_EXPAND || command == CM_PANEL_TREE_COLLAPSE)
     {
         const auto* node = State->Cursor(*session);

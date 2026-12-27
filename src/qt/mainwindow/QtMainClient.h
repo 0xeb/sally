@@ -60,6 +60,7 @@ class QResizeEvent;
 namespace sally::qt
 {
 class QtDialogHost;
+struct QtShareLogon;
 class QtMenuBar;
 class QtPluginHost;
 class QtShellMenu;
@@ -138,6 +139,7 @@ public:
     void PluginForgetPath(int panel);
     void SkipOneActivateRefresh();
     bool skipActivateRefresh_ = false;
+    bool skipPluginActivateRefresh_ = false;
     void PluginSecurityIcon(int panel, bool show, bool locked, const std::wstring& tooltip);
     int PluginStartBusy(int panel, const std::wstring& tooltip, int delay);
     std::wstring PluginCacheFolder() { return ArchiveCacheFolder(); }
@@ -663,7 +665,20 @@ private:
     std::function<std::vector<QtMenuPopupRow>(unsigned)> directoryHotPathRows_;
     std::function<std::wstring(int)> directoryHotPath_;
     FileHistoryList fileHistory_;
-    bool ChangeDirTo(int panel, std::wstring path, bool typed, const std::wstring& messagePath = std::wstring());
+    bool ChangeDirTo(int panel, std::wstring path, bool typed, const std::wstring& messagePath = std::wstring(), bool prepared = false);
+#if !defined(_WIN32)
+    struct ShareConnect;
+    std::shared_ptr<ShareConnect> share_;
+    void OpenNetworkShare(int panel, const SmbLocation& location, const std::wstring& text, bool typed);
+    void ShowShareWait(const std::shared_ptr<ShareConnect>& job);
+    void CancelShare();
+    void ShareAsking(const std::weak_ptr<ShareConnect>& weak, bool asking);
+    void AskShareLogon(const std::weak_ptr<ShareConnect>& weak, const std::wstring& place, const QtShareLogon& suggested, bool refused,
+                       std::function<void(std::optional<QtShareLogon>)> answer);
+    void AskShare(const std::weak_ptr<ShareConnect>& weak, const std::wstring& server, const std::vector<std::wstring>& shares,
+                  std::function<void(const std::wstring&)> answer);
+#endif
+    bool ConnectingShare() const;
     std::uint32_t hiddenReasons_[2] = {0, 0};
     void FilterChanged(int panel);
     void ShowLinePath(int panel);

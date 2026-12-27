@@ -14,6 +14,7 @@
 #include "SecureShell.h"
 
 #include <memory>
+#include "portable/SftpWire.h"
 //---------------------------------------------------------------------------
 #pragma package(smart_init)
 //---------------------------------------------------------------------------
@@ -153,17 +154,6 @@ const int asAll = 0xFFFF;
 const int tfFirstLevel =   0x01;
 const int tfNewDirectory = 0x02;
 //---------------------------------------------------------------------------
-#define GET_32BIT(cp) \
-    (((unsigned long)(unsigned char)(cp)[0] << 24) | \
-    ((unsigned long)(unsigned char)(cp)[1] << 16) | \
-    ((unsigned long)(unsigned char)(cp)[2] << 8) | \
-    ((unsigned long)(unsigned char)(cp)[3]))
-
-#define PUT_32BIT(cp, value) { \
-    (cp)[0] = (unsigned char)((value) >> 24); \
-    (cp)[1] = (unsigned char)((value) >> 16); \
-    (cp)[2] = (unsigned char)((value) >> 8); \
-    (cp)[3] = (unsigned char)(value); }
 //---------------------------------------------------------------------------
 #define SFTP_PACKET_ALLOC_DELTA 256
 //---------------------------------------------------------------------------
@@ -277,7 +267,7 @@ public:
 
     // duplicated in AddCardinal()
     unsigned char Buf[4];
-    PUT_32BIT(Buf, FMessageNumber);
+    winscp::WriteSftpCardinal(Buf, FMessageNumber);
 
     memcpy(FData + 1, Buf, sizeof(Buf));
   }
@@ -287,11 +277,11 @@ public:
     Add(&Value, sizeof(Value));
   }
 
-  void AddCardinal(unsigned long Value)
+  void AddCardinal(std::uint32_t Value)
   {
     // duplicated in Reuse()
     unsigned char Buf[4];
-    PUT_32BIT(Buf, Value);
+    winscp::WriteSftpCardinal(Buf, Value);
     Add(&Buf, sizeof(Buf));
   }
 
@@ -502,11 +492,11 @@ public:
     return Result;
   }
 
-  unsigned long GetCardinal()
+  std::uint32_t GetCardinal()
   {
-    unsigned long Result;
+    std::uint32_t Result;
     Need(sizeof(Result));
-    Result = GET_32BIT(FData + FPosition);
+    Result = winscp::ReadSftpCardinal(FData + FPosition);
     FPosition += sizeof(Result);
     return Result;
   }
@@ -515,7 +505,7 @@ public:
   {
     unsigned long Result;
     Need(2);
-    Result = (FData[FPosition] << 8) + FData[FPosition + 1];
+    Result = winscp::ReadSftpSmallCardinal(FData + FPosition);
     FPosition += 2;
     return Result;
   }
@@ -955,7 +945,7 @@ private:
   {
     char * Result = FData - FSendPrefixLen;
     // this is not strictly const-object operation
-    PUT_32BIT(Result, Length);
+    winscp::WriteSftpCardinal(Result, Length);
     return Result;
   }
 
@@ -971,7 +961,7 @@ private:
 
   inline void Need(unsigned int Size)
   {
-    if (FPosition + Size > FLength)
+    if (FPosition > FLength || Size > FLength - FPosition)
     {
       throw Exception(FMTLOAD(SFTP_PACKET_ERROR, (int(FPosition), int(Size), int(FLength))));
     }
@@ -2144,7 +2134,7 @@ void __fastcall TSFTPFileSystem::RemoveReservation(int Reservation)
 //---------------------------------------------------------------------------
 inline int __fastcall TSFTPFileSystem::PacketLength(char * LenBuf, int ExpectedType)
 {
-  int Length = GET_32BIT(LenBuf);
+  std::uint32_t Length = winscp::ReadSftpCardinal(LenBuf);
   if (Length > SFTP_MAX_PACKET_LEN)
   {
     AnsiString Message = FMTLOAD(SFTP_PACKET_TOO_BIG, (

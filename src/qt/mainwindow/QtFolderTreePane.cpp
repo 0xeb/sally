@@ -82,10 +82,7 @@ namespace sally::qt
         vertical_->SetMetrics(barWidth_, ScrollBarMinThumb96);
         horizontal_->SetMetrics(colors.hScrollHeight, ScrollBarMinThumb96);
         vertical_->SetScrolled([this](PaneScroll code, int pos)
-                               {
-        restoreTop_.clear();
-        top_ = PaneVScrollTop(top_, static_cast<int>(visible_.size()), std::max(1, Interior().height() / rowHeight_), code, pos);
-        LayoutBars(); });
+                               { ScrollVertical(code, pos); });
         horizontal_->SetScrolled([this](PaneScroll code, int pos)
                                  {
         offset_ = PaneHScrollOffset(offset_, contentWidth_, Interior().width(), rowHeight_, code, pos);
@@ -377,6 +374,13 @@ namespace sally::qt
     QRect QtFolderTreePane::Interior() const
     {
         return rect().adjusted(2, 2, -2 - (vertical_->isHidden() ? 0 : barWidth_), -2 - (horizontal_->isHidden() ? 0 : barWidth_));
+    }
+
+    void QtFolderTreePane::ScrollVertical(PaneScroll code, int position)
+    {
+        restoreTop_.clear();
+        top_ = PaneVScrollTop(top_, static_cast<int>(visible_.size()), std::max(1, Interior().height() / rowHeight_), code, position);
+        LayoutBars();
     }
 
     void QtFolderTreePane::LayoutBars()

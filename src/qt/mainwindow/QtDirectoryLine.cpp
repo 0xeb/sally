@@ -813,6 +813,7 @@ void QtDirectoryLine::SetLock(Lock lock, const std::wstring& tooltip)
 {
     lock_ = lock;
     lockTooltip_ = tooltip;
+    setProperty("lockTooltip", QString::fromStdWString(tooltip));
     setProperty("lock", QString(lock == Lock::Closed ? "closed" : lock == Lock::Open ? "open" : ""));
     Layout();
     update();

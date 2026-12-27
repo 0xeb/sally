@@ -21,8 +21,16 @@ public:
         caret_ = anchor_ = 0;
         first_ = 0;
         xOffset_ = 0;
+        afterWrap_ = false;
         Split();
     }
+    void SetWrap(int viewWidth, const Width& width)
+    {
+        wrap_ = std::max(0, viewWidth);
+        measure_ = width;
+        Split();
+    }
+    int Wrap() const { return wrap_; }
     const std::wstring& Text() const { return text_; }
     void SetLimit(size_t limit) { limit_ = limit; }
 
@@ -41,6 +49,7 @@ public:
             end = size;
         anchor_ = Clamp(start);
         caret_ = Clamp(end);
+        afterWrap_ = false;
     }
     void SelectAll() { SetSelection(0, -1); }
 
@@ -50,12 +59,15 @@ public:
         const auto it = std::upper_bound(starts_.begin(), starts_.end(), offset);
         return std::max(0, static_cast<int>(it - starts_.begin()) - 1);
     }
+    int CaretLine() const
+    {
+        const int line = LineOf(caret_);
+        return afterWrap_ && line > 0 && caret_ == LineStart(line) ? line - 1 : line;
+    }
     int LineStart(int line) const { return starts_[static_cast<size_t>(std::clamp(line, 0, LineCount() - 1))]; }
     int LineLength(int line) const
     {
-        line = std::clamp(line, 0, LineCount() - 1);
-        const int end = line + 1 < LineCount() ? starts_[static_cast<size_t>(line + 1)] - 2 : static_cast<int>(text_.size());
-        return end - starts_[static_cast<size_t>(line)];
+        return lengths_[static_cast<size_t>(std::clamp(line, 0, LineCount() - 1))];
     }
     std::wstring Line(int line) const { return text_.substr(static_cast<size_t>(LineStart(line)), static_cast<size_t>(LineLength(line))); }
     int FirstVisible() const { return first_; }
@@ -71,6 +83,7 @@ public:
             return false;
         text_.replace(static_cast<size_t>(start), static_cast<size_t>(end - start), with);
         caret_ = anchor_ = start + static_cast<int>(with.size());
+        afterWrap_ = false;
         Split();
         return true;
     }
@@ -113,18 +126,23 @@ public:
         else if (caret_ < static_cast<int>(text_.size()))
             MoveTo(caret_ + (text_[static_cast<size_t>(caret_)] == L'\r' ? 2 : 1), extend);
     }
-    void Home(bool extend, bool document) { MoveTo(document ? 0 : LineStart(LineOf(caret_)), extend); }
+    void Home(bool extend, bool document) { MoveTo(document ? 0 : LineStart(CaretLine()), extend); }
     void End(bool extend, bool document)
     {
-        const int line = document ? LineCount() - 1 : LineOf(caret_);
-        MoveTo(LineStart(line) + LineLength(line), extend);
+        MoveToLine(document ? LineCount() - 1 : CaretLine(), static_cast<int>(text_.size()), extend);
     }
     void Vertical(int lines, bool extend, const Width& width)
     {
-        const int line = LineOf(caret_);
+        const int line = CaretLine();
         const int x = width(text_.substr(static_cast<size_t>(LineStart(line)), static_cast<size_t>(caret_ - LineStart(line))));
         const int to = std::clamp(line + lines, 0, LineCount() - 1);
-        MoveTo(LineStart(to) + ColumnAt(to, x, width), extend);
+        MoveToLine(to, ColumnAt(to, x, width), extend);
+    }
+    void MoveToLine(int line, int column, bool extend)
+    {
+        line = std::clamp(line, 0, LineCount() - 1);
+        MoveTo(LineStart(line) + std::min(column, LineLength(line)), extend);
+        afterWrap_ = LineOf(caret_) > line;
     }
     int ColumnAt(int line, int x, const Width& width) const
     {
@@ -147,13 +165,14 @@ public:
     void MoveTo(int offset, bool extend)
     {
         caret_ = Clamp(offset);
+        afterWrap_ = false;
         if (!extend)
             anchor_ = caret_;
     }
 
     void ScrollCaret(int visibleLines, int viewWidth, const Width& width)
     {
-        const int line = LineOf(caret_);
+        const int line = CaretLine();
         visibleLines = std::max(1, visibleLines);
         if (line < first_)
             first_ = line;
@@ -199,15 +218,56 @@ private:
     }
     void Split()
     {
-        starts_.assign(1, 0);
-        for (size_t i = 0; i + 1 < text_.size(); i++)
-            if (text_[i] == L'\r' && text_[i + 1] == L'\n')
-                starts_.push_back(static_cast<int>(i + 2));
+        starts_.clear();
+        lengths_.clear();
+        const int size = static_cast<int>(text_.size());
+        for (int at = 0;;)
+        {
+            int end = at;
+            while (end < size && !(text_[static_cast<size_t>(end)] == L'\r' && end + 1 < size && text_[static_cast<size_t>(end + 1)] == L'\n'))
+                end++;
+            for (int length; wrap_ > 0 && measure_ && (length = Fitting(at, end)) < end - at; at += length)
+                Add(at, length);
+            Add(at, end - at);
+            if (end >= size)
+                break;
+            at = end + 2;
+        }
         first_ = std::min(first_, LineCount() - 1);
+    }
+    void Add(int start, int length)
+    {
+        starts_.push_back(start);
+        lengths_.push_back(length);
+    }
+    int WidthOf(int start, int length) const { return measure_(text_.substr(static_cast<size_t>(start), static_cast<size_t>(length))); }
+    int Fitting(int start, int end) const
+    {
+        const int length = end - start;
+        if (WidthOf(start, length) <= wrap_)
+            return length;
+        int fits = 0;
+        for (int next = 0; next < length; fits = next)
+        {
+            while (next < length && text_[static_cast<size_t>(start + next)] != L' ')
+                next++;
+            while (next < length && text_[static_cast<size_t>(start + next)] == L' ')
+                next++;
+            if (WidthOf(start, next) > wrap_)
+                break;
+        }
+        if (fits > 0)
+            return fits;
+        while (fits < length && WidthOf(start, fits + 1) <= wrap_)
+            fits++;
+        return std::max(1, fits);
     }
 
     std::wstring text_;
-    std::vector<int> starts_{0};
+    std::vector<int> starts_{0}, lengths_{0};
+    int wrap_ = 0;
+    Width measure_;
+    bool afterWrap_ = false;
     int caret_ = 0, anchor_ = 0;
     int first_ = 0, xOffset_ = 0;
     size_t limit_ = 0;

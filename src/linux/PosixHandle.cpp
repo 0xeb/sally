@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "PosixHandle.h"
+#include "common/SalSync.h"
 
 #include <dlfcn.h>
 #include <sys/stat.h>
@@ -18,14 +19,14 @@ struct SalPosixHandleTable
 #ifdef SAL_POSIX_PLUGIN
 SalPosixHandleTable* SalPosixLocalHandleTable()
 {
-    static SalPosixHandleTable table;
-    return &table;
+    static sal_sync_detail::Undestroyed<SalPosixHandleTable> table;
+    return &table.Value;
 }
 #else
 extern "C" __attribute__((visibility("default"))) SalPosixHandleTable* SalPosixProcessHandleTable()
 {
-    static SalPosixHandleTable table;
-    return &table;
+    static sal_sync_detail::Undestroyed<SalPosixHandleTable> table;
+    return &table.Value;
 }
 #endif
 

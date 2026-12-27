@@ -22,7 +22,7 @@ IChangeNotifier* GetPosixChangeNotifier();
 void SalSetPosixChangeCallback(SalChangeCallback onChange, void* context);
 
 #ifdef __APPLE__
-std::unique_ptr<IShell> CreatePosixShell(const wchar_t* opener = L"/usr/bin/open");
+std::unique_ptr<IShell> CreatePosixShell(const wchar_t* opener = L"open");
 #else
 std::unique_ptr<IShell> CreatePosixShell(const wchar_t* opener = L"xdg-open");
 #endif

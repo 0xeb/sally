@@ -85,15 +85,25 @@ struct CSalMutexWaitable : CSalWaitable
 
 namespace sal_sync_detail
 {
+template <class T>
+struct Undestroyed
+{
+    union
+    {
+        T Value;
+    };
+    constexpr Undestroyed() : Value() {}
+    ~Undestroyed() {}
+};
 inline std::mutex& Lock()
 {
-    static std::mutex lock;
-    return lock;
+    static Undestroyed<std::mutex> lock;
+    return lock.Value;
 }
 inline std::condition_variable& Changed()
 {
-    static std::condition_variable changed;
-    return changed;
+    static Undestroyed<std::condition_variable> changed;
+    return changed.Value;
 }
 inline CSalWaitable* Object(HANDLE h) { return static_cast<CSalWaitable*>(h); }
 

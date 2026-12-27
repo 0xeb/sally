@@ -8,7 +8,11 @@ set(SAL_PACKAGES_DIR "${CMAKE_BINARY_DIR}/packages")
 # Non-Windows hosts (the clang-cl cross-build) cannot run nuget.exe. A .nupkg
 # is a zip, so fetch the exact versions from packages.config and extract them
 # into the same <id>.<version> layout that `nuget restore` produces.
-set(NUGET_CONFIG "${SAL_ROOT}/packages.config")
+set(NUGET_CONFIG "${SAL_ROOT}/src/packages.config")
+if(NOT EXISTS "${NUGET_CONFIG}")
+  # required: without it the WebView2 SDK would be missing silently
+  message(FATAL_ERROR "NuGet package list not found: ${NUGET_CONFIG}")
+endif()
 if(NOT CMAKE_HOST_WIN32)
   if(EXISTS "${NUGET_CONFIG}")
     file(READ "${NUGET_CONFIG}" _sal_nuget_config)

@@ -9,6 +9,7 @@ namespace sally::qt
 {
     commands::Chord QtActionChord(const QKeyEvent& event);
     std::wstring QtActionChordText(commands::Chord key);
+    unsigned QtSignKey(int key);
     uint16_t QtLegacyHotKey(commands::Chord key);
     bool QtActionReserved(const commands::CommandCatalog& catalog, const commands::BindingMap& preset, const commands::Binding& binding);
 }

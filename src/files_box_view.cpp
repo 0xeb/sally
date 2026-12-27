@@ -1954,6 +1954,7 @@ BOOL CFilesBox::ShowHideChilds()
                                    HInstance,
                                    NULL);
         BottomBar.HScrollBar = HHScrollBar;
+        DarkMode_InstallPanelScrollbar(HHScrollBar);
         change = TRUE;
     }
 
@@ -1971,23 +1972,10 @@ BOOL CFilesBox::ShowHideChilds()
                                        NULL, //HMenu
                                        HInstance,
                                        NULL);
-            // Keep the panel scrollbar on the CLASSIC style, with visible up/down arrows.
-            //
-            // DarkMode_ApplyListTreeThemeToControl() themes any "ScrollBar" control with
-            // DarkMode_Explorer. On Windows 11 that is the auto-hiding overlay scrollbar: a 4px
-            // sliver with NO arrow buttons until the pointer enters it (measured on a panel
-            // screenshot - the band was 4px wide where a classic bar is SM_CXVSCROLL ~17px, and
-            // the top and bottom rows were flat track colour with no glyph).
-            //
-            // v1.0.24 shipped with visible arrows here even in the dark theme. That theming code
-            // was already present then, so it was never reaching this control - the theme walk
-            // simply ran at a moment when this lazily-created scrollbar did not exist yet. A later
-            // change moved the startup theme walk earlier (before SetWindowPlacement, so the first
-            // painted frame is dark) and the panel scrollbar started being caught by it.
-            //
-            // Opting this one control out restores the 1.0.24 appearance without touching how
-            // dialog scrollbars are themed, and without depending on walk ordering again.
-            DarkMode_SetLightSurface(HVScrollBar, TRUE);
+            // Dark in dark mode like the rest of the panel. On Windows 11 that is the overlay scroll bar
+            // (thin at rest, its arrows under the pointer), as in File Explorer; an earlier version kept this
+            // bar light for permanently visible arrows.
+            DarkMode_InstallPanelScrollbar(HVScrollBar);
             change = TRUE;
         }
     }

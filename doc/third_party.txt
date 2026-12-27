@@ -49,6 +49,11 @@ algorithm.
 Portions of WinSCP plugin licensed from Martin Prikryl.
 Copyright (C) 2000-2023 Martin Prikryl
 
+The WinSCP port includes PuTTY 0.85 source by Simon Tatham and the other
+contributors listed in src/plugins/winscp/putty/upstream/LICENCE (MIT license).
+Its unmodified upstream source and per-file provenance are retained there and
+in src/plugins/winscp/putty/upstream-source.json.
+
 === Juraj Rojko ===
 The Windows Mobile plugin includes software written by Juraj Rojko.
 Copyright (C) 2003-2023 Juraj Rojko
@@ -125,3 +130,17 @@ Sally and SalUpdate use libsodium 1.0.22 to verify offline supporter keys and
 signed display content. Copyright (c) 2013-2026 Frank Denis <j at pureftpd dot org>.
 Licensed under the ISC License. The complete upstream notice is included in
 doc/license/license_libsodium.txt; source provenance is retained with the library.
+
+=== Picture Viewer's image libraries (Linux and macOS) ===
+On Linux and macOS, Picture Viewer reads and writes pictures with these libraries. Their complete
+notices are included in doc/license/license_image_libraries.txt.
+libjpeg-turbo: this software is based in part on the work of the Independent JPEG Group.
+Copyright (C) 2009-2025 D. R. Commander; Copyright (C) 2015 Viktor Szathmary.
+libpng: Copyright (c) 1995-2025 The PNG Reference Library Authors; Copyright (c) 2018-2025 Cosmin Truta;
+Copyright (c) 2000-2002, 2004, 2006-2018 Glenn Randers-Pehrson; Copyright (c) 1996-1997 Andreas Dilger;
+Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
+giflib: Copyright (c) 1997 Eric S. Raymond.
+LibTIFF: Copyright (c) 1988-1997 Sam Leffler; Copyright (c) 1991-1997 Silicon Graphics, Inc.
+libwebp: Copyright (c) 2010, Google Inc.
+jxrlib: Copyright (c) Microsoft Corp. Sally's build adds checks for damaged files to it.
+zlib: Copyright (C) 1995-2022 Jean-loup Gailly and Mark Adler.

@@ -79,6 +79,7 @@ public:
         SallyCheckBox = 4,
         SallyDropDown = 8,
         SallyColorArrow = 16,
+        SallyColor = 32,
     };
     void SetColorSample(SalRgb text, SalRgb background);
     void SetSallyButton(std::uint32_t flags, const SalIconPixels* icon = nullptr);
@@ -189,6 +190,8 @@ public:
     using CustomCell = std::function<bool(QImage& cell, const QRect& box, int item, int column, bool selected, bool listFocused)>;
     void SetCustomCell(CustomCell custom) { customCell_ = std::move(custom); }
     void SetItemState(int item, bool focused, bool selected);
+    void InsertItem(int item);
+    void ShowItem(int item);
     int FocusedItem() const { return focused_; }
     QRect LabelRect(int item) const;
     bool Selected(int item) const { return item >= 0 && static_cast<size_t>(item) < selected_.size() && selected_[item]; }
@@ -373,6 +376,28 @@ private:
     std::function<void(int)> moved_;
 };
 
+class QtDialogHotKey final : public QtDialogControl
+{
+public:
+    QtDialogHotKey(QtDialogHost& host, const DialogControlLayout& item) : QtDialogControl(host, item) {}
+    std::uint16_t HotKey() const { return hotKey_; }
+    void SetHotKey(std::uint16_t hotKey);
+    void SetEmptyText(const std::wstring& text) { empty_ = text; }
+    std::wstring Text() const override;
+    void Paint(QImage& client, bool focused) const override;
+    bool FirstKey(const QKeyEvent& event) override;
+    void KeyUp(const QKeyEvent& event) override;
+    void FocusChanged(bool focused) override;
+    void MousePress(const QPoint& p, Qt::MouseButton button) override;
+    SalAccessibleNode Accessible(bool focused) const override;
+
+private:
+    void Take(std::uint16_t hotKey);
+    std::uint16_t hotKey_ = 0;
+    std::uint16_t held_ = 0;
+    std::wstring empty_ = L"None";
+};
+
 class QtDialogUpDown final : public QtDialogControl
 {
 public:
@@ -544,7 +569,11 @@ public:
     void SetEditSelection(int start, int end);
     void ReplaceSelection(const std::wstring& text);
     void SetLimit(size_t limit) { model_.SetLimit(limit); }
-    int LineCount() const { return model_.LineCount(); }
+    int LineCount() const
+    {
+        Rewrap();
+        return model_.LineCount();
+    }
     int FirstVisible() const { return model_.FirstVisible(); }
     int SelectionStart() const { return model_.SelectionStart(); }
     int SelectionEnd() const { return model_.SelectionEnd(); }
@@ -573,7 +602,9 @@ private:
     void ScrollToLine(int first);
     void ScrollToX(int x);
 
-    sally::ui::EditMultiLine model_;
+    void Rewrap() const;
+
+    mutable sally::ui::EditMultiLine model_;
     int thumbDrag_ = 0;
     int thumbOffset_ = 0;
     int wheelY_ = 0, wheelX_ = 0;

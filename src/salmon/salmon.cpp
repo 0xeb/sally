@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/diagnostics/DiagnosticReport.h"
+#include <filesystem>
 #include "common/IModuleLoader.h"
 #include "common/lang/LanguageCatalog.h"
 #include "SallyUrls.h"
@@ -436,18 +438,12 @@ BOOL GetBugReportNames()
             do
             {
                 CBugReport item = {find.cFileName};
+                if (item.Name.size()>=12 && _wcsicmp(item.Name.c_str()+item.Name.size()-12,L".PRIVATE.txt")==0)
+                    continue;
                 const wchar_t* ext = wcsrchr(item.Name.c_str(), L'.');
 
+                // Large dumps remain private evidence until explicit discard.
                 BOOL skipFile = FALSE;
-                if (ext != NULL && _wcsicmp(ext + 1, L"dmp") == 0)
-                {
-                    // delete minidumps over 200 MB, they are too large to share even after packing
-                    if (find.nFileSizeHigh > 0 || find.nFileSizeLow > 200 * 1000 * 1024)
-                    {
-                        DeleteFileW(JoinPath(BugReportPath, find.cFileName).c_str());
-                        skipFile = TRUE;
-                    }
-                }
 
                 if (!skipFile)
                 {
@@ -479,33 +475,7 @@ BOOL GetBugReportNames()
         }
     }
 
-    // if these are crash dumps from WER, they lack the UID/version prefix - rename them
-    wchar_t uid[17];
-    swprintf_s(uid, L"%I64X", SalmonSharedMemory->UID);
-    for (CBugReport& report : BugReports)
-    {
-        // if the file does not start with our UID, someone else (WER) generated it and we rename the item
-        if (_wcsnicmp(report.Name.c_str(), uid, wcslen(uid)) != 0)
-        {
-            const std::wstring fullOrgName = JoinPath(BugReportPath, report.Name);
-            const size_t extension = report.Name.rfind(L'.');
-            const std::wstring extName = extension != std::wstring::npos ? report.Name.substr(extension) : L"";
-
-            SYSTEMTIME lt;
-            GetLocalTime(&lt);
-
-            std::wstring tmpName = extension != std::wstring::npos ? report.Name.substr(0, extension) : report.Name;
-            tmpName += L'-';
-            tmpName += CrashReportName;
-            std::wstring newName = GetReportBaseName(BugReportPath.c_str(), tmpName.c_str(), SalmonSharedMemory->UID, lt);
-            newName += extName;
-
-            // new name on disk
-            const std::wstring fullNewName = JoinPath(BugReportPath, newName);
-            if (MoveFileW(fullOrgName.c_str(), fullNewName.c_str()))
-                report.Name = std::move(newName);
-        }
-    }
+    // Preserve names: structured summaries and private evidence share the same base.
 
     // the extension is irrelevant, trim it off
     for (CBugReport& report : BugReports)
@@ -515,6 +485,30 @@ BOOL GetBugReportNames()
             report.Name.resize(extension);
     }
 
+    std::error_code archiveError;
+    for (std::filesystem::directory_iterator it(std::filesystem::path(BugReportPath), archiveError), end;
+         !archiveError && it != end; it.increment(archiveError))
+    {
+        const auto extension = it->path().extension().wstring();
+        if (_wcsicmp(extension.c_str(), L".zip") != 0) continue;
+        auto name = it->path().stem().wstring();
+        if (name.size() > 8 && name.substr(name.size() - 8) == L".PRIVATE") name.resize(name.size() - 8);
+        if (std::none_of(BugReports.begin(), BugReports.end(), [&](const CBugReport& item) { return item.Name == name; }))
+            BugReports.push_back({name});
+    }
+
+    // Prepared and archive-only reports remain discoverable. Never repack an
+    // archive-only report as an empty archive or treat opening a browser as sent.
+    for (const auto& base : sally::diagnostics::PendingReports(std::filesystem::path(BugReportPath)))
+    {
+        const auto name = base.filename().wstring();
+        if (std::none_of(BugReports.begin(), BugReports.end(), [&](const CBugReport& item) { return item.Name == name; }))
+            BugReports.push_back({name});
+    }
+    BugReports.erase(std::remove_if(BugReports.begin(), BugReports.end(), [&](const CBugReport& item) {
+        const auto base = std::filesystem::path(BugReportPath) / item.Name;
+        return sally::diagnostics::ReadContext(base).disposition == sally::diagnostics::Disposition::Submitted;
+    }), BugReports.end());
     return !BugReports.empty();
 }
 
@@ -594,13 +588,13 @@ static BOOL WriteAll(HANDLE file, std::string_view bytes)
     return TRUE;
 }
 
-BOOL SaveDescription()
+BOOL SaveDescription(size_t selectedReport)
 {
-    if (BugReportPath.empty() || BugReports.empty())
+    if (BugReportPath.empty() || selectedReport >= BugReports.size())
         return FALSE;
 
     BOOL ret = FALSE;
-    const std::wstring name = JoinPath(BugReportPath, BugReports[0].Name + L".INF");
+    const std::wstring name = JoinPath(BugReportPath, BugReports[selectedReport].Name + L".INF");
     HANDLE hFile = CreateFileW(name.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hFile != INVALID_HANDLE_VALUE)
     {
@@ -971,7 +965,9 @@ void ChechForBugs(CSalmonSharedMemory* mem, const wchar_t* languageTag)
     {
         if (MainDialogMutex.Enter())
         {
-            if (GetBugReportNames())
+            if (GetBugReportNames() && std::any_of(BugReports.begin(), BugReports.end(), [](const CBugReport& report) {
+                return !sally::diagnostics::ReadContext(std::filesystem::path(BugReportPath) / report.Name).deferred;
+            }))
             {
                 // we need to display the GUI, we must load the language resources
                 if (LoadHLanguageVerbose(languageTag))

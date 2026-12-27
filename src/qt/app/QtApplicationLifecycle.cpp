@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "QtApplicationLifecycle.h"
+#include "qt/dialogs/QtDiagnosticReportDialog.h"
 
 #include "QtLanguage.h"
 #include "QtSettings.h"
@@ -627,8 +628,10 @@ int QtApplicationLifecycle::Run()
             return false;
 #endif
         };
-        const bool startDark = startupContext_.ThemeGiven() ? startupContext_.IsDarkTheme()
-                                                            : ConfigThemeIsDark(storedAtStart.appearancePage.themeMode, systemDark(), highContrast());
+        const int startThemeMode = startupContext_.ThemeGiven()
+            ? (startupContext_.IsDarkTheme() ? ConfigThemeDark : ConfigThemeLight)
+            : storedAtStart.appearancePage.themeMode;
+        const bool startDark = ConfigThemeIsDark(startThemeMode, systemDark(), highContrast());
 #ifdef _WIN32
         if (const SalLangDialog* warning = language.Catalog().FindDialog(IDD_COMPATIBILITY_MODE);
             warning != nullptr && Win32RunningInCompatibilityMode())
@@ -781,6 +784,7 @@ int QtApplicationLifecycle::Run()
             bootstrap_.NotifyCrashReporterLanguage(languageLoaded, versionTitle, missing);
             bootstrap_.CheckCrashReports(versionTitle, missing);
         }
+        frame->ReportUpdateResult();
         if (settings != nullptr)
         {
             frame->StartScheduledUpdateCheck(
@@ -798,6 +802,10 @@ int QtApplicationLifecycle::Run()
             extension->AfterShow(*frame, trace_);
             runsEventLoop &= extension->RunsEventLoop();
         }
+
+#ifndef _WIN32
+        if (runsEventLoop) QtOpenDiagnosticReports(language.Catalog(), frame.get(), {}, true);
+#endif
 
         const QtStartupContext rebuildContext = startupContext_.WithoutOverrides();
         int themeMode = storedAtStart.appearancePage.themeMode;

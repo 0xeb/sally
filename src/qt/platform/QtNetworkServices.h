@@ -8,7 +8,12 @@
 // Windows implements these via Win32 NetShareEnum/NetShareDel and WNetConnectionDialog/
 // WNetDisconnectDialog under qt/platform/windows/QtNetworkWindows.cpp; POSIX returns empty/false.
 
+#include "common/SmbLocation.h"
+
 #include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -52,5 +57,41 @@ bool QtPlatformMappedNetworkDrive(const std::wstring& path);
 bool QtPlatformDriveLetterPresent(const std::wstring& drive);
 // SetCurrentDirectoryToSystem: so that the working folder keeps no drive in use
 void QtPlatformLeaveWorkingFolder();
+
+#if !defined(_WIN32)
+// A share typed into Change Directory on Linux and macOS (on Windows the system connects a UNC path by itself).
+// Its local path when it is mounted already; empty: it is not
+std::wstring QtPlatformMountedShare(const SmbLocation& location);
+
+struct QtShareLogon
+{
+    std::wstring domain, user, password;
+};
+struct QtShareResult
+{
+    std::wstring path;       // the local path of the location, connected
+    bool cancelled = false;  // the user gave a prompt up: nothing to say
+    std::uint32_t error = 0; // a Win32 error code
+    int textId = 0;          // or the program's own text
+    std::wstring text;       // or the system's own words
+};
+// Everything here is called on the window's thread. The two questions are Linux's: macOS asks by itself
+struct QtShareRequest
+{
+    SmbLocation location;
+    // the user and the password ('refused': the last ones were not accepted); no value: given up
+    std::function<void(const QtShareLogon& suggested, bool refused, std::function<void(std::optional<QtShareLogon>)> answer)> askLogon;
+    // which of a server's shares; empty: given up
+    std::function<void(const std::vector<std::wstring>& shares, std::function<void(const std::wstring&)> answer)> chooseShare;
+    std::function<void(const QtShareResult&)> done; // once, never from within QtPlatformConnectShare
+};
+class QtShareConnection
+{
+public:
+    virtual ~QtShareConnection() = default;
+    virtual void Cancel() = 0; // 'done' is not called any more
+};
+std::shared_ptr<QtShareConnection> QtPlatformConnectShare(QtShareRequest request);
+#endif
 
 } // namespace sally::qt

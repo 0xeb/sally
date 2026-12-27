@@ -4,6 +4,8 @@
 #pragma once
 #include "CatalogCodes.h"
 #include "CommandCatalog.h"
+#include <algorithm>
+#include <utility>
 
 namespace sally::commands
 {
@@ -28,6 +30,17 @@ namespace sally::commands
         default:
             return false;
         }
+    }
+    inline void AddExtendedKeyAliases(Action& action)
+    {
+        const auto declared = action.Defaults;
+        for (auto binding : declared)
+            if (HasExtendedAlias(binding.Key.Key))
+            {
+                binding.Key.Modifiers |= Extended;
+                if (std::find(action.Defaults.begin(), action.Defaults.end(), binding) == action.Defaults.end())
+                    action.Defaults.push_back(std::move(binding));
+            }
     }
     inline bool AlwaysExtended(unsigned key) { return key == VK_DIVIDE || key == VK_APPS; }
     inline bool TextOwnsChord(Chord chord, bool commandLine = false)

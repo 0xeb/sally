@@ -77,6 +77,17 @@ inline std::atomic<bool>& UiThreadInPlugin()
     return inside;
 }
 
+struct UiThreadWaiting
+{
+    UiThreadWaiting() : before_(UiThreadInPlugin().exchange(true)) {}
+    ~UiThreadWaiting() { UiThreadInPlugin() = before_; }
+    UiThreadWaiting(const UiThreadWaiting&) = delete;
+    UiThreadWaiting& operator=(const UiThreadWaiting&) = delete;
+
+private:
+    bool before_;
+};
+
 template <class F>
 auto TryOnUiThread(F ask) -> std::optional<decltype(ask())>
 {
@@ -93,6 +104,10 @@ auto TryOnUiThread(F ask) -> std::optional<decltype(ask())>
     };
     if (UiThreadInPlugin())
         return std::nullopt;
+#ifdef _WIN32
+    if ((InSendMessageEx(nullptr) & (ISMEX_SEND | ISMEX_REPLIED)) == ISMEX_SEND)
+        return std::nullopt;
+#endif
     auto question = std::make_shared<Question>();
     QMetaObject::invokeMethod(app, [question, ask]() mutable {
         const std::lock_guard<std::mutex> lock(question->guard);

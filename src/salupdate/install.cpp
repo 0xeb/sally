@@ -5,15 +5,17 @@
 #include <shellapi.h>
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "ExtendedLengthPath.h"
 #include "salupdate.h"
 #include "salupdate.rh"
-#include "Win32UpdateFileOps.h"
+#include "update/PlatformUpdateFileOps.h"
 #include "update/ReleaseChecksums.h"
 #include "update/UpdateFiles.h"
+#include "update/UpdateInstall.h"
 #include "update/UpdatePackage.h"
 #include "update/UpdateProcesses.h"
 #include "update/UpdaterCommand.h"
@@ -30,6 +32,21 @@ namespace
 const DWORD kSallyExitTimeoutMs = 60 * 1000;
 const DWORD kFolderIdleTimeoutMs = 30 * 1000;
 
+class Host : public IUpdateHost
+{
+public:
+    explicit Host(const InstallProgress& progress = {}) : m_progress(progress) {}
+    void Log(const std::wstring& text) override { salupdate::Log(text); }
+    void Progress(InstallStage stage, size_t done, size_t total) override
+    {
+        if (m_progress)
+            m_progress(stage, done, total);
+    }
+
+private:
+    InstallProgress m_progress;
+};
+
 bool Finish(const std::wstring& resultFile, const UpdateResult& result)
 {
     Log(L"result: " + std::to_wstring(static_cast<int>(result.Status)) +
@@ -42,67 +59,18 @@ bool Finish(const std::wstring& resultFile, const UpdateResult& result)
 
 }
 
-bool PrepareRelease(const UpdaterCommand& command, UpdateResult& result)
+bool PrepareRelease(const UpdaterCommand& command, UpdateResult& result, const InstallProgress& progress)
 {
     result = UpdateResult();
     result.ToVersion = command.Version;
-    Log(L"prepare " + command.Package + L" -> " + command.Staging);
-
-    std::string actual;
-    DWORD error = 0;
-    std::string expected;
-    for (wchar_t ch : command.Sha256)
-        expected.push_back(static_cast<char>(ch >= L'A' && ch <= L'F' ? ch - L'A' + L'a' : ch));
-    if (!ComputeFileSha256(command.Package, actual, error))
-    {
-        result.FailedPath = command.Package;
-        result.Code = error;
-        result.Message = L"Cannot read the downloaded package.";
+    PlatformUpdateFileOps ops;
+    Host host(progress);
+    const auto check = [&](const std::wstring& files, std::wstring& problem) {
+        return CheckStagedRelease(files, command.Version, command.Arch, problem);
+    };
+    if (!PrepareStagedRelease(command.Package, command.Sha256, command.Staging, check, ops, host, result))
         return false;
-    }
-    if (actual != expected)
-    {
-        result.FailedPath = command.Package;
-        result.Message = L"The downloaded package does not match its published SHA-256 checksum.";
-        return false;
-    }
-
-    const std::wstring files = StagedFilesFolder(command.Staging);
-    if (!RemoveTree(files))
-    {
-        result.FailedPath = files;
-        result.Code = GetLastError();
-        result.Message = L"Cannot clear the folder for the new version.";
-        return false;
-    }
-    CreateDirectoryW(Sally::ToExtendedLengthPath(command.Staging).c_str(), NULL);
-    if (!CreateDirectoryW(Sally::ToExtendedLengthPath(files).c_str(), NULL))
-    {
-        result.FailedPath = files;
-        result.Code = GetLastError();
-        result.Message = L"Cannot create the folder for the new version.";
-        return false;
-    }
-
-    Sally::Zip::ZipReader reader;
-    if (!reader.Open(command.Package) || !reader.ExtractAll(files))
-    {
-        result.FailedPath = command.Package;
-        result.Code = reader.ErrorCode();
-        result.Message = L"The package cannot be unpacked: " + reader.ErrorText();
-        RemoveTree(files);
-        return false;
-    }
-    reader.Close();
-
-    std::wstring problem;
-    if (!CheckStagedRelease(files, command.Version, command.Arch, problem))
-    {
-        result.FailedPath = command.Package;
-        result.Message = problem;
-        RemoveTree(files);
-        return false;
-    }
+    result.Status = UpdateStatus::Failed;
 
     const std::wstring copy = command.Staging + L"\\salupdate.exe";
     if (!CopyFileW(Sally::ToExtendedLengthPath(ModulePath()).c_str(), Sally::ToExtendedLengthPath(copy).c_str(), FALSE))
@@ -232,30 +200,30 @@ int Apply(const UpdaterCommand& command)
     result.ToVersion = command.ToVersion;
     Log(L"apply " + command.Staging + L" -> " + command.InstallRoot + (command.Elevated ? L" (elevated)" : L""));
 
+    std::unique_ptr<ApplyProgressWindow> window;
+    if (command.Progress && !command.Elevated)
+        window = std::make_unique<ApplyProgressWindow>(command.ToVersion);
+    const InstallProgress report = [&](InstallStage stage, size_t done, size_t total) {
+        if (window)
+            window->Report(stage, done, total);
+    };
     if (!command.Elevated)
     {
-        if (!WaitForProcessesToExit(command.WaitPids, kSallyExitTimeoutMs))
+        Host waiting(report);
+        const FolderWait wait = WaitForInstallFolder(command.WaitPids, command.InstallRoot, GetCurrentProcessId(),
+                                                     kSallyExitTimeoutMs, kFolderIdleTimeoutMs, waiting, result);
+        if (wait == FolderWait::StillRunning)
         {
-            result.Status = UpdateStatus::Aborted;
-            result.Message = L"Sally did not close.";
+            window.reset();
             Finish(command.ResultFile, result);
             UpdaterCommand stay = command;
             stay.Relaunch = false;
             Conclude(stay, &result);
             return 3;
         }
-        const ULONGLONG deadline = GetTickCount64() + kFolderIdleTimeoutMs;
-        std::vector<RunningProcess> running = FindProcessesInFolder(command.InstallRoot, GetCurrentProcessId());
-        while (!running.empty() && GetTickCount64() < deadline)
+        if (wait == FolderWait::OthersRunning)
         {
-            Sleep(250);
-            running = FindProcessesInFolder(command.InstallRoot, GetCurrentProcessId());
-        }
-        if (!running.empty())
-        {
-            result.Status = UpdateStatus::Aborted;
-            result.FailedPath = running.front().Image;
-            result.Message = L"A program from the Sally folder is still running.";
+            window.reset();
             Finish(command.ResultFile, result);
             Conclude(command, &result);
             return 3;
@@ -265,8 +233,11 @@ int Apply(const UpdaterCommand& command)
         if (!CanWriteTo(command.InstallRoot, error))
         {
             Log(L"the Sally folder is not writable (" + std::to_wstring(error) + L"), asking for elevation");
+            report(InstallStage::Installing, 0, 0);
             DWORD elevationError = 0;
-            if (!RunElevated(command, elevationError))
+            const bool elevated = RunElevated(command, elevationError);
+            window.reset();
+            if (!elevated)
             {
                 result.Status = UpdateStatus::Failed;
                 result.FailedPath = command.InstallRoot;
@@ -283,30 +254,10 @@ int Apply(const UpdaterCommand& command)
         }
     }
 
-    Win32UpdateFileOps ops;
-    UpdatePlan plan;
-    UpdateFailure failure;
-    if (!BuildUpdatePlan(StagedFilesFolder(command.Staging), command.InstallRoot, ops, plan, failure))
-    {
-        result.Status = UpdateStatus::Failed;
-        result.FailedPath = failure.Path;
-        result.Code = failure.Code;
-        result.Message = failure.What;
-    }
-    else
-    {
-        Log(L"replacing " + std::to_wstring(plan.Files.size()) + L" files");
-        const ApplyOutcome outcome = ApplyUpdate(plan, ops);
-        result.Status = outcome.Ok ? UpdateStatus::Updated : UpdateStatus::Failed;
-        result.FailedPath = outcome.Failure.Path;
-        result.Code = outcome.Failure.Code;
-        result.Message = outcome.Failure.What;
-        result.RolledBack = outcome.RolledBack;
-        result.RollbackComplete = outcome.RollbackComplete;
-        result.Leftovers = outcome.Leftovers;
-        for (const std::wstring& leftover : outcome.Leftovers)
-            Log(L"still in use, left for later: " + leftover);
-    }
+    PlatformUpdateFileOps ops;
+    Host host(report);
+    ApplyStagedRelease(StagedFilesFolder(command.Staging), command.InstallRoot, ops, host, result);
+    window.reset();
     Finish(command.ResultFile, result);
     Conclude(command, &result);
     return result.Status == UpdateStatus::Updated ? 0 : 1;
@@ -394,7 +345,7 @@ int Manual(const UpdaterCommand& command)
         LogPath = work + L"\\salupdate.log";
     Log(L"manual " + (command.Package.empty() ? std::wstring(L"(no package)") : command.Package) + L" -> " + install);
 
-    Win32UpdateFileOps ops;
+    PlatformUpdateFileOps ops;
     if (ops.Query(install + L"\\" + kJournalFileName) == PathKind::File)
     {
         UpdateFailure failure;
@@ -524,6 +475,7 @@ int Manual(const UpdaterCommand& command)
     apply.ResultFile = UpdateResultPath(work);
     apply.Relaunch = !sallyPids.empty();
     apply.Notify = !command.Yes;
+    apply.Progress = !command.Yes;
     DWORD startError = 0;
     if (!StartApply(apply, copy, startError))
     {

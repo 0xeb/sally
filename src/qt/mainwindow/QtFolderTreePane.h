@@ -5,6 +5,7 @@
 
 #include "common/FolderTreeService.h"
 #include "common/PanelTabs.h"
+#include "common/PaneViewport.h"
 #include "common/PanelTypingSearch.h"
 #include "common/TreeSelectionValidation.h"
 #include "common/ui/AccessibleSpec.h"
@@ -45,6 +46,7 @@ namespace sally::qt
         void NavigateTo(const std::wstring& folder);
         void ExpandOrEnter();
         void CollapseOrParent();
+        void ScrollVertical(PaneScroll code, int position = 0);
         void SetHideHidden(bool hide);
         void EndTyping();
         void Refollow();

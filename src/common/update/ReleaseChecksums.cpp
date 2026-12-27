@@ -3,11 +3,7 @@
 
 #include "update/ReleaseChecksums.h"
 
-#include <bcrypt.h>
-
 #include <vector>
-
-#pragma comment(lib, "bcrypt.lib")
 
 namespace Sally::Update
 {
@@ -102,58 +98,6 @@ bool ParseGitHubSha256Digest(const std::string& digest, std::string& sha256)
     if (digest.compare(0, prefix.size(), prefix) != 0)
         return false;
     return NormalizeHex(digest.substr(prefix.size()), sha256);
-}
-
-bool ComputeFileSha256(const std::wstring& path, std::string& sha256, DWORD& error)
-{
-    sha256.clear();
-    error = 0;
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
-                              FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-    if (file == INVALID_HANDLE_VALUE)
-    {
-        error = GetLastError();
-        return false;
-    }
-    BCRYPT_ALG_HANDLE algorithm = NULL;
-    BCRYPT_HASH_HANDLE hash = NULL;
-    bool ok = BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, NULL, 0)) &&
-              BCRYPT_SUCCESS(BCryptCreateHash(algorithm, &hash, NULL, 0, NULL, 0, 0));
-    std::vector<unsigned char> buffer(256 * 1024);
-    while (ok)
-    {
-        DWORD read = 0;
-        if (!ReadFile(file, buffer.data(), static_cast<DWORD>(buffer.size()), &read, NULL))
-        {
-            error = GetLastError();
-            ok = false;
-            break;
-        }
-        if (read == 0)
-            break;
-        ok = BCRYPT_SUCCESS(BCryptHashData(hash, buffer.data(), read, 0));
-    }
-    unsigned char digest[32];
-    if (ok)
-        ok = BCRYPT_SUCCESS(BCryptFinishHash(hash, digest, sizeof(digest), 0));
-    if (hash != NULL)
-        BCryptDestroyHash(hash);
-    if (algorithm != NULL)
-        BCryptCloseAlgorithmProvider(algorithm, 0);
-    CloseHandle(file);
-    if (!ok)
-    {
-        if (error == 0)
-            error = ERROR_INVALID_FUNCTION;
-        return false;
-    }
-    static const char kHex[] = "0123456789abcdef";
-    for (unsigned char byte : digest)
-    {
-        sha256.push_back(kHex[byte >> 4]);
-        sha256.push_back(kHex[byte & 0x0F]);
-    }
-    return true;
 }
 
 }

@@ -62,6 +62,46 @@ namespace sally::qt
                                                                  (mods & Qt::AltModifier ? Alt : 0) | (mods & Qt::ShiftModifier ? Shift : 0) | (ext ? Extended : 0))};
     }
 
+    unsigned QtSignKey(int key)
+    {
+        switch (key)
+        {
+        case Qt::Key_ParenRight: return '0';
+        case Qt::Key_Exclam: return '1';
+        case Qt::Key_At: return '2';
+        case Qt::Key_NumberSign: return '3';
+        case Qt::Key_Dollar: return '4';
+        case Qt::Key_Percent: return '5';
+        case Qt::Key_AsciiCircum: return '6';
+        case Qt::Key_Ampersand: return '7';
+        case Qt::Key_Asterisk: return '8';
+        case Qt::Key_ParenLeft: return '9';
+        case Qt::Key_Semicolon:
+        case Qt::Key_Colon: return 0xBA;
+        case Qt::Key_Plus:
+        case Qt::Key_Equal: return 0xBB;
+        case Qt::Key_Comma:
+        case Qt::Key_Less: return 0xBC;
+        case Qt::Key_Minus:
+        case Qt::Key_Underscore: return 0xBD;
+        case Qt::Key_Period:
+        case Qt::Key_Greater: return 0xBE;
+        case Qt::Key_Slash:
+        case Qt::Key_Question: return 0xBF;
+        case Qt::Key_QuoteLeft:
+        case Qt::Key_AsciiTilde: return 0xC0;
+        case Qt::Key_BracketLeft:
+        case Qt::Key_BraceLeft: return 0xDB;
+        case Qt::Key_Backslash:
+        case Qt::Key_Bar: return 0xDC;
+        case Qt::Key_BracketRight:
+        case Qt::Key_BraceRight: return 0xDD;
+        case Qt::Key_Apostrophe:
+        case Qt::Key_QuoteDbl: return 0xDE;
+        default: return 0;
+        }
+    }
+
     uint16_t QtLegacyHotKey(Chord key) { return static_cast<uint16_t>(HotKey(key)); }
 
     std::wstring QtActionChordText(Chord key)

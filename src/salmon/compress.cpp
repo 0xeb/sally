@@ -6,6 +6,9 @@
 
 #include "zip/ZipWriter.h"
 #include "common/IThreadStartup.h"
+#include "common/diagnostics/DiagnosticReport.h"
+#include <filesystem>
+#include <algorithm>
 
 //------------------------------------------------------------------------------------------------
 //
@@ -41,14 +44,40 @@ BOOL PackReport(const CBugReport& report, std::wstring& errorMessage)
     {
         do
         {
-            if ((find.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 && !IsReportArchive(find.cFileName))
+            const auto name = std::wstring(find.cFileName);
+            const auto suffix = name.substr(report.Name.size());
+            if ((find.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
+                (_wcsicmp(suffix.c_str(), L".TXT") == 0 || _wcsicmp(suffix.c_str(), L".DMP") == 0 ||
+                 _wcsicmp(suffix.c_str(), L".INF") == 0 || _wcsicmp(suffix.c_str(), L".PRIVATE.txt") == 0 ||
+                 _wcsicmp(suffix.c_str(), L".zip") == 0))
                 files.push_back(find.cFileName);
         } while (FindNextFileW(hFind, &find));
         FindClose(hFind);
     }
 
+    const auto destination = JoinPath(BugReportPath, report.Name + L".PRIVATE.zip");
+    const bool primaryRaw=std::any_of(files.begin(),files.end(),[](const std::wstring& name) {
+        const auto extension=std::filesystem::path(name).extension().wstring();
+        return _wcsicmp(extension.c_str(),L".TXT")==0 || _wcsicmp(extension.c_str(),L".DMP")==0;
+    });
+    const bool legacyArchive=std::any_of(files.begin(),files.end(),[](const std::wstring& name) {
+        return _wcsicmp(std::filesystem::path(name).extension().c_str(),L".zip")==0;
+    });
+    const auto existingArchive=GetFileAttributesW(destination.c_str());
+    if (existingArchive!=INVALID_FILE_ATTRIBUTES && !(existingArchive&FILE_ATTRIBUTE_DIRECTORY)) return TRUE;
+    if (!primaryRaw && !legacyArchive) { errorMessage=L"Private raw diagnostics are unavailable; public evidence was retained."; return FALSE; }
+    if (files.empty())
+    {
+        if (GetFileAttributesW(destination.c_str()) != INVALID_FILE_ATTRIBUTES ||
+            GetFileAttributesW(JoinPath(BugReportPath, report.Name + L".zip").c_str()) != INVALID_FILE_ATTRIBUTES)
+            return TRUE;
+        errorMessage = L"No private diagnostic files are available; existing evidence was preserved.";
+        return FALSE;
+    }
+    const auto unique = sally::diagnostics::NewReportId();
+    const auto temporary = destination + L".tmp-" + std::wstring(unique.begin(), unique.end());
     Sally::Zip::ZipWriter writer;
-    BOOL ok = writer.Create(JoinPath(BugReportPath, report.Name + L".zip"));
+    BOOL ok = writer.Create(temporary);
     for (const std::wstring& file : files)
     {
         if (!ok)
@@ -57,8 +86,14 @@ BOOL PackReport(const CBugReport& report, std::wstring& errorMessage)
     }
     if (ok)
         ok = writer.Finish();
+    if (ok)
+        ok = MoveFileExW(temporary.c_str(), destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
     if (!ok)
+    {
         errorMessage = writer.ErrorText();
+        if (errorMessage.empty()) errorMessage = L"The private archive could not be saved; original files were retained.";
+        DeleteFileW(temporary.c_str());
+    }
     return ok;
 }
 
@@ -70,6 +105,8 @@ BOOL CompresBugReports(CCompressParams* compressParams)
     compressParams->ErrorMessage.clear();
     for (const CBugReport& report : BugReports)
     {
+        if (!compressParams->ReportName.empty() && report.Name != compressParams->ReportName)
+            continue;
         std::wstring error;
         if (!PackReport(report, error))
         {

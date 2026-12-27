@@ -4,12 +4,11 @@
 #include "thumbnail_update.h"
 
 #include <windows.h>
-#include <wrl/client.h>
 
 #include <set>
 
 #include "common/ExtendedLengthPath.h"
-#include "engine/wic_engine.h"
+#include "engine/image_engine.h"
 #include "jpeg_thumbnail.h"
 #include "viewer.h"
 
@@ -122,19 +121,6 @@ std::wstring DirectoryOf(const std::wstring& path)
     return slash == std::wstring::npos ? std::wstring() : path.substr(0, slash);
 }
 
-Microsoft::WRL::ComPtr<IStream> MemoryStream(const std::vector<uint8_t>& bytes)
-{
-    Microsoft::WRL::ComPtr<IStream> stream;
-    if (FAILED(CreateStreamOnHGlobal(nullptr, TRUE, &stream)) || bytes.size() > ULONG_MAX)
-        return nullptr;
-    ULONG written = 0;
-    if (FAILED(stream->Write(bytes.data(), static_cast<ULONG>(bytes.size()), &written)) || written != bytes.size())
-        return nullptr;
-    const LARGE_INTEGER start = {};
-    stream->Seek(start, STREAM_SEEK_SET, nullptr);
-    return stream;
-}
-
 struct Decisions
 {
     bool SkipOpenFailures = false;
@@ -160,19 +146,13 @@ std::vector<uint8_t> MakeJpegThumbnail(const ImageEngine& engine, const std::vec
 {
     isJpeg = false;
     error.clear();
-    Microsoft::WRL::ComPtr<IStream> stream = MemoryStream(file);
-    if (stream == nullptr)
-    {
-        error = SystemErrorText(ERROR_NOT_ENOUGH_MEMORY);
-        return {};
-    }
-    OpenDocumentResult open = engine.OpenStream(stream.Get());
+    OpenDocumentResult open = engine.OpenBytes(file);
     if (!open.Succeeded())
     {
         error = ImageErrorMessage(open.Error);
         return {};
     }
-    isJpeg = IsEqualGUID(open.Document->Metadata().ContainerFormat, GUID_ContainerFormatJpeg) != FALSE;
+    isJpeg = open.Document->Metadata().ContainerFormat == ImageContainer::Jpeg;
     if (!isJpeg)
         return {};
 

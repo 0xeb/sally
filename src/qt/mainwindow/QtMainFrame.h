@@ -75,6 +75,7 @@ public:
     std::function<void(const sally::plugins::MissingPlugins& missing)> afterPluginsStarted_;
     void SetSupporterState(std::function<Sally::Supporter::Preferences()> state) { supporterState_ = std::move(state); }
     void SetUpdateFeedUrl(std::function<std::wstring()> url) { updateFeedUrl_ = std::move(url); }
+    void ReportUpdateResult();
     void StartScheduledUpdateCheck(unsigned mode, std::function<std::uint64_t(const wchar_t*)> read,
                                    std::function<void(const wchar_t*, std::uint64_t)> write);
     void SetSupporterWrite(std::function<bool(const Sally::Supporter::Preferences&, unsigned)> write)
@@ -200,6 +201,7 @@ private:
     QtToolBarColors barColors_;
     std::shared_ptr<const QtToolBarImages> images_;
     QtMenuFontSpec envFont_;
+    QtMenuFontSpec menuFont_;
     bool dark_ = false;
     bool hotPathsDefined_ = false;
     void CreateTopToolBar();

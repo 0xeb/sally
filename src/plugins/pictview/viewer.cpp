@@ -7,17 +7,20 @@
 #endif
 
 #include "viewer.h"
+#ifdef __APPLE__
+#include "SalWindowServices.h"
+#endif
 #include "common/IModuleLoader.h"
 #include "command_actions.h"
 #include "viewer_modal_origin.h"
-#include "clipboard_image_policy.h"
+#include "viewer_desktop.h"
 #include "copy_to_path_resolver.h"
 #include "thread_lifetime.h"
 #include "load_mailbox.h"
 #include "recent_actions.h"
 
 #include "configuration_dialog.h"
-#include "engine/wic_engine.h"
+#include "engine/image_engine.h"
 #include "rename_utils.h"
 #include "dialogs.h"
 #include "save_format.h"
@@ -53,25 +56,13 @@
 #include <cderr.h>
 #include <commdlg.h>
 #include <shellapi.h>
-#include <d3d11.h>
-#include <dxgi1_2.h>
-#include <objidl.h>
-#include <shobjidl.h>
-#include <shlobj.h>
 #include <windowsx.h>
-#include <wrl/client.h>
 
 #include "spl_com.h"
 #include "spl_base.h"
 #include "spl_gen.h"
 #include "spl_gui.h"
 #include "plugindarkmode.h"
-
-using Microsoft::WRL::ComPtr;
-
-#ifndef PW_RENDERFULLCONTENT
-#define PW_RENDERFULLCONTENT 0x00000002
-#endif
 
 namespace pictview
 {
@@ -101,75 +92,7 @@ constexpr UINT MarqueeIntervalMs = 100;
 constexpr int CaptureHotKeyId = 0x7057;
 constexpr int MinimumManualZoomPercent = 1;
 constexpr int MaximumManualZoomPercent = 1600;
-const wchar_t OpenImagePatterns[] = L"*.bmp;*.dib;*.gif;*.ico;*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.tif;*.tiff;*.wdp;*.jxr;*.dds";
 
-HRESULT ChooseImageFromRecentDirectory(HWND owner, const std::wstring& directory, std::wstring& selectedPath)
-{
-    ComPtr<IFileOpenDialog> dialog;
-    HRESULT result = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog));
-    if (FAILED(result)) return result;
-    DWORD options = 0;
-    if (FAILED(result = dialog->GetOptions(&options)) ||
-        FAILED(result = dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_FILEMUSTEXIST | FOS_NOCHANGEDIR)))
-        return result;
-    ComPtr<IShellItem> folder;
-    if (FAILED(result = SHCreateItemFromParsingName(directory.c_str(), nullptr, IID_PPV_ARGS(&folder))) ||
-        FAILED(result = dialog->SetFolder(folder.Get()))) return result;
-    std::wstring patterns = OpenImagePatterns;
-    if (const std::wstring extra = GetAdditionalOpenMasks(); !extra.empty()) patterns += L";" + extra;
-    const COMDLG_FILTERSPEC filters[] = {
-        {ViewerText(IDS_PV_IMAGE_FILES), patterns.c_str()}, {ViewerText(IDS_PV_ALL_FILES), L"*.*"}};
-    if (FAILED(result = dialog->SetFileTypes(static_cast<UINT>(std::size(filters)), filters)) ||
-        FAILED(result = dialog->SetFileTypeIndex(1)) ||
-        FAILED(result = dialog->SetTitle(ViewerText(IDS_PV_OPEN_IMAGE))) ||
-        FAILED(result = dialog->Show(owner))) return result;
-    ComPtr<IShellItem> chosen;
-    if (FAILED(result = dialog->GetResult(&chosen))) return result;
-    PWSTR path = nullptr;
-    result = chosen->GetDisplayName(SIGDN_FILESYSPATH, &path);
-    const std::unique_ptr<wchar_t, decltype(&CoTaskMemFree)> owned(path, CoTaskMemFree);
-    if (FAILED(result)) return result;
-    if (!path || !*path) return E_FAIL;
-    selectedPath = path;
-    return S_OK;
-}
-
-bool RunFileNameDialog(OPENFILENAMEW& ofn, bool save, std::wstring& fileName)
-{
-    constexpr size_t initialCapacity = 1024;
-    size_t capacity = (std::max)(fileName.size() + 1, initialCapacity);
-    for (;;)
-    {
-        std::vector<wchar_t> buffer(capacity, L'\0');
-        std::copy(fileName.begin(), fileName.end(), buffer.begin());
-        ofn.lpstrFile = buffer.data();
-        ofn.nMaxFile = static_cast<DWORD>(capacity);
-        const BOOL chosen = save ? GetSaveFileNameW(&ofn) : GetOpenFileNameW(&ofn);
-        ofn.lpstrFile = nullptr;
-        ofn.nMaxFile = 0;
-        if (chosen)
-        {
-            fileName.assign(buffer.data());
-            return true;
-        }
-        if (CommDlgExtendedError() != FNERR_BUFFERTOOSMALL)
-            return false;
-
-        const size_t required = *reinterpret_cast<const WORD*>(buffer.data());
-        const size_t next = (std::max)(capacity * 2, required + 1);
-        if (next > (std::numeric_limits<DWORD>::max)())
-            return false;
-        capacity = next;
-    }
-}
-constexpr wchar_t WallpaperRegistryKey[] = L"Control Panel\\Desktop";
-constexpr wchar_t WallpaperValueName[] = L"Wallpaper";
-constexpr wchar_t WallpaperStyleValueName[] = L"WallpaperStyle";
-constexpr wchar_t TileWallpaperValueName[] = L"TileWallpaper";
-constexpr wchar_t PrevWallpaperValueName[] = L"PictViewPrevWallpaper";
-constexpr wchar_t PrevWallpaperStyleValueName[] = L"PictViewPrevWallpaperStyle";
-constexpr wchar_t PrevTileWallpaperValueName[] = L"PictViewPrevTileWallpaper";
-constexpr wchar_t WallpaperFileName[] = L"PictView_Wallpaper.bmp";
 constexpr int StatusPartMessage = 0;
 constexpr int StatusPartCursor = 1;
 constexpr int StatusPartSize = 2;
@@ -736,20 +659,6 @@ void RecentHistoryChanged() noexcept
     catch (...) {}
 }
 
-std::wstring LastWin32ErrorText(const wchar_t* action, DWORD error)
-{
-    std::wostringstream text;
-    text << action << L" (Win32 error " << error << L")";
-    return text.str();
-}
-
-std::wstring HResultErrorText(const wchar_t* action, HRESULT hr)
-{
-    std::wostringstream text;
-    text << action << L" (HRESULT 0x" << std::hex << static_cast<unsigned long>(hr) << L")";
-    return text.str();
-}
-
 HRESULT LastWin32Hr()
 {
     DWORD error = GetLastError();
@@ -791,15 +700,6 @@ HANDLE OpenInputFile(const std::wstring& path)
                        FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN,
                        nullptr);
 }
-
-struct StreamLoadResult
-{
-    ComPtr<IStream> Stream;
-    HRESULT Hr = S_OK;
-    std::wstring Message;
-
-    bool Succeeded() const { return Stream != nullptr && SUCCEEDED(Hr); }
-};
 
 struct MemoryLoadResult
 {
@@ -896,60 +796,6 @@ MemoryLoadResult ReadFileToMemoryBuffer(const std::wstring& path, const Cancella
     return result;
 }
 
-StreamLoadResult CreateMemoryStreamFromBytes(const std::vector<uint8_t>& bytes)
-{
-    StreamLoadResult result;
-    const SIZE_T allocationSize = static_cast<SIZE_T>(bytes.empty() ? 1 : bytes.size());
-    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, allocationSize);
-    if (memory == nullptr)
-    {
-        result.Hr = E_OUTOFMEMORY;
-        result.Message = ViewerText(IDS_PV_UNABLE_TO_ALLOCATE_AN_IN);
-        return result;
-    }
-
-    void* locked = GlobalLock(memory);
-    if (locked == nullptr)
-    {
-        result.Hr = LastWin32Hr();
-        result.Message = LastWin32ErrorText(ViewerText(IDS_PV_UNABLE_TO_LOCK_IMAGE_STREAM), GetLastError());
-        GlobalFree(memory);
-        return result;
-    }
-
-    if (!bytes.empty())
-        memcpy(locked, bytes.data(), bytes.size());
-    GlobalUnlock(memory);
-
-    HRESULT hr = CreateStreamOnHGlobal(memory, TRUE, &result.Stream);
-    if (FAILED(hr))
-    {
-        result.Hr = hr;
-        result.Message = ViewerText(IDS_PV_UNABLE_TO_CREATE_AN_IMAGE);
-        GlobalFree(memory);
-        return result;
-    }
-
-    LARGE_INTEGER zero = {};
-    result.Stream->Seek(zero, STREAM_SEEK_SET, nullptr);
-    result.Hr = S_OK;
-    return result;
-}
-
-StreamLoadResult ReadFileToMemoryStream(const std::wstring& path, const CancellationToken& cancellation = CancellationToken())
-{
-    MemoryLoadResult memory = ReadFileToMemoryBuffer(path, cancellation);
-    if (!memory.Succeeded())
-    {
-        StreamLoadResult result;
-        result.Hr = memory.Hr;
-        result.Message = std::move(memory.Message);
-        return result;
-    }
-
-    return CreateMemoryStreamFromBytes(memory.Bytes);
-}
-
 std::wstring FileNameFromPath(const std::wstring& path)
 {
     const size_t slash = path.find_last_of(L"\\/");
@@ -1042,20 +888,6 @@ void AppendRecentHistoryMenu(HMENU menu,
     }
 }
 
-std::wstring JoinPathComponent(const std::wstring& directory, const wchar_t* name)
-{
-    if (directory.empty())
-        return name != nullptr ? std::wstring(name) : std::wstring();
-
-    std::wstring path = directory;
-    const wchar_t last = path.back();
-    if (last != L'\\' && last != L'/')
-        path += L'\\';
-    if (name != nullptr)
-        path += name;
-    return path;
-}
-
 std::wstring StemFromFileName(const std::wstring& fileName)
 {
     const size_t dot = fileName.find_last_of(L'.');
@@ -1142,135 +974,6 @@ std::wstring SaveInitialDirectoryForDialog(const std::wstring& currentPath, cons
         return preferences.SaveInitialDirectory;
 
     return std::wstring();
-}
-
-bool WideEqualsIgnoreCase(const std::wstring& left, const std::wstring& right)
-{
-    return CompareStringOrdinal(left.c_str(),
-                                static_cast<int>(left.size()),
-                                right.c_str(),
-                                static_cast<int>(right.size()),
-                                TRUE) == CSTR_EQUAL;
-}
-
-std::wstring ReadEnvironmentString(const wchar_t* name)
-{
-    if (name == nullptr || name[0] == L'\0')
-        return std::wstring();
-
-    DWORD needed = GetEnvironmentVariableW(name, nullptr, 0);
-    if (needed == 0)
-        return std::wstring();
-
-    std::vector<wchar_t> buffer(needed);
-    DWORD copied = GetEnvironmentVariableW(name, buffer.data(), static_cast<DWORD>(buffer.size()));
-    if (copied == 0 || copied >= buffer.size())
-        return std::wstring();
-    return std::wstring(buffer.data(), copied);
-}
-
-bool EnsureDirectoryExists(const std::wstring& path)
-{
-    if (path.empty())
-        return false;
-
-    if (CreateDirectoryW(path.c_str(), nullptr) || GetLastError() == ERROR_ALREADY_EXISTS)
-    {
-        const DWORD attributes = GetFileAttributesW(path.c_str());
-        return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-    }
-    return false;
-}
-
-std::wstring WallpaperOutputPath()
-{
-    const std::wstring localAppData = ReadEnvironmentString(L"LOCALAPPDATA");
-    if (localAppData.empty())
-        return std::wstring();
-
-    const std::wstring sallyDirectory = JoinPathComponent(localAppData, L"Sally");
-    if (!EnsureDirectoryExists(sallyDirectory))
-        return std::wstring();
-
-    const std::wstring pictviewDirectory = JoinPathComponent(sallyDirectory, L"PictView");
-    if (!EnsureDirectoryExists(pictviewDirectory))
-        return std::wstring();
-
-    return JoinPathComponent(pictviewDirectory, WallpaperFileName);
-}
-
-struct WallpaperState
-{
-    std::wstring Wallpaper;
-    std::wstring WallpaperStyle;
-    std::wstring TileWallpaper;
-};
-
-std::wstring ReadRegistryStringValue(HKEY key, const wchar_t* name)
-{
-    if (key == nullptr || name == nullptr)
-        return std::wstring();
-
-    DWORD type = 0;
-    DWORD bytes = 0;
-    if (RegQueryValueExW(key, name, nullptr, &type, nullptr, &bytes) != ERROR_SUCCESS ||
-        (type != REG_SZ && type != REG_EXPAND_SZ) || bytes == 0)
-    {
-        return std::wstring();
-    }
-
-    std::vector<wchar_t> buffer(bytes / sizeof(wchar_t) + 2, L'\0');
-    if (RegQueryValueExW(key,
-                         name,
-                         nullptr,
-                         &type,
-                         reinterpret_cast<BYTE*>(buffer.data()),
-                         &bytes) != ERROR_SUCCESS)
-    {
-        return std::wstring();
-    }
-
-    return std::wstring(buffer.data());
-}
-
-bool WriteRegistryStringValue(HKEY key, const wchar_t* name, const std::wstring& value)
-{
-    if (key == nullptr || name == nullptr)
-        return false;
-
-    const DWORD bytes = static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t));
-    return RegSetValueExW(key,
-                          name,
-                          0,
-                          REG_SZ,
-                          reinterpret_cast<const BYTE*>(value.c_str()),
-                          bytes) == ERROR_SUCCESS;
-}
-
-WallpaperState ReadWallpaperState(HKEY key, bool previous)
-{
-    WallpaperState state;
-    state.Wallpaper = ReadRegistryStringValue(key, previous ? PrevWallpaperValueName : WallpaperValueName);
-    state.WallpaperStyle = ReadRegistryStringValue(key, previous ? PrevWallpaperStyleValueName : WallpaperStyleValueName);
-    state.TileWallpaper = ReadRegistryStringValue(key, previous ? PrevTileWallpaperValueName : TileWallpaperValueName);
-    return state;
-}
-
-bool WriteWallpaperState(HKEY key, bool previous, const WallpaperState& state)
-{
-    const bool wallpaper = WriteRegistryStringValue(key, previous ? PrevWallpaperValueName : WallpaperValueName, state.Wallpaper);
-    const bool style = WriteRegistryStringValue(key, previous ? PrevWallpaperStyleValueName : WallpaperStyleValueName, state.WallpaperStyle);
-    const bool tile = WriteRegistryStringValue(key, previous ? PrevTileWallpaperValueName : TileWallpaperValueName, state.TileWallpaper);
-    return wallpaper && style && tile;
-}
-
-bool NotifyWallpaperChanged(const std::wstring& wallpaper)
-{
-    std::wstring mutableWallpaper = wallpaper;
-    return SystemParametersInfoW(SPI_SETDESKWALLPAPER,
-                                 0,
-                                 mutableWallpaper.empty() ? const_cast<wchar_t*>(L"") : mutableWallpaper.data(),
-                                 SPIF_UPDATEINIFILE | SPIF_SENDCHANGE) != FALSE;
 }
 
 const wchar_t* SaveExtension(ImageSaveFormat format)
@@ -1363,7 +1066,7 @@ std::wstring ImageErrorText(const ImageError& error)
     if (!error.Message.empty())
         text << L"\n\n" << error.Message;
     if (FAILED(error.Hr))
-        text << L"\nHRESULT: 0x" << std::hex << static_cast<unsigned long>(error.Hr);
+        text << L"\nHRESULT: 0x" << std::hex << static_cast<std::uint32_t>(error.Hr);
     return text.str();
 }
 
@@ -1384,1090 +1087,6 @@ int RectWidth(const RECT& rect)
 int RectHeight(const RECT& rect)
 {
     return rect.bottom - rect.top;
-}
-
-struct ClipboardImageResult
-{
-    ImageSurface Surface;
-    std::wstring ErrorText;
-    bool Success = false;
-};
-
-struct CaptureImageResult
-{
-    ImageSurface Surface;
-    std::wstring ErrorText;
-    bool Success = false;
-};
-
-bool ClipboardContainsImage()
-{
-    return IsClipboardFormatAvailable(CF_DIBV5) ||
-           IsClipboardFormatAvailable(CF_DIB) ||
-           IsClipboardFormatAvailable(CF_BITMAP);
-}
-
-void ForceOpaqueAlpha(ImageSurface& surface)
-{
-    for (uint32_t y = 0; y < surface.Height; ++y)
-    {
-        uint8_t* row = surface.Pixels.data() + static_cast<size_t>(y) * surface.Stride;
-        for (uint32_t x = 0; x < surface.Width; ++x)
-            row[static_cast<size_t>(x) * 4u + 3] = 255;
-    }
-}
-
-bool AllocateBgraSurface(uint32_t width,
-                         uint32_t height,
-                         ImageSurface& surface,
-                         std::wstring& errorText,
-                         const wchar_t* imageKind = ViewerText(IDS_PV_CLIPBOARD_IMAGE))
-{
-    if (width == 0 || height == 0)
-    {
-        errorText = std::wstring(imageKind) + L" dimensions are invalid.";
-        return false;
-    }
-
-    const uint64_t stride = static_cast<uint64_t>(width) * 4ull;
-    const uint64_t bytes = stride * height;
-    if (stride > (std::numeric_limits<uint32_t>::max)() ||
-        bytes > (std::numeric_limits<size_t>::max)())
-    {
-        errorText = std::wstring(imageKind) + L" is too large.";
-        return false;
-    }
-
-    ImageSurface next;
-    next.Width = width;
-    next.Height = height;
-    next.Stride = static_cast<uint32_t>(stride);
-    next.Format = ImageSurfaceFormat::Bgra32;
-    try
-    {
-        next.Pixels.resize(static_cast<size_t>(bytes));
-    }
-    catch (const std::bad_alloc&)
-    {
-        errorText = FormatViewerText(IDS_PV_ALLOCATE_PIXELS_FAILED, imageKind);
-        return false;
-    }
-
-    surface = std::move(next);
-    return true;
-}
-
-void DrawCurrentCursorOnCapture(HDC dc, int virtualLeft, int virtualTop)
-{
-    CURSORINFO cursorInfo = {};
-    cursorInfo.cbSize = sizeof(cursorInfo);
-    if (!GetCursorInfo(&cursorInfo) ||
-        (cursorInfo.flags & CURSOR_SHOWING) == 0 ||
-        cursorInfo.hCursor == nullptr)
-        return;
-
-    ICONINFO iconInfo = {};
-    if (!GetIconInfo(cursorInfo.hCursor, &iconInfo))
-        return;
-
-    const int x = cursorInfo.ptScreenPos.x - virtualLeft - static_cast<int>(iconInfo.xHotspot);
-    const int y = cursorInfo.ptScreenPos.y - virtualTop - static_cast<int>(iconInfo.yHotspot);
-    DrawIconEx(dc, x, y, cursorInfo.hCursor, 0, 0, 0, nullptr, DI_NORMAL);
-
-    if (iconInfo.hbmMask != nullptr)
-        DeleteObject(iconInfo.hbmMask);
-    if (iconInfo.hbmColor != nullptr)
-        DeleteObject(iconInfo.hbmColor);
-}
-
-bool CaptureScreenToDc(HDC targetDc,
-                       HDC screenDc,
-                       int virtualLeft,
-                       int virtualTop,
-                       int virtualWidth,
-                       int virtualHeight,
-                       DWORD& lastError)
-{
-    SetLastError(ERROR_SUCCESS);
-    BOOL copied = BitBlt(targetDc,
-                         0,
-                         0,
-                         virtualWidth,
-                         virtualHeight,
-                         screenDc,
-                         virtualLeft,
-                         virtualTop,
-                         SRCCOPY | CAPTUREBLT);
-    if (!copied)
-    {
-        lastError = GetLastError();
-        SetLastError(ERROR_SUCCESS);
-        copied = BitBlt(targetDc,
-                        0,
-                        0,
-                        virtualWidth,
-                        virtualHeight,
-                        screenDc,
-                        virtualLeft,
-                        virtualTop,
-                        SRCCOPY);
-        if (!copied)
-            lastError = GetLastError();
-    }
-
-    return copied != FALSE;
-}
-
-bool CaptureVirtualScreenViaCompatibleBitmap(HDC screen,
-                                             HDC memoryDc,
-                                             int virtualLeft,
-                                             int virtualTop,
-                                             int virtualWidth,
-                                             int virtualHeight,
-                                             bool includeCursor,
-                                             ImageSurface& surface,
-                                             std::wstring& errorText)
-{
-    HBITMAP bitmap = CreateCompatibleBitmap(screen, virtualWidth, virtualHeight);
-    if (bitmap == nullptr)
-    {
-        errorText = ViewerText(IDS_PV_UNABLE_TO_CREATE_A_COMPATIBLE);
-        return false;
-    }
-
-    HGDIOBJ oldBitmap = SelectObject(memoryDc, bitmap);
-    if (oldBitmap == nullptr || oldBitmap == HGDI_ERROR)
-    {
-        DeleteObject(bitmap);
-        errorText = ViewerText(IDS_PV_UNABLE_TO_SELECT_THE_COMPATIBLE);
-        return false;
-    }
-
-    DWORD captureError = ERROR_SUCCESS;
-    if (!CaptureScreenToDc(memoryDc,
-                           screen,
-                           virtualLeft,
-                           virtualTop,
-                           virtualWidth,
-                           virtualHeight,
-                           captureError))
-    {
-        SelectObject(memoryDc, oldBitmap);
-        DeleteObject(bitmap);
-        errorText = LastWin32ErrorText(ViewerText(IDS_PV_UNABLE_TO_CAPTURE_THE_SCREEN), captureError);
-        return false;
-    }
-
-    if (includeCursor)
-        DrawCurrentCursorOnCapture(memoryDc, virtualLeft, virtualTop);
-    SelectObject(memoryDc, oldBitmap);
-
-    BITMAPINFO bitmapInfo = {};
-    bitmapInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bitmapInfo.bmiHeader.biWidth = virtualWidth;
-    bitmapInfo.bmiHeader.biHeight = -virtualHeight;
-    bitmapInfo.bmiHeader.biPlanes = 1;
-    bitmapInfo.bmiHeader.biBitCount = 32;
-    bitmapInfo.bmiHeader.biCompression = BI_RGB;
-
-    const int rows = GetDIBits(screen,
-                               bitmap,
-                               0,
-                               static_cast<UINT>(virtualHeight),
-                               surface.Pixels.data(),
-                               &bitmapInfo,
-                               DIB_RGB_COLORS);
-    DeleteObject(bitmap);
-    if (rows != virtualHeight)
-    {
-        errorText = ViewerText(IDS_PV_UNABLE_TO_READ_PIXELS_FROM);
-        return false;
-    }
-
-    ForceOpaqueAlpha(surface);
-    return true;
-}
-
-bool CaptureVirtualScreenWithDc(HDC screen,
-                                int virtualLeft,
-                                int virtualTop,
-                                int virtualWidth,
-                                int virtualHeight,
-                                bool includeCursor,
-                                CaptureImageResult& result)
-{
-    HDC memoryDc = screen != nullptr ? CreateCompatibleDC(screen) : nullptr;
-    if (memoryDc == nullptr)
-    {
-        result.ErrorText = ViewerText(IDS_PV_UNABLE_TO_CREATE_A_DRAWING);
-        return false;
-    }
-
-    BITMAPINFO bitmapInfo = {};
-    bitmapInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bitmapInfo.bmiHeader.biWidth = virtualWidth;
-    bitmapInfo.bmiHeader.biHeight = -virtualHeight;
-    bitmapInfo.bmiHeader.biPlanes = 1;
-    bitmapInfo.bmiHeader.biBitCount = 32;
-    bitmapInfo.bmiHeader.biCompression = BI_RGB;
-
-    void* bits = nullptr;
-    HBITMAP dib = CreateDIBSection(screen, &bitmapInfo, DIB_RGB_COLORS, &bits, nullptr, 0);
-    if (dib != nullptr && bits != nullptr)
-    {
-        HGDIOBJ oldBitmap = SelectObject(memoryDc, dib);
-        DWORD captureError = ERROR_SUCCESS;
-        if ((oldBitmap != nullptr && oldBitmap != HGDI_ERROR) &&
-            CaptureScreenToDc(memoryDc,
-                              screen,
-                              virtualLeft,
-                              virtualTop,
-                              virtualWidth,
-                              virtualHeight,
-                              captureError))
-        {
-            if (includeCursor)
-                DrawCurrentCursorOnCapture(memoryDc, virtualLeft, virtualTop);
-            memcpy(result.Surface.Pixels.data(), bits, result.Surface.Pixels.size());
-            ForceOpaqueAlpha(result.Surface);
-
-            SelectObject(memoryDc, oldBitmap);
-            DeleteObject(dib);
-            DeleteDC(memoryDc);
-
-            result.Success = true;
-            return true;
-        }
-
-        if (oldBitmap != nullptr && oldBitmap != HGDI_ERROR)
-            SelectObject(memoryDc, oldBitmap);
-        DeleteObject(dib);
-    }
-    else if (dib != nullptr)
-    {
-        DeleteObject(dib);
-    }
-
-    DeleteDC(memoryDc);
-
-    HDC fallbackDc = screen != nullptr ? CreateCompatibleDC(screen) : nullptr;
-    if (fallbackDc == nullptr)
-    {
-        result.ErrorText = ViewerText(IDS_PV_UNABLE_TO_CREATE_A_FALLBACK);
-        return false;
-    }
-
-    result.Success = CaptureVirtualScreenViaCompatibleBitmap(screen,
-                                                             fallbackDc,
-                                                             virtualLeft,
-                                                             virtualTop,
-                                                             virtualWidth,
-                                                             virtualHeight,
-                                                             includeCursor,
-                                                             result.Surface,
-                                                             result.ErrorText);
-    DeleteDC(fallbackDc);
-    return result.Success;
-}
-
-RECT IntersectRects(RECT left, RECT right)
-{
-    RECT intersection = {};
-    IntersectRect(&intersection, &left, &right);
-    return intersection;
-}
-
-bool IsRectEmptyOrInvalid(const RECT& rect)
-{
-    return rect.right <= rect.left || rect.bottom <= rect.top;
-}
-
-struct CaptureScopeTarget
-{
-    RECT Bounds = {};
-    HRGN ClipRegion = nullptr;
-    int ClipOriginX = 0;
-    int ClipOriginY = 0;
-};
-
-void DestroyCaptureScopeTarget(CaptureScopeTarget& target)
-{
-    if (target.ClipRegion != nullptr)
-    {
-        DeleteObject(target.ClipRegion);
-        target.ClipRegion = nullptr;
-    }
-}
-
-void AttachComplexWindowRegion(HWND hwnd, CaptureScopeTarget& target)
-{
-    HRGN region = CreateRectRgn(0, 0, 0, 0);
-    if (region == nullptr)
-        return;
-
-    const int regionType = GetWindowRgn(hwnd, region);
-    if (regionType == COMPLEXREGION)
-    {
-        target.ClipRegion = region;
-        target.ClipOriginX = target.Bounds.left;
-        target.ClipOriginY = target.Bounds.top;
-        return;
-    }
-
-    DeleteObject(region);
-}
-
-bool ApplyCaptureRegionMask(ImageSurface& surface, HRGN region, COLORREF fillColor)
-{
-    const uint64_t minimumStride = static_cast<uint64_t>(surface.Width) * 4ull;
-    const uint64_t minimumSize = surface.Height == 0
-                                     ? 0
-                                     : (static_cast<uint64_t>(surface.Height) - 1ull) * surface.Stride + minimumStride;
-    if (region == nullptr ||
-        surface.Format != ImageSurfaceFormat::Bgra32 ||
-        surface.Width == 0 ||
-        surface.Height == 0 ||
-        minimumStride > (std::numeric_limits<uint32_t>::max)() ||
-        surface.Stride < minimumStride ||
-        minimumSize > surface.Pixels.size())
-    {
-        return false;
-    }
-
-    const uint8_t fillBlue = static_cast<uint8_t>(GetBValue(fillColor));
-    const uint8_t fillGreen = static_cast<uint8_t>(GetGValue(fillColor));
-    const uint8_t fillRed = static_cast<uint8_t>(GetRValue(fillColor));
-
-    for (uint32_t y = 0; y < surface.Height; ++y)
-    {
-        uint8_t* row = surface.Pixels.data() + static_cast<size_t>(y) * surface.Stride;
-        for (uint32_t x = 0; x < surface.Width; ++x)
-        {
-            if (PtInRegion(region, static_cast<int>(x), static_cast<int>(y)))
-                continue;
-
-            uint8_t* pixel = row + static_cast<size_t>(x) * 4u;
-            pixel[0] = fillBlue;
-            pixel[1] = fillGreen;
-            pixel[2] = fillRed;
-            pixel[3] = 255;
-        }
-    }
-
-    return true;
-}
-
-RECT PrimaryDesktopBounds()
-{
-    const int width = GetSystemMetrics(SM_CXSCREEN);
-    const int height = GetSystemMetrics(SM_CYSCREEN);
-    if (width <= 0 || height <= 0)
-        return {};
-    return {0, 0, width, height};
-}
-
-RECT VirtualScreenBounds()
-{
-    const int left = GetSystemMetrics(SM_XVIRTUALSCREEN);
-    const int top = GetSystemMetrics(SM_YVIRTUALSCREEN);
-    const int width = GetSystemMetrics(SM_CXVIRTUALSCREEN);
-    const int height = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-    if (width <= 0 || height <= 0)
-        return PrimaryDesktopBounds();
-    return {left, top, left + width, top + height};
-}
-
-HWND ForegroundApplicationWindow(HWND hwnd)
-{
-    HWND current = hwnd;
-    HWND parent = nullptr;
-    while (current != nullptr &&
-           (parent = GetParent(current)) != nullptr &&
-           IsWindowVisible(parent))
-    {
-        current = parent;
-    }
-    return current;
-}
-
-bool TryForegroundCaptureTarget(ViewerCaptureScope scope, CaptureScopeTarget& target)
-{
-    HWND foreground = GetForegroundWindow();
-    if (foreground == nullptr || !IsWindow(foreground))
-        return false;
-
-    switch (scope)
-    {
-    case ViewerCaptureScope::Application:
-        foreground = ForegroundApplicationWindow(foreground);
-        if (foreground == nullptr ||
-            GetWindowRect(foreground, &target.Bounds) == FALSE ||
-            IsRectEmptyOrInvalid(target.Bounds))
-        {
-            return false;
-        }
-        AttachComplexWindowRegion(foreground, target);
-        return true;
-    case ViewerCaptureScope::Window:
-        if (GetWindowRect(foreground, &target.Bounds) == FALSE ||
-            IsRectEmptyOrInvalid(target.Bounds))
-        {
-            return false;
-        }
-        AttachComplexWindowRegion(foreground, target);
-        return true;
-    case ViewerCaptureScope::ClientArea:
-        if (!GetClientRect(foreground, &target.Bounds))
-            return false;
-        MapWindowPoints(foreground, nullptr, reinterpret_cast<POINT*>(&target.Bounds), 2);
-        return !IsRectEmptyOrInvalid(target.Bounds);
-    case ViewerCaptureScope::Desktop:
-    case ViewerCaptureScope::VirtualScreen:
-    default:
-        return false;
-    }
-}
-
-CaptureScopeTarget CaptureTargetForScope(ViewerCaptureScope scope)
-{
-    const RECT virtualBounds = VirtualScreenBounds();
-    CaptureScopeTarget target;
-
-    switch (scope)
-    {
-    case ViewerCaptureScope::Desktop:
-        target.Bounds = PrimaryDesktopBounds();
-        break;
-    case ViewerCaptureScope::Application:
-    case ViewerCaptureScope::Window:
-    case ViewerCaptureScope::ClientArea:
-        if (!TryForegroundCaptureTarget(scope, target))
-            target.Bounds = virtualBounds;
-        break;
-    case ViewerCaptureScope::VirtualScreen:
-    default:
-        target.Bounds = virtualBounds;
-        break;
-    }
-
-    RECT bounded = IsRectEmptyOrInvalid(virtualBounds) ? target.Bounds : IntersectRects(target.Bounds, virtualBounds);
-    if (IsRectEmptyOrInvalid(bounded))
-    {
-        DestroyCaptureScopeTarget(target);
-        bounded = virtualBounds;
-    }
-    if (IsRectEmptyOrInvalid(bounded))
-    {
-        DestroyCaptureScopeTarget(target);
-        bounded = PrimaryDesktopBounds();
-    }
-
-    if (target.ClipRegion != nullptr)
-        OffsetRgn(target.ClipRegion, target.ClipOriginX - bounded.left, target.ClipOriginY - bounded.top);
-
-    target.Bounds = bounded;
-    return target;
-}
-
-void CopyDxgiMappedRowsToSurface(const D3D11_TEXTURE2D_DESC& textureDesc,
-                                 const D3D11_MAPPED_SUBRESOURCE& mapped,
-                                 DXGI_FORMAT format,
-                                 const RECT& outputRect,
-                                 const RECT& copyRect,
-                                 int virtualLeft,
-                                 int virtualTop,
-                                 ImageSurface& surface)
-{
-    const uint32_t copyWidth = static_cast<uint32_t>(copyRect.right - copyRect.left);
-    const uint32_t copyHeight = static_cast<uint32_t>(copyRect.bottom - copyRect.top);
-    const uint32_t sourceX = static_cast<uint32_t>(copyRect.left - outputRect.left);
-    const uint32_t sourceY = static_cast<uint32_t>(copyRect.top - outputRect.top);
-    const uint32_t destX = static_cast<uint32_t>(copyRect.left - virtualLeft);
-    const uint32_t destY = static_cast<uint32_t>(copyRect.top - virtualTop);
-    const uint32_t boundedWidth = std::min<uint32_t>(copyWidth, textureDesc.Width > sourceX ? textureDesc.Width - sourceX : 0);
-    const uint32_t boundedHeight = std::min<uint32_t>(copyHeight, textureDesc.Height > sourceY ? textureDesc.Height - sourceY : 0);
-
-    for (uint32_t y = 0; y < boundedHeight; ++y)
-    {
-        const uint8_t* source = static_cast<const uint8_t*>(mapped.pData) +
-                                static_cast<size_t>(sourceY + y) * mapped.RowPitch +
-                                static_cast<size_t>(sourceX) * 4u;
-        uint8_t* dest = surface.Pixels.data() +
-                        static_cast<size_t>(destY + y) * surface.Stride +
-                        static_cast<size_t>(destX) * 4u;
-
-        if (format == DXGI_FORMAT_B8G8R8A8_UNORM ||
-            format == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB ||
-            format == DXGI_FORMAT_B8G8R8X8_UNORM ||
-            format == DXGI_FORMAT_B8G8R8X8_UNORM_SRGB)
-        {
-            memcpy(dest, source, static_cast<size_t>(boundedWidth) * 4u);
-        }
-        else
-        {
-            for (uint32_t x = 0; x < boundedWidth; ++x)
-            {
-                const uint8_t* srcPixel = source + static_cast<size_t>(x) * 4u;
-                uint8_t* dstPixel = dest + static_cast<size_t>(x) * 4u;
-                dstPixel[0] = srcPixel[2];
-                dstPixel[1] = srcPixel[1];
-                dstPixel[2] = srcPixel[0];
-                dstPixel[3] = srcPixel[3];
-            }
-        }
-    }
-}
-
-bool CaptureDxgiOutput(IDXGIAdapter1* adapter,
-                       IDXGIOutput* output,
-                       const RECT& virtualRect,
-                       int virtualLeft,
-                       int virtualTop,
-                       ImageSurface& surface,
-                       HRESULT& lastHr)
-{
-    if (adapter == nullptr || output == nullptr)
-        return false;
-
-    DXGI_OUTPUT_DESC outputDesc = {};
-    HRESULT hr = output->GetDesc(&outputDesc);
-    if (FAILED(hr))
-    {
-        lastHr = hr;
-        return false;
-    }
-
-    const RECT copyRect = IntersectRects(outputDesc.DesktopCoordinates, virtualRect);
-    if (IsRectEmptyOrInvalid(copyRect))
-        return false;
-
-    static const D3D_FEATURE_LEVEL FeatureLevels[] = {
-        D3D_FEATURE_LEVEL_11_1,
-        D3D_FEATURE_LEVEL_11_0,
-        D3D_FEATURE_LEVEL_10_1,
-        D3D_FEATURE_LEVEL_10_0,
-    };
-
-    ComPtr<ID3D11Device> device;
-    ComPtr<ID3D11DeviceContext> context;
-    D3D_FEATURE_LEVEL featureLevel = D3D_FEATURE_LEVEL_11_0;
-    hr = D3D11CreateDevice(adapter,
-                           D3D_DRIVER_TYPE_UNKNOWN,
-                           nullptr,
-                           D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-                           FeatureLevels,
-                           static_cast<UINT>(sizeof(FeatureLevels) / sizeof(FeatureLevels[0])),
-                           D3D11_SDK_VERSION,
-                           &device,
-                           &featureLevel,
-                           &context);
-    if (FAILED(hr))
-    {
-        lastHr = hr;
-        return false;
-    }
-
-    ComPtr<IDXGIOutput1> output1;
-    hr = output->QueryInterface(IID_PPV_ARGS(&output1));
-    if (FAILED(hr))
-    {
-        lastHr = hr;
-        return false;
-    }
-
-    ComPtr<IDXGIOutputDuplication> duplication;
-    hr = output1->DuplicateOutput(device.Get(), &duplication);
-    if (FAILED(hr))
-    {
-        lastHr = hr;
-        return false;
-    }
-
-    DXGI_OUTDUPL_FRAME_INFO frameInfo = {};
-    ComPtr<IDXGIResource> frameResource;
-    hr = duplication->AcquireNextFrame(1000, &frameInfo, &frameResource);
-    if (FAILED(hr))
-    {
-        lastHr = hr;
-        return false;
-    }
-
-    bool frameAcquired = true;
-    bool copied = false;
-    ComPtr<ID3D11Texture2D> frameTexture;
-    hr = frameResource->QueryInterface(IID_PPV_ARGS(&frameTexture));
-    if (SUCCEEDED(hr))
-    {
-        D3D11_TEXTURE2D_DESC textureDesc = {};
-        frameTexture->GetDesc(&textureDesc);
-
-        if (textureDesc.Format == DXGI_FORMAT_B8G8R8A8_UNORM ||
-            textureDesc.Format == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB ||
-            textureDesc.Format == DXGI_FORMAT_B8G8R8X8_UNORM ||
-            textureDesc.Format == DXGI_FORMAT_B8G8R8X8_UNORM_SRGB ||
-            textureDesc.Format == DXGI_FORMAT_R8G8B8A8_UNORM ||
-            textureDesc.Format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB)
-        {
-            D3D11_TEXTURE2D_DESC stagingDesc = textureDesc;
-            stagingDesc.Usage = D3D11_USAGE_STAGING;
-            stagingDesc.BindFlags = 0;
-            stagingDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-            stagingDesc.MiscFlags = 0;
-
-            ComPtr<ID3D11Texture2D> staging;
-            hr = device->CreateTexture2D(&stagingDesc, nullptr, &staging);
-            if (SUCCEEDED(hr))
-            {
-                context->CopyResource(staging.Get(), frameTexture.Get());
-                D3D11_MAPPED_SUBRESOURCE mapped = {};
-                hr = context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped);
-                if (SUCCEEDED(hr))
-                {
-                    CopyDxgiMappedRowsToSurface(textureDesc,
-                                                mapped,
-                                                textureDesc.Format,
-                                                outputDesc.DesktopCoordinates,
-                                                copyRect,
-                                                virtualLeft,
-                                                virtualTop,
-                                                surface);
-                    context->Unmap(staging.Get(), 0);
-                    copied = true;
-                }
-            }
-        }
-        else
-        {
-            hr = DXGI_ERROR_UNSUPPORTED;
-        }
-    }
-
-    if (FAILED(hr))
-        lastHr = hr;
-
-    if (frameAcquired)
-        duplication->ReleaseFrame();
-
-    return copied;
-}
-
-bool CaptureVirtualScreenViaDxgi(int virtualLeft,
-                                 int virtualTop,
-                                 int virtualWidth,
-                                 int virtualHeight,
-                                 CaptureImageResult& result)
-{
-    ComPtr<IDXGIFactory1> factory;
-    HRESULT hr = CreateDXGIFactory1(IID_PPV_ARGS(&factory));
-    if (FAILED(hr))
-    {
-        result.ErrorText = HResultErrorText(ViewerText(IDS_PV_UNABLE_TO_INITIALIZE_DXGI_SCREEN), hr);
-        return false;
-    }
-
-    const RECT virtualRect = {virtualLeft, virtualTop, virtualLeft + virtualWidth, virtualTop + virtualHeight};
-    HRESULT lastHr = S_OK;
-    bool capturedAny = false;
-
-    for (UINT adapterIndex = 0;; ++adapterIndex)
-    {
-        ComPtr<IDXGIAdapter1> adapter;
-        hr = factory->EnumAdapters1(adapterIndex, &adapter);
-        if (hr == DXGI_ERROR_NOT_FOUND)
-            break;
-        if (FAILED(hr))
-        {
-            lastHr = hr;
-            continue;
-        }
-
-        for (UINT outputIndex = 0;; ++outputIndex)
-        {
-            ComPtr<IDXGIOutput> output;
-            hr = adapter->EnumOutputs(outputIndex, &output);
-            if (hr == DXGI_ERROR_NOT_FOUND)
-                break;
-            if (FAILED(hr))
-            {
-                lastHr = hr;
-                continue;
-            }
-
-            if (CaptureDxgiOutput(adapter.Get(),
-                                  output.Get(),
-                                  virtualRect,
-                                  virtualLeft,
-                                  virtualTop,
-                                  result.Surface,
-                                  lastHr))
-            {
-                capturedAny = true;
-            }
-        }
-    }
-
-    if (!capturedAny)
-    {
-        result.ErrorText = FAILED(lastHr)
-                               ? HResultErrorText(ViewerText(IDS_PV_UNABLE_TO_CAPTURE_THE_SCREEN_2), lastHr)
-                               : ViewerText(IDS_PV_UNABLE_TO_CAPTURE_THE_SCREEN_3);
-        return false;
-    }
-
-    ForceOpaqueAlpha(result.Surface);
-    result.Success = true;
-    return true;
-}
-
-CaptureImageResult CaptureScreenScopeSurface(ViewerCaptureScope scope, bool includeCursor)
-{
-    CaptureImageResult result;
-
-    CaptureScopeTarget target = CaptureTargetForScope(scope);
-    auto finishCapture = [&]() {
-        if (result.Success && target.ClipRegion != nullptr)
-            ApplyCaptureRegionMask(result.Surface, target.ClipRegion, GetViewerPreferences().TransparentColor);
-        DestroyCaptureScopeTarget(target);
-        return result;
-    };
-
-    const RECT bounds = target.Bounds;
-    int virtualLeft = bounds.left;
-    int virtualTop = bounds.top;
-    int virtualWidth = bounds.right - bounds.left;
-    int virtualHeight = bounds.bottom - bounds.top;
-    if (virtualWidth <= 0 || virtualHeight <= 0)
-    {
-        result.ErrorText = ViewerText(IDS_PV_SCREEN_CAPTURE_BOUNDS_ARE_INVALID);
-        return finishCapture();
-    }
-
-    if (virtualWidth <= 0 || virtualHeight <= 0 ||
-        !AllocateBgraSurface(static_cast<uint32_t>(virtualWidth),
-                             static_cast<uint32_t>(virtualHeight),
-                             result.Surface,
-                             result.ErrorText,
-                             ViewerText(IDS_PV_SCREEN_CAPTURE)))
-    {
-        return finishCapture();
-    }
-
-    std::wstring lastError;
-
-    HDC screen = GetDC(nullptr);
-    if (screen != nullptr)
-    {
-        if (CaptureVirtualScreenWithDc(screen, virtualLeft, virtualTop, virtualWidth, virtualHeight, includeCursor, result))
-        {
-            ReleaseDC(nullptr, screen);
-            return finishCapture();
-        }
-        lastError = result.ErrorText;
-        ReleaseDC(nullptr, screen);
-    }
-
-    HWND desktop = GetDesktopWindow();
-    HDC desktopDc = desktop != nullptr ? GetDC(desktop) : nullptr;
-    if (desktopDc != nullptr)
-    {
-        if (CaptureVirtualScreenWithDc(desktopDc, virtualLeft, virtualTop, virtualWidth, virtualHeight, includeCursor, result))
-        {
-            ReleaseDC(desktop, desktopDc);
-            return finishCapture();
-        }
-        lastError = result.ErrorText;
-        ReleaseDC(desktop, desktopDc);
-    }
-
-    HDC displayDc = CreateDCW(L"DISPLAY", nullptr, nullptr, nullptr);
-    if (displayDc != nullptr)
-    {
-        if (CaptureVirtualScreenWithDc(displayDc, virtualLeft, virtualTop, virtualWidth, virtualHeight, includeCursor, result))
-        {
-            DeleteDC(displayDc);
-            return finishCapture();
-        }
-        lastError = result.ErrorText;
-        DeleteDC(displayDc);
-    }
-
-    result.ErrorText = lastError.empty() ? ViewerText(IDS_PV_UNABLE_TO_CREATE_A_DRAWING) : lastError;
-    const std::wstring gdiError = result.ErrorText;
-    if (CaptureVirtualScreenViaDxgi(virtualLeft, virtualTop, virtualWidth, virtualHeight, result))
-        return finishCapture();
-
-    if (!gdiError.empty() && !result.ErrorText.empty())
-        result.ErrorText = gdiError + L"\n" + result.ErrorText;
-    return finishCapture();
-}
-
-size_t DibColorTableEntries(const BITMAPINFOHEADER& header)
-{
-    if (header.biClrUsed != 0)
-        return header.biClrUsed;
-
-    if (header.biBitCount <= 8)
-        return static_cast<size_t>(1u) << header.biBitCount;
-
-    return 0;
-}
-
-bool DibBitsOffset(const BITMAPINFOHEADER& header, size_t dataSize, size_t& offset)
-{
-    if (header.biSize < sizeof(BITMAPINFOHEADER) || header.biSize > dataSize)
-        return false;
-
-    offset = header.biSize;
-    if (header.biSize == sizeof(BITMAPINFOHEADER) && header.biCompression == BI_BITFIELDS)
-        offset += 3u * sizeof(DWORD);
-
-    offset += DibColorTableEntries(header) * sizeof(RGBQUAD);
-    return offset <= dataSize;
-}
-
-ClipboardImageResult SurfaceFromDibMemory(HGLOBAL memory)
-{
-    ClipboardImageResult result;
-    if (memory == nullptr)
-    {
-        result.ErrorText = ViewerText(IDS_PV_CLIPBOARD_IMAGE_DATA_IS_UNAVAILABLE);
-        return result;
-    }
-
-    const SIZE_T dataSize = GlobalSize(memory);
-    if (dataSize < sizeof(BITMAPINFOHEADER))
-    {
-        result.ErrorText = ViewerText(IDS_PV_CLIPBOARD_IMAGE_DATA_IS_INCOMPLETE);
-        return result;
-    }
-
-    uint8_t* data = static_cast<uint8_t*>(GlobalLock(memory));
-    if (data == nullptr)
-    {
-        result.ErrorText = LastWin32ErrorText(ViewerText(IDS_PV_UNABLE_TO_LOCK_CLIPBOARD_IMAGE), GetLastError());
-        return result;
-    }
-
-    const BITMAPINFOHEADER* header = reinterpret_cast<const BITMAPINFOHEADER*>(data);
-    if (header->biSize < sizeof(BITMAPINFOHEADER) ||
-        header->biPlanes != 1 ||
-        header->biWidth <= 0 ||
-        header->biHeight == 0 ||
-        header->biCompression == BI_JPEG ||
-        header->biCompression == BI_PNG)
-    {
-        GlobalUnlock(memory);
-        result.ErrorText = ViewerText(IDS_PV_CLIPBOARD_IMAGE_FORMAT_IS_UNSUPPORTED);
-        return result;
-    }
-
-    size_t bitsOffset = 0;
-    if (!DibBitsOffset(*header, static_cast<size_t>(dataSize), bitsOffset))
-    {
-        GlobalUnlock(memory);
-        result.ErrorText = ViewerText(IDS_PV_CLIPBOARD_IMAGE_DATA_IS_INCOMPLETE);
-        return result;
-    }
-
-    const uint32_t width = static_cast<uint32_t>(header->biWidth);
-    const uint32_t height = static_cast<uint32_t>(header->biHeight < 0 ? -static_cast<long long>(header->biHeight) : header->biHeight);
-    if (!AllocateBgraSurface(width, height, result.Surface, result.ErrorText))
-    {
-        GlobalUnlock(memory);
-        return result;
-    }
-
-    HDC screen = GetDC(nullptr);
-    HDC memoryDc = screen != nullptr ? CreateCompatibleDC(screen) : nullptr;
-    if (screen == nullptr || memoryDc == nullptr)
-    {
-        if (memoryDc != nullptr)
-            DeleteDC(memoryDc);
-        if (screen != nullptr)
-            ReleaseDC(nullptr, screen);
-        GlobalUnlock(memory);
-        result.ErrorText = ViewerText(IDS_PV_UNABLE_TO_CREATE_A_DRAWING_2);
-        return result;
-    }
-
-    BITMAPINFO dstInfo = {};
-    dstInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    dstInfo.bmiHeader.biWidth = static_cast<LONG>(width);
-    dstInfo.bmiHeader.biHeight = -static_cast<LONG>(height);
-    dstInfo.bmiHeader.biPlanes = 1;
-    dstInfo.bmiHeader.biBitCount = 32;
-    dstInfo.bmiHeader.biCompression = BI_RGB;
-
-    void* bits = nullptr;
-    HBITMAP dib = CreateDIBSection(memoryDc, &dstInfo, DIB_RGB_COLORS, &bits, nullptr, 0);
-    if (dib == nullptr || bits == nullptr)
-    {
-        if (dib != nullptr)
-            DeleteObject(dib);
-        DeleteDC(memoryDc);
-        ReleaseDC(nullptr, screen);
-        GlobalUnlock(memory);
-        result.ErrorText = ViewerText(IDS_PV_UNABLE_TO_CREATE_CLIPBOARD_IMAGE);
-        return result;
-    }
-
-    HGDIOBJ oldBitmap = SelectObject(memoryDc, dib);
-    SetStretchBltMode(memoryDc, COLORONCOLOR);
-    const int copied = StretchDIBits(memoryDc,
-                                     0,
-                                     0,
-                                     static_cast<int>(width),
-                                     static_cast<int>(height),
-                                     0,
-                                     0,
-                                     static_cast<int>(width),
-                                     static_cast<int>(height),
-                                     data + bitsOffset,
-                                     reinterpret_cast<const BITMAPINFO*>(data),
-                                     DIB_RGB_COLORS,
-                                     SRCCOPY);
-    if (copied == GDI_ERROR || copied == 0)
-    {
-        SelectObject(memoryDc, oldBitmap);
-        DeleteObject(dib);
-        DeleteDC(memoryDc);
-        ReleaseDC(nullptr, screen);
-        GlobalUnlock(memory);
-        result.ErrorText = ViewerText(IDS_PV_UNABLE_TO_CONVERT_CLIPBOARD_IMAGE);
-        return result;
-    }
-
-    memcpy(result.Surface.Pixels.data(), bits, result.Surface.Pixels.size());
-    ForceOpaqueAlpha(result.Surface);
-
-    SelectObject(memoryDc, oldBitmap);
-    DeleteObject(dib);
-    DeleteDC(memoryDc);
-    ReleaseDC(nullptr, screen);
-    GlobalUnlock(memory);
-
-    result.Success = true;
-    return result;
-}
-
-ClipboardImageResult SurfaceFromBitmapHandle(HBITMAP bitmap, const wchar_t* bitmapKind = ViewerText(IDS_PV_CLIPBOARD_BITMAP))
-{
-    ClipboardImageResult result;
-    if (bitmap == nullptr)
-    {
-        result.ErrorText = std::wstring(bitmapKind) + L" is unavailable.";
-        return result;
-    }
-
-    BITMAP info = {};
-    if (GetObjectW(bitmap, sizeof(info), &info) != sizeof(info) ||
-        info.bmWidth <= 0 || info.bmHeight <= 0)
-    {
-        result.ErrorText = std::wstring(bitmapKind) + L" dimensions are invalid.";
-        return result;
-    }
-
-    const uint32_t width = static_cast<uint32_t>(info.bmWidth);
-    const uint32_t height = static_cast<uint32_t>(info.bmHeight);
-    if (!AllocateBgraSurface(width, height, result.Surface, result.ErrorText))
-        return result;
-
-    HDC screen = GetDC(nullptr);
-    if (screen == nullptr)
-    {
-        result.ErrorText = FormatViewerText(IDS_PV_CONVERSION_CONTEXT_FAILED, bitmapKind);
-        return result;
-    }
-
-    BITMAPINFO bitmapInfo = {};
-    bitmapInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bitmapInfo.bmiHeader.biWidth = static_cast<LONG>(width);
-    bitmapInfo.bmiHeader.biHeight = -static_cast<LONG>(height);
-    bitmapInfo.bmiHeader.biPlanes = 1;
-    bitmapInfo.bmiHeader.biBitCount = 32;
-    bitmapInfo.bmiHeader.biCompression = BI_RGB;
-
-    const int rows = GetDIBits(screen,
-                               bitmap,
-                               0,
-                               height,
-                               result.Surface.Pixels.data(),
-                               &bitmapInfo,
-                               DIB_RGB_COLORS);
-    ReleaseDC(nullptr, screen);
-    if (rows == 0)
-    {
-        result.ErrorText = FormatViewerText(IDS_PV_READ_PIXELS_FAILED, bitmapKind);
-        return result;
-    }
-
-    ForceOpaqueAlpha(result.Surface);
-    result.Success = true;
-    return result;
-}
-
-CaptureImageResult CaptureWindowSurface(HWND hwnd)
-{
-    CaptureImageResult result;
-    if (hwnd == nullptr || !IsWindow(hwnd))
-    {
-        result.ErrorText = ViewerText(IDS_PV_UNABLE_TO_CAPTURE_THE_FALLBACK);
-        return result;
-    }
-
-    RECT rect = {};
-    if (!GetWindowRect(hwnd, &rect) || rect.right <= rect.left || rect.bottom <= rect.top)
-    {
-        result.ErrorText = ViewerText(IDS_PV_FALLBACK_WINDOW_DIMENSIONS_ARE_INVALID);
-        return result;
-    }
-
-    const int width = rect.right - rect.left;
-    const int height = rect.bottom - rect.top;
-    HDC screen = GetDC(nullptr);
-    if (screen == nullptr)
-    {
-        result.ErrorText = ViewerText(IDS_PV_UNABLE_TO_CREATE_A_DRAWING_3);
-        return result;
-    }
-
-    HDC memoryDc = CreateCompatibleDC(screen);
-    HBITMAP bitmap = memoryDc != nullptr ? CreateCompatibleBitmap(screen, width, height) : nullptr;
-    HGDIOBJ oldBitmap = bitmap != nullptr ? SelectObject(memoryDc, bitmap) : nullptr;
-    bool printed = false;
-    if (oldBitmap != nullptr && oldBitmap != HGDI_ERROR)
-    {
-        printed = PrintWindow(hwnd, memoryDc, PW_RENDERFULLCONTENT) != FALSE;
-        if (!printed)
-            printed = PrintWindow(hwnd, memoryDc, 0) != FALSE;
-    }
-
-    ClipboardImageResult converted;
-    if (printed)
-        converted = SurfaceFromBitmapHandle(bitmap, L"fallback window bitmap");
-
-    if (oldBitmap != nullptr && oldBitmap != HGDI_ERROR)
-        SelectObject(memoryDc, oldBitmap);
-    if (bitmap != nullptr)
-        DeleteObject(bitmap);
-    if (memoryDc != nullptr)
-        DeleteDC(memoryDc);
-    ReleaseDC(nullptr, screen);
-
-    if (!printed)
-    {
-        result.ErrorText = ViewerText(IDS_PV_UNABLE_TO_PRINT_THE_FALLBACK);
-        return result;
-    }
-    if (!converted.Success)
-    {
-        result.ErrorText = converted.ErrorText;
-        return result;
-    }
-
-    result.Surface = std::move(converted.Surface);
-    result.Success = true;
-    return result;
 }
 
 void ApplyDefaultFont(HWND hwnd)
@@ -2506,28 +1125,6 @@ UINT RegisterHotKeyVirtualKeyFromControl(WORD hotKey)
 {
     return LOBYTE(hotKey);
 }
-
-class ScopedComApartment
-{
-public:
-    explicit ScopedComApartment(DWORD flags)
-    {
-        const HRESULT hr = CoInitializeEx(nullptr, flags);
-        m_uninitialize = hr == S_OK || hr == S_FALSE;
-    }
-
-    ~ScopedComApartment()
-    {
-        if (m_uninitialize)
-            CoUninitialize();
-    }
-
-    ScopedComApartment(const ScopedComApartment&) = delete;
-    ScopedComApartment& operator=(const ScopedComApartment&) = delete;
-
-private:
-    bool m_uninitialize = false;
-};
 
 ViewerHistogramChannel SanitizeHistogramChannel(ViewerHistogramChannel channel)
 {
@@ -2724,7 +1321,7 @@ void LayoutHistogramWindow(HWND hwnd, HistogramWindowState* state)
         return;
     RECT client = {};
     GetClientRect(hwnd, &client);
-    SetWindowPos(state->Toolbar->GetHWND(), nullptr, 0, 0, (std::max)(0L, client.right), state->Toolbar->GetNeededHeight(),
+    SetWindowPos(state->Toolbar->GetHWND(), nullptr, 0, 0, (std::max<LONG>)(0, client.right), state->Toolbar->GetNeededHeight(),
                  SWP_NOZORDER | SWP_NOACTIVATE);
     InvalidateRect(hwnd, nullptr, FALSE);
 }
@@ -3276,41 +1873,33 @@ DWORD WINAPI ViewerLoadWorkerProc(void* param)
             else
             {
                 result->SourceBytes = std::move(memory.Bytes);
-                StreamLoadResult stream = CreateMemoryStreamFromBytes(result->SourceBytes);
-                if (!stream.Succeeded())
+                OpenDocumentResult open = engine.OpenBytes(result->SourceBytes, cancellation);
+                if (!open.Succeeded())
                 {
-                    result->ErrorText = stream.Message;
+                    result->Canceled = open.Error.Code == ImageErrorCode::Canceled;
+                    if (!result->Canceled)
+                        result->ErrorText = ImageErrorText(open.Error);
                 }
                 else
                 {
-                    OpenDocumentResult open = engine.OpenStream(stream.Stream.Get(), cancellation);
-                    if (!open.Succeeded())
+                    result->Metadata = open.Document->Metadata();
+                    DecodeOptions decodeOptions;
+                    decodeOptions.ApplyOrientation = request->ApplyExifOrientation;
+                    decodeOptions.KeepPaletteIndices = true;
+                    decodeOptions.Progress = [mailbox = request->Mailbox, sequence = request->Sequence](uint32_t percent) {
+                        mailbox->PublishProgress(sequence, percent);
+                    };
+                    DecodeFrameResult decoded = open.Document->DecodeFrame(0, decodeOptions, cancellation);
+                    if (!decoded.Succeeded())
                     {
-                        result->Canceled = open.Error.Code == ImageErrorCode::Canceled;
+                        result->Canceled = decoded.Error.Code == ImageErrorCode::Canceled;
                         if (!result->Canceled)
-                            result->ErrorText = ImageErrorText(open.Error);
+                            result->ErrorText = ImageErrorText(decoded.Error);
                     }
                     else
                     {
-                        result->Metadata = open.Document->Metadata();
-                        DecodeOptions decodeOptions;
-                        decodeOptions.ApplyOrientation = request->ApplyExifOrientation;
-                        decodeOptions.KeepPaletteIndices = true;
-                        decodeOptions.Progress = [mailbox = request->Mailbox, sequence = request->Sequence](uint32_t percent) {
-                            mailbox->PublishProgress(sequence, percent);
-                        };
-                        DecodeFrameResult decoded = open.Document->DecodeFrame(0, decodeOptions, cancellation);
-                        if (!decoded.Succeeded())
-                        {
-                            result->Canceled = decoded.Error.Code == ImageErrorCode::Canceled;
-                            if (!result->Canceled)
-                                result->ErrorText = ImageErrorText(decoded.Error);
-                        }
-                        else
-                        {
-                            result->Surface = std::move(decoded.Surface);
-                            result->Success = true;
-                        }
+                        result->Surface = std::move(decoded.Surface);
+                        result->Success = true;
                     }
                 }
             }
@@ -3763,7 +2352,12 @@ private:
                 CancelPendingScreenCapture();
             Layout();
             if (wParam != SIZE_MINIMIZED)
+            {
+                const std::wstring outcome = m_captureOutcome;
                 UpdateStatus();
+                if (!outcome.empty())
+                    ShowCaptureOutcome(outcome);
+            }
             InvalidateRect(m_hwnd, nullptr, TRUE);
             return 0;
 
@@ -3903,6 +2497,11 @@ private:
             m_zoomSelecting = false;
             break;
 
+#ifdef __APPLE__
+        case SAL_WM_MOVETOTRASH:
+            DeleteCurrentFile(true);
+            return 0;
+#endif
         case WM_KEYDOWN:
             if (HandleActionKey(wParam, lParam) || ((!m_actionConnection || wParam == VK_ESCAPE) && HandleKeyDown(wParam)))
                 return 0;
@@ -4127,7 +2726,7 @@ private:
 
         HBITMAP gray = nullptr;
         HBITMAP mask = nullptr;
-        const BOOL converted = HostGui->CreateGrayscaleAndMaskBitmaps(color, RGB(255, 0, 255), gray, mask);
+        const BOOL converted = CreateGrayscaleAndMaskBitmaps(HostGui, color, RGB(255, 0, 255), gray, mask);
         m_hotImages = ImageList_Create(imageSize, imageSize, ILC_MASK | ILC_COLORDDB, IDX_TB_COUNT, 1);
         m_grayImages = ImageList_Create(imageSize, imageSize, ILC_MASK | ILC_COLORDDB, IDX_TB_COUNT, 1);
         bool added = false;
@@ -4784,21 +3383,13 @@ private:
         if (!EnsureEngine(errorText))
             return false;
 
-        StreamLoadResult stream = CreateMemoryStreamFromBytes(m_sourceBytes);
-        if (!stream.Succeeded())
-        {
-            errorText = stream.Message;
-            return false;
-        }
-
-        OpenDocumentResult open = m_engine->OpenStream(stream.Stream.Get());
+        OpenDocumentResult open = m_engine->OpenBytes(m_sourceBytes);
         if (!open.Succeeded())
         {
             errorText = ImageErrorText(open.Error);
             return false;
         }
 
-        m_sourceStream = stream.Stream;
         m_document = std::move(open.Document);
         if (m_metadata.Frames.empty())
             m_metadata = m_document->Metadata();
@@ -5475,8 +4066,8 @@ private:
         {
             const LONG dx = static_cast<LONG>(imageX) - m_lastSelectionPoint.x;
             const LONG dy = static_cast<LONG>(imageY) - m_lastSelectionPoint.y;
-            m_selectionStart.x = (std::max)(0L, (std::min)(m_selectionStart.x + dx, static_cast<LONG>(m_surface.Width) - 1));
-            m_selectionStart.y = (std::max)(0L, (std::min)(m_selectionStart.y + dy, static_cast<LONG>(m_surface.Height) - 1));
+            m_selectionStart.x = (std::max<LONG>)(0, (std::min)(m_selectionStart.x + dx, static_cast<LONG>(m_surface.Width) - 1));
+            m_selectionStart.y = (std::max<LONG>)(0, (std::min)(m_selectionStart.y + dy, static_cast<LONG>(m_surface.Height) - 1));
         }
         if (onImage)
         {
@@ -6593,7 +5184,7 @@ private:
 
     bool IsGifDocument() const
     {
-        return IsEqualGUID(m_metadata.ContainerFormat, GUID_ContainerFormatGif) != FALSE;
+        return m_metadata.ContainerFormat == ImageContainer::Gif;
     }
 
     bool CanAnimate() const
@@ -7083,6 +5674,24 @@ private:
     {
         if (m_loadState.Loading || !CanDeleteCurrentFile())
             return;
+#ifdef __APPLE__
+        const auto path = m_path;
+        const auto question = FormatViewerText(recycle ? IDS_PV_CONFIRM_TRASH : IDS_PV_CONFIRM_PERMANENT_DELETE,
+                                               FileNameFromPath(path).c_str());
+        MSGBOXEX_PARAMS prompt = {};
+        prompt.HParent = m_hwnd;
+        prompt.Text = question.c_str();
+        prompt.Caption = ViewerText(IDS_PLUGINNAME);
+        prompt.Flags = MSGBOXEX_YESNO | MSGBOXEX_ICONEXCLAMATION | MSGBOXEX_ESCAPEENABLED |
+                       (recycle ? MSGBOXEX_DEFBUTTON1 : MSGBOXEX_DEFBUTTON2);
+        if (HostGeneral == nullptr || HostGeneral->SalMessageBoxEx(&prompt) != IDYES)
+        {
+            SetStatusMessage(ViewerText(IDS_PV_DELETE_CANCELED));
+            return;
+        }
+        if (m_path != path || m_loadState.Loading || !CanDeleteCurrentFile())
+            return;
+#endif
 
         if (m_fullScreen)
             ToggleFullScreen();
@@ -7111,7 +5720,12 @@ private:
             UpdateTitle();
             UpdateStatus();
             UpdateCommands();
-            SetStatusMessage(recycle ? ViewerText(IDS_PV_FILE_MOVED_TO_THE_RECYCLE) : ViewerText(IDS_PV_FILE_DELETED));
+#ifdef __APPLE__
+            constexpr UINT moved = IDS_PV_MOVED_TO_TRASH;
+#else
+            constexpr UINT moved = IDS_PV_FILE_MOVED_TO_THE_RECYCLE;
+#endif
+            SetStatusMessage(ViewerText(recycle ? moved : IDS_PV_FILE_DELETED));
             return;
         }
 
@@ -7216,7 +5830,7 @@ private:
                 }
                 else
                 {
-                    wallpaperPath = WallpaperOutputPath();
+                    wallpaperPath = DesktopWallpaperFile();
                     if (wallpaperPath.empty())
                     {
                         ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_CREATE_A_WALLPAPER), MB_OK | MB_ICONERROR);
@@ -7244,75 +5858,23 @@ private:
             return;
         }
 
-        HKEY key = nullptr;
-        if (RegOpenKeyExW(HKEY_CURRENT_USER, WallpaperRegistryKey, 0, KEY_READ | KEY_WRITE, &key) != ERROR_SUCCESS)
+        const auto save = [this](const std::wstring& path) { return SaveCurrentSurfaceForWallpaper(path); };
+        switch (SetDesktopWallpaper(mode, save))
         {
+        case WallpaperOutcome::Applied:
+            SetStatusMessage(StatusForWallpaperMode(mode));
+            return;
+        case WallpaperOutcome::SettingsUnavailable:
             ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_OPEN_THE_DESKTOP), MB_OK | MB_ICONERROR);
             return;
-        }
-
-        bool ok = false;
-        std::wstring status;
-        switch (mode)
-        {
-        case ViewerWallpaperMode::Center:
-        case ViewerWallpaperMode::Tile:
-        case ViewerWallpaperMode::Stretch:
-        {
-            const std::wstring wallpaperPath = WallpaperOutputPath();
-            if (wallpaperPath.empty())
-            {
-                ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_CREATE_A_WALLPAPER), MB_OK | MB_ICONERROR);
-                break;
-            }
-
-            if (!SaveCurrentSurfaceForWallpaper(wallpaperPath))
-                break;
-
-            WallpaperState current = ReadWallpaperState(key, false);
-            if (!WideEqualsIgnoreCase(current.Wallpaper, wallpaperPath))
-                WriteWallpaperState(key, true, current);
-
-            current.Wallpaper = wallpaperPath;
-            current.WallpaperStyle = mode == ViewerWallpaperMode::Stretch ? L"2" : L"0";
-            current.TileWallpaper = mode == ViewerWallpaperMode::Tile ? L"1" : L"0";
-
-            ok = WriteWallpaperState(key, false, current) && NotifyWallpaperChanged(wallpaperPath);
-            status = ViewerText(IDS_PV_WALLPAPER_UPDATED);
+        case WallpaperOutcome::NoFile:
+            ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_CREATE_A_WALLPAPER), MB_OK | MB_ICONERROR);
+            break;
+        case WallpaperOutcome::NotSaved:
+        case WallpaperOutcome::NotApplied:
             break;
         }
-
-        case ViewerWallpaperMode::Restore:
-        {
-            WallpaperState current = ReadWallpaperState(key, false);
-            WallpaperState previous = ReadWallpaperState(key, true);
-            ok = WriteWallpaperState(key, true, current) &&
-                 WriteWallpaperState(key, false, previous) &&
-                 NotifyWallpaperChanged(previous.Wallpaper);
-            status = ViewerText(IDS_PV_PREVIOUS_WALLPAPER_RESTORED);
-            break;
-        }
-
-        case ViewerWallpaperMode::None:
-        {
-            WallpaperState current = ReadWallpaperState(key, false);
-            WallpaperState empty;
-            ok = WriteWallpaperState(key, true, current) &&
-                 WriteWallpaperState(key, false, empty) &&
-                 NotifyWallpaperChanged(std::wstring());
-            status = ViewerText(IDS_PV_WALLPAPER_CLEARED);
-            break;
-        }
-        }
-
-        RegCloseKey(key);
-        if (!ok)
-        {
-            ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_UPDATE_THE_DESKTOP), MB_OK | MB_ICONERROR);
-            return;
-        }
-
-        SetStatusMessage(status.c_str());
+        ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_UPDATE_THE_DESKTOP), MB_OK | MB_ICONERROR);
     }
 
     void RecordRecentPath(const std::wstring& path)
@@ -7456,7 +6018,6 @@ private:
         m_activeLoadPath.clear();
         m_displayName = std::move(displayName);
         m_sourceBytes.clear();
-        m_sourceStream.Reset();
         m_document.reset();
         ClearSourceNavigation();
         m_metadata = ImageMetadata();
@@ -7552,10 +6113,18 @@ private:
             return;
 
         StopPendingScreenCapture();
-        PerformScreenCapture();
+        const std::wstring outcome = PerformScreenCapture();
         ShowWindow(m_hwnd, SW_RESTORE);
         SetForegroundWindow(m_hwnd);
+        if (!outcome.empty())
+            ShowCaptureOutcome(outcome);
         UpdateWindow(m_hwnd);
+    }
+
+    void ShowCaptureOutcome(const std::wstring& outcome)
+    {
+        m_captureOutcome = outcome;
+        SetStatusMessage(outcome);
     }
 
     void BeginScreenCaptureWorkflow()
@@ -7615,10 +6184,10 @@ private:
             SetStatusMessage(ViewerText(IDS_PV_SCREEN_CAPTURE_TIMER_STARTED));
     }
 
-    void PerformScreenCapture()
+    std::wstring PerformScreenCapture()
     {
         if (m_loadState.Loading)
-            return;
+            return std::wstring();
 
         const bool hideViewerForCapture = m_captureScope == ViewerCaptureScope::Desktop ||
                                           m_captureScope == ViewerCaptureScope::VirtualScreen;
@@ -7640,16 +6209,15 @@ private:
             if (fallback.Success)
             {
                 SetUnsavedSurface(ViewerText(IDS_CAPTURE_TITLE), ViewerText(IDS_CAPTURE_TITLE), std::move(fallback.Surface));
-                SetStatusMessage(ViewerText(IDS_PV_SCREEN_CAPTURED_FROM_THE_VIEWER));
-                return;
+                return ViewerText(IDS_PV_SCREEN_CAPTURED_FROM_THE_VIEWER);
             }
 
             ViewerMessageBox(m_hwnd, captured.ErrorText.empty() ? ViewerText(IDS_PV_UNABLE_TO_CAPTURE_THE_SCREEN_4) : captured.ErrorText.c_str(), MB_OK | MB_ICONERROR);
-            return;
+            return std::wstring();
         }
 
         SetUnsavedSurface(ViewerText(IDS_CAPTURE_TITLE), ViewerText(IDS_CAPTURE_TITLE), std::move(captured.Surface));
-        SetStatusMessage(ViewerText(IDS_PV_SCREEN_CAPTURED));
+        return ViewerText(IDS_PV_SCREEN_CAPTURED);
     }
 
     void PasteImageFromClipboard()
@@ -7663,32 +6231,7 @@ private:
             return;
         }
 
-        if (!OpenClipboard(m_hwnd))
-        {
-            ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_OPEN_THE_CLIPBOARD), MB_OK | MB_ICONERROR);
-            return;
-        }
-
-        const auto nativeFormat = [](ClipboardImageFormat format) -> UINT {
-            switch (format)
-            {
-            case ClipboardImageFormat::DibV5: return CF_DIBV5;
-            case ClipboardImageFormat::Dib: return CF_DIB;
-            case ClipboardImageFormat::Bitmap: return CF_BITMAP;
-            }
-            return 0;
-        };
-        ClipboardImageResult pasted = ReadClipboardImageFormats(
-            [&](ClipboardImageFormat format) { return IsClipboardFormatAvailable(nativeFormat(format)) != FALSE; },
-            [&](ClipboardImageFormat format) {
-                const HANDLE data = GetClipboardData(nativeFormat(format));
-                auto result = format == ClipboardImageFormat::Bitmap
-                    ? SurfaceFromBitmapHandle(static_cast<HBITMAP>(data))
-                    : SurfaceFromDibMemory(static_cast<HGLOBAL>(data));
-                return result;
-            });
-        CloseClipboard();
-
+        ClipboardImageResult pasted = ReadImageFromClipboard(m_hwnd);
         if (!pasted.Success)
         {
             ViewerMessageBox(m_hwnd, pasted.ErrorText.empty() ? ViewerText(IDS_PV_UNABLE_TO_PASTE_THE_CLIPBOARD) : pasted.ErrorText.c_str(), MB_OK | MB_ICONERROR);
@@ -8087,14 +6630,14 @@ private:
 
     std::wstring CompressionDescription() const
     {
-        const GUID& container = m_metadata.ContainerFormat;
-        if (IsEqualGUID(container, GUID_ContainerFormatJpeg))
+        const ImageContainer container = m_metadata.ContainerFormat;
+        if (container == ImageContainer::Jpeg)
             return L"JPEG";
-        if (IsEqualGUID(container, GUID_ContainerFormatPng))
+        if (container == ImageContainer::Png)
             return L"Deflate";
-        if (IsEqualGUID(container, GUID_ContainerFormatGif))
+        if (container == ImageContainer::Gif)
             return L"LZW";
-        if (IsEqualGUID(container, GUID_ContainerFormatTiff))
+        if (container == ImageContainer::Tiff)
         {
             const ImageExifEntry* tag = FindExif(0x0103);
             if (tag != nullptr)
@@ -8515,7 +7058,12 @@ private:
 
         SetStatusMessage(ViewerText(IDS_PRINTING));
         bool success = false;
-        if (StartDocW(printer, &docInfo) > 0)
+        bool canceled = false;
+        if (StartDocW(printer, &docInfo) <= 0)
+        {
+            canceled = GetLastError() == ERROR_CANCELLED;
+        }
+        else
         {
             if (!sourceCurrent()) { AbortDoc(printer); DeleteDC(printer); return; }
             if (StartPage(printer) > 0)
@@ -8550,7 +7098,7 @@ private:
         }
         DeleteDC(printer);
         SetStatusMessage(std::wstring());
-        if (!success)
+        if (!success && !canceled)
             ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_PRINT_THE_IMAGE), MB_OK | MB_ICONERROR);
     }
 
@@ -8568,56 +7116,9 @@ private:
             return;
         }
 
-        const size_t headerSize = sizeof(BITMAPINFOHEADER);
-        const size_t pixelBytes = outputSurface->Pixels.size();
-        HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, headerSize + pixelBytes);
-        if (memory == nullptr)
-        {
-            ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_ALLOCATE_CLIPBOARD_IMAGE), MB_OK | MB_ICONERROR);
-            return;
-        }
-
-        uint8_t* data = static_cast<uint8_t*>(GlobalLock(memory));
-        if (data == nullptr)
-        {
-            GlobalFree(memory);
-            ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_LOCK_CLIPBOARD_IMAGE_2), MB_OK | MB_ICONERROR);
-            return;
-        }
-
-        BITMAPINFOHEADER* header = reinterpret_cast<BITMAPINFOHEADER*>(data);
-        *header = {};
-        header->biSize = sizeof(BITMAPINFOHEADER);
-        header->biWidth = static_cast<LONG>(outputSurface->Width);
-        header->biHeight = static_cast<LONG>(outputSurface->Height);
-        header->biPlanes = 1;
-        header->biBitCount = 32;
-        header->biCompression = BI_RGB;
-        header->biSizeImage = static_cast<DWORD>(pixelBytes);
-
-        uint8_t* dstPixels = data + headerSize;
-        for (uint32_t y = 0; y < outputSurface->Height; ++y)
-        {
-            const uint8_t* src = outputSurface->Pixels.data() + static_cast<size_t>(y) * outputSurface->Stride;
-            uint8_t* dst = dstPixels + static_cast<size_t>(outputSurface->Height - 1 - y) * outputSurface->Stride;
-            memcpy(dst, src, outputSurface->Stride);
-        }
-        GlobalUnlock(memory);
-
-        if (!OpenClipboard(m_hwnd))
-        {
-            GlobalFree(memory);
-            ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_OPEN_THE_CLIPBOARD), MB_OK | MB_ICONERROR);
-            return;
-        }
-
-        bool success = EmptyClipboard() && SetClipboardData(CF_DIB, memory) != nullptr;
-        CloseClipboard();
-        if (!success)
-        {
-            GlobalFree(memory);
-            ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_COPY_IMAGE_DATA), MB_OK | MB_ICONERROR);
-        }
+        std::wstring errorText;
+        if (!WriteImageToClipboard(m_hwnd, *outputSurface, errorText))
+            ViewerMessageBox(m_hwnd, errorText.c_str(), MB_OK | MB_ICONERROR);
     }
 
     void ShowContextMenu(int x, int y)
@@ -8688,7 +7189,7 @@ private:
                 name = m_path;
             const ImageFrameInfo* frame = CurrentFrameInfo();
             const std::wstring colors = frame != nullptr ? DescribeImageColors(frame->BitsPerPixel, frame->PixelFormat)
-                                                         : DescribeImageColors(32, GUID_WICPixelFormat32bppBGRA);
+                                                         : DescribeImageColors(32, ImagePixelFormat::Other);
             title = FormatViewerTitle(name, m_surface.Width, m_surface.Height, colors, m_currentFrame, FrameCount(),
                                       CurrentZoomPercent());
         }
@@ -8716,6 +7217,7 @@ private:
 
     void UpdateStatus()
     {
+        m_captureOutcome.clear();
         std::wstring text;
         int zoomPercent = 0;
         if (m_loadState.Loading)
@@ -8844,7 +7346,6 @@ private:
             m_displayName = FileNameFromPath(m_path);
             m_sourceBytes.clear();
             m_metadata = ImageMetadata();
-            m_sourceStream.Reset();
             m_document.reset();
             m_surface = ImageSurface();
             m_currentFrame = 0;
@@ -8951,7 +7452,6 @@ private:
         m_activeLoadPath.clear();
         m_sourceBytes = std::move(result->SourceBytes);
         m_metadata = std::move(result->Metadata);
-        m_sourceStream.Reset();
         m_document.reset();
         m_surface = std::move(result->Surface);
         m_surfaceModified = false;
@@ -9071,7 +7571,6 @@ private:
     std::wstring m_actionCapturedSourcePath, m_actionCapturedPath;
     std::wstring m_displayName;
     std::unique_ptr<ImageEngine> m_engine;
-    ComPtr<IStream> m_sourceStream;
     std::unique_ptr<ImageDocument> m_document;
     std::vector<uint8_t> m_sourceBytes;
     ImageMetadata m_metadata;
@@ -9107,6 +7606,7 @@ private:
     ViewerCaptureTrigger m_captureTrigger = ViewerCaptureTrigger::HotKey;
     WORD m_captureHotKey = VK_F10;
     int m_captureTimerSeconds = 5;
+    std::wstring m_captureOutcome;
     bool m_capturePending = false;
     ViewerCaptureTrigger m_capturePendingTrigger = ViewerCaptureTrigger::HotKey;
     bool m_initialFullScreenPending = false;
@@ -9169,7 +7669,7 @@ struct ViewerThreadData
 
 DWORD WINAPI ViewerThreadProc(void* param)
 {
-    ScopedComApartment comApartment(COINIT_APARTMENTTHREADED);
+    ViewerThreadApartment apartment;
 
     ViewerThreadData* data = static_cast<ViewerThreadData*>(param);
     std::wstring path = data->Path;
@@ -9492,10 +7992,9 @@ std::wstring ExpandPluralText(const wchar_t* format, uint64_t value)
     return text;
 }
 
-std::wstring DescribeImageColors(uint32_t bitsPerPixel, const GUID& pixelFormat)
+std::wstring DescribeImageColors(uint32_t bitsPerPixel, ImagePixelFormat pixelFormat)
 {
-    if (IsEqualGUID(pixelFormat, GUID_WICPixelFormat32bppCMYK) || IsEqualGUID(pixelFormat, GUID_WICPixelFormat64bppCMYK) ||
-        IsEqualGUID(pixelFormat, GUID_WICPixelFormat40bppCMYKAlpha) || IsEqualGUID(pixelFormat, GUID_WICPixelFormat80bppCMYKAlpha))
+    if (pixelFormat == ImagePixelFormat::Cmyk)
     {
         return ViewerText(IDS_NCOLORS_CMYK);
     }
@@ -9504,7 +8003,7 @@ std::wstring DescribeImageColors(uint32_t bitsPerPixel, const GUID& pixelFormat)
     uint64_t colors = 16777216;
     if (bitsPerPixel <= 8)
         colors = 1ull << bitsPerPixel;
-    else if (bitsPerPixel == 15 || IsEqualGUID(pixelFormat, GUID_WICPixelFormat16bppBGR555))
+    else if (bitsPerPixel == 15 || pixelFormat == ImagePixelFormat::Bgr555)
         colors = 1ull << 15;
     else if (bitsPerPixel == 16)
         colors = 65536;

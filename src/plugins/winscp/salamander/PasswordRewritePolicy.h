@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 namespace sally_winscp
@@ -17,4 +18,4 @@ namespace sally_winscp
             return KeepPassword;
         return useMaster ? EncryptWithMaster : ScrambleWithoutMaster;
     }
-} // namespace sally_winscp
+}

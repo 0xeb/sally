@@ -23,6 +23,7 @@ public:
     QtWaitWindow(const std::wstring& text, const QtMenuFontSpec& envFont, QColor face, QColor ink, QWidget* centreOn,
                  std::function<void()> closePressed, int progressMax = -1);
     void SetProgress(const std::wstring& detail, int completed);
+    void SetText(const std::wstring& text);
 
     SalAccessibleNode AccessibleSelf() const override;
     int AccessibleChildCount() const override { return 1; }

@@ -8,15 +8,30 @@
 #include "common/supporter/Supporter.rh"
 #include "common/update/DisplayContent.h"
 #include "common/update/GitHubRelease.h"
+#include "common/update/PlatformUpdateFileOps.h"
+#include "common/update/QtPackage.h"
+#include "common/update/QtUpdatePrepare.h"
+#include "common/update/UpdatePackage.h"
+#include "common/update/UpdatePlatform.h"
+#include "common/update/UpdateProcesses.h"
+#include "common/supporter/Supporter.h"
+#include "common/supporter/SupporterState.h"
+#include "common/update/UpdaterCommand.h"
+#include "QtMessageBox.h"
+#include "../update/QtUpdatePlatform.h"
 #include "plugins/shared/spl_vers.h"
 #include "salupdate/salupdate.rh"
 
 #include <QFontMetrics>
 #include <QPointer>
 #include <QIcon>
+#include <QCoreApplication>
+#include <QMetaObject>
 #include <QProcess>
+#include <QThread>
 
 #include <QFile>
+#include <QFileInfo>
 
 #include <algorithm>
 #include <cwctype>
@@ -47,7 +62,13 @@ constexpr const char* ProgramVersion = VERSINFO_xstr(VERSINFO_SALAMANDER_MAJOR) 
     VERSINFO_xstr(VERSINFO_SALAMANDER_MINORB);
 
 constexpr std::uint32_t IdHeadline = 100, IdInstalled = 101, IdLatest = 102, IdStatus = 103, IdNotes = 104,
-                        IdInvitation = 105, IdSupport = 106, IdSupporter = 107, IdPage = 108, IdClose = 2;
+                        IdInvitation = 105, IdSupport = 106, IdSupporter = 107, IdPage = 108, IdDownload = 109,
+                        IdInstall = 110, IdClose = 2;
+#ifdef SALLY_QT_CHANNEL
+constexpr const char* QtChannel = SALLY_QT_CHANNEL;
+#else
+constexpr const char* QtChannel = "";
+#endif
 
 SalLangControl Control(const char* name, std::uint32_t id, const wchar_t* cls, std::vector<std::string> style)
 {
@@ -85,6 +106,8 @@ SalLangDialog WindowTemplate(const std::wstring& title, unsigned language)
     d.Controls.push_back(Control("support", IdSupport, L"Button", button));
     d.Controls.push_back(Control("supporter", IdSupporter, L"Button", button));
     d.Controls.push_back(Control("page", IdPage, L"Button", button));
+    d.Controls.push_back(Control("download", IdDownload, L"Button", button));
+    d.Controls.push_back(Control("install", IdInstall, L"Button", button));
     d.Controls.push_back(Control("close", IdClose, L"Button", {"WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"}));
     return d;
 }
@@ -135,13 +158,24 @@ QtUpdateWindow::QtUpdateWindow(std::shared_ptr<const CLanguageCatalog> updater, 
         c->SetText(S(IDS_SUP_INVITATION));
     if (QtDialogControl* c = QtDialogHost::Control(IdPage))
         c->SetText(U(IDS_UPDATER_RELEASE_PAGE_BUTTON));
+    if (QtDialogControl* c = QtDialogHost::Control(IdDownload))
+        c->SetText(S(IDS_SUP_DOWNLOAD_MANUAL));
+    if (QtDialogControl* c = QtDialogHost::Control(IdInstall))
+        c->SetText(U(IDS_UPDATER_INSTALL_BUTTON));
     if (QtDialogControl* c = QtDialogHost::Control(IdClose))
         c->SetText(U(IDS_UPDATER_CLOSE_BUTTON));
+    installRoot_ = QtInstallRoot();
     Show(View::Checking);
 }
 
 QtUpdateWindow::~QtUpdateWindow()
 {
+    cancel_ = true;
+    if (worker_ != nullptr)
+    {
+        worker_->wait();
+        delete worker_;
+    }
     if (fetch_ != nullptr)
     {
         fetch_->disconnect();
@@ -240,10 +274,10 @@ void QtUpdateWindow::Answered(int exitCode, bool started, const std::string& bod
         reason = error.empty() ? L"curl ended with " + std::to_wstring(exitCode) : Wide(error);
     else
     {
-        Sally::Update::ReleaseCheckResult result;
+        Sally::Update::QtReleaseCheck result;
         std::string why;
-        if (Sally::Update::BuildReleaseCheckResult(body.data(), body.size(), ProgramVersion,
-                                                   Sally::Update::BuildPlatform(), result, why))
+        if (Sally::Update::BuildQtReleaseCheckResult(body.data(), body.size(), ProgramVersion,
+                                                     Sally::Update::BuildQtPackageIdentity(QtChannel), result, why))
         {
             if (QtDialogControl* c = QtDialogHost::Control(IdInstalled))
                 c->SetText(Format(IDS_UPDATER_INSTALLED_VERSION, Wide(ProgramVersion)));
@@ -252,13 +286,15 @@ void QtUpdateWindow::Answered(int exitCode, bool started, const std::string& bod
             if (QtDialogControl* c = QtDialogHost::Control(IdNotes))
                 c->SetText(NotesText(Sally::Update::BuildMarkdownDisplay(result.ReleaseNotes).Text));
             releasePage_ = Wide(result.ReleasePageUrl);
+            release_ = result;
+            package_ = result.UpdateAvailable && result.UsedDirectAssetLink ? Wide(result.PrimaryUrl) : std::wstring();
             if (QtDialogControl* c = QtDialogHost::Control(IdStatus))
-                c->SetText(result.UpdateAvailable && !result.CanInstall ? U(IDS_UPDATER_NOT_INSTALLABLE) : std::wstring());
+                c->SetText(result.UpdateAvailable && package_.empty() ? U(IDS_UPDATER_NOT_INSTALLABLE) : std::wstring());
             Show(result.UpdateAvailable ? View::Newer : View::UpToDate);
             if (silent_)
             {
                 if (result.UpdateAvailable)
-                    Open(nullptr);
+                    Open([this](int) { Closed(); });
                 SilentEnd(result.UpdateAvailable ? 1 : 0);
             }
             return;
@@ -367,6 +403,16 @@ void QtUpdateWindow::Layout()
     right -= closeWidth + px(8);
     const bool page = view_ != View::Checking && !releasePage_.empty();
     place(IdPage, page, right - buttonWidth(IdPage), footer, buttonWidth(IdPage), button);
+    if (page)
+        right -= buttonWidth(IdPage) + px(8);
+    const bool download = view_ == View::Newer && !package_.empty();
+    place(IdDownload, download, right - buttonWidth(IdDownload), footer, buttonWidth(IdDownload), button);
+    if (download)
+        right -= buttonWidth(IdDownload) + px(8);
+    const bool install = view_ == View::Newer && CanInstall();
+    place(IdInstall, install, right - buttonWidth(IdInstall), footer, buttonWidth(IdInstall), button);
+    if (QtDialogControl* c = QtDialogHost::Control(IdInstall))
+        c->SetEnabled(!installing_);
     Repaint();
 }
 
@@ -390,11 +436,190 @@ void QtUpdateWindow::Command(std::uint32_t id)
             openAddress(releasePage_);
         return;
     }
+    if (id == IdDownload)
+    {
+        if (openAddress && TrustedPage(package_))
+            openAddress(package_);
+        return;
+    }
+    if (id == IdInstall)
+    {
+        if (!installing_ && CanInstall())
+            StartInstall();
+        return;
+    }
     if (id == IdClose)
     {
+        cancel_ = true;
         End(static_cast<int>(id));
         return;
     }
     QtDialogHost::Command(id);
+}
+
+bool QtUpdateWindow::CanInstall() const
+{
+    return !offerSupport_ && supporterToken && !installRoot_.empty() && !package_.empty() &&
+           !release_.ManifestUrl.empty() && !release_.ManifestSignatureUrl.empty();
+}
+
+void QtUpdateWindow::StopInstall(const std::wstring& why)
+{
+    installing_ = false;
+    if (QtDialogControl* c = QtDialogHost::Control(IdStatus))
+        c->SetText(why.empty() ? std::wstring() : Format(IDS_UPDATER_STOPPED, why));
+    Layout();
+}
+
+void QtUpdateWindow::StartInstall()
+{
+    installing_ = true;
+    cancel_ = false;
+    Sally::Update::QtPreparation request;
+    request.Version = QString::fromStdWString(PlainVersion(release_.LatestVersion)).toStdString();
+    request.PackageUrl = release_.PrimaryUrl;
+    request.PackageName = release_.PrimaryAssetName;
+    request.ManifestUrl = release_.ManifestUrl;
+    request.SignatureUrl = release_.ManifestSignatureUrl;
+    request.Identity = Sally::Update::BuildQtPackageIdentity(QtChannel);
+    request.SupporterToken = supporterToken();
+    request.WorkFolder = QtUpdateWorkFolder();
+    const std::wstring version = PlainVersion(release_.LatestVersion);
+    const std::wstring name = Wide(release_.PrimaryAssetName);
+    if (QtDialogControl* c = QtDialogHost::Control(IdStatus))
+        c->SetText(Format(IDS_UPDATER_DOWNLOADING, name));
+    Layout();
+    QPointer<QtUpdateWindow> self(this);
+    worker_ = QThread::create([self, request, version, name, cancel = &cancel_] {
+        QtCurlHttpsClient client(cancel);
+        Sally::Update::PlatformUpdateFileOps ops;
+        Sally::Update::QtPrepared prepared;
+        int reported = -1;
+        const bool ok = Sally::Update::PrepareQtUpdate(
+            client, request, Sally::Supporter::BuiltinPublicKeys(), Sally::Supporter::NowUtc(), ops,
+            [&](Sally::Update::QtPrepareStage stage, unsigned long long done, unsigned long long total) {
+                const int percent = total > 0 ? static_cast<int>(done * 100 / total) : -1;
+                if (stage != Sally::Update::QtPrepareStage::Checking && percent == reported)
+                    return;
+                reported = percent;
+                QMetaObject::invokeMethod(QCoreApplication::instance(), [self, stage, done, total, percent, version, name] {
+                    if (self == nullptr || !self->installing_)
+                        return;
+                    std::wstring text;
+                    if (stage == Sally::Update::QtPrepareStage::Unpacking)
+                        text = self->Format(IDS_UPDATER_PREPARING, version) +
+                               (total > 0 ? L" " + std::to_wstring(done) + L"/" + std::to_wstring(total) + L" (" +
+                                                std::to_wstring(percent) + L" %)"
+                                          : std::wstring());
+                    else
+                        text = self->Format(IDS_UPDATER_DOWNLOADING, name) +
+                               (percent >= 0 ? L" " + std::to_wstring(percent) + L" %" : std::wstring());
+                    if (QtDialogControl* c = self->QtDialogHost::Control(IdStatus))
+                        c->SetText(text);
+                    self->Layout();
+                }, Qt::QueuedConnection);
+            },
+            prepared);
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [self, ok, prepared] {
+            if (self != nullptr)
+                self->Prepared(ok, prepared);
+        }, Qt::QueuedConnection);
+    });
+    worker_->start();
+}
+
+void QtUpdateWindow::Closed()
+{
+    closed_ = true;
+    if (worker_ == nullptr)
+        deleteLater();
+}
+
+void QtUpdateWindow::Prepared(bool ok, const Sally::Update::QtPrepared& prepared)
+{
+    if (worker_ != nullptr)
+    {
+        worker_->wait();
+        delete worker_;
+        worker_ = nullptr;
+    }
+    if (closed_)
+        deleteLater();
+    if (closed_ || !installing_)
+        return;
+    if (!ok)
+    {
+        StopInstall(cancel_ ? std::wstring() : prepared.Error);
+        return;
+    }
+    if (!QtCanWriteFolder(installRoot_))
+    {
+        StopInstall(L"Sally Qt cannot change its folder " + installRoot_ + L". Download the release and unpack it there.");
+        return;
+    }
+    std::wstring others;
+    for (const Sally::Update::RunningProcess& process :
+         Sally::Update::FindProcessesInFolder(installRoot_, static_cast<DWORD>(QCoreApplication::applicationPid())))
+    {
+        const QString name = QFileInfo(QString::fromStdWString(process.Image)).fileName();
+        if (name.compare(QStringLiteral("salmon.exe"), Qt::CaseInsensitive) != 0 && name != QStringLiteral("salmon"))
+            others += L"\n" + process.Image;
+    }
+    if (!others.empty())
+    {
+        QtMessageBox::Start(U(IDS_UPDATER_TITLE), Format(IDS_UPDATER_OTHERS_RUNNING, others), QtSystemIcon::Exclamation,
+                            Painter(), this);
+        StopInstall(std::wstring());
+        return;
+    }
+    QPointer<QtUpdateWindow> self(this);
+    QtMessageBox::Start(U(IDS_UPDATER_TITLE), Format(IDS_UPDATER_CONFIRM_INSTALL, PlainVersion(release_.LatestVersion)),
+                        QtSystemIcon::Question, Painter(), this,
+                        [self, prepared](int answer) {
+                            if (self == nullptr)
+                                return;
+                            if (answer == 6  )
+                                self->StartHelper(prepared);
+                            else
+                                self->StopInstall(std::wstring());
+                        },
+                        QtMessageBoxButtons::YesNo);
+}
+
+void QtUpdateWindow::StartHelper(const Sally::Update::QtPrepared& prepared)
+{
+    const std::wstring files = Sally::Update::StagedFilesFolder(prepared.Staging);
+    const std::wstring root = prepared.Root == L"." ? files : Sally::Update::JoinPath(files, prepared.Root);
+    const std::wstring helper = Sally::Update::JoinPath(root, prepared.Entry);
+    Sally::Update::UpdaterCommand apply;
+    apply.Mode = Sally::Update::UpdaterMode::Apply;
+    apply.Staging = prepared.Staging;
+    apply.InstallRoot = installRoot_;
+    apply.WaitPids = {static_cast<DWORD>(QCoreApplication::applicationPid())};
+    apply.FromVersion = Wide(ProgramVersion);
+    apply.ToVersion = PlainVersion(release_.LatestVersion);
+    apply.ResultFile = Sally::Update::UpdateResultPath(QtUpdateWorkFolder());
+    apply.Progress = true;
+    apply.Root = prepared.Root;
+    apply.Entry = prepared.Entry;
+    QStringList arguments{QStringLiteral("--apply"), QStringLiteral("--staging"), QString::fromStdWString(apply.Staging),
+                          QStringLiteral("--install"), QString::fromStdWString(apply.InstallRoot), QStringLiteral("--wait"),
+                          QString::number(QCoreApplication::applicationPid()), QStringLiteral("--from"),
+                          QString::fromStdWString(apply.FromVersion), QStringLiteral("--to"), QString::fromStdWString(apply.ToVersion),
+                          QStringLiteral("--result"), QString::fromStdWString(apply.ResultFile), QStringLiteral("--progress"),
+                          QStringLiteral("--root"), QString::fromStdWString(apply.Root), QStringLiteral("--entry"),
+                          QString::fromStdWString(apply.Entry)};
+    DWORD error = 0;
+    Sally::Update::DeleteUpdateFile(apply.ResultFile, error);
+    if (!QProcess::startDetached(QString::fromStdWString(helper), arguments, QString::fromStdWString(prepared.Staging)))
+    {
+        StopInstall(L"Cannot start " + helper + L".");
+        return;
+    }
+    installing_ = false;
+    const auto close = closeForUpdate;
+    End(IdClose);
+    if (close)
+        close();
 }
 }

@@ -96,12 +96,27 @@ bool DownloadReleasePackage(IHttpsClient& client, const ReleaseCheckResult& rele
         (!ParseGitHubSha256Digest(release.PrimaryAssetDigest, digest) || digest != entry->Sha256))
         return refuse(ReleaseFailure::Kind::ChecksumMismatch);
 
-    const unsigned long long expected = release.PrimaryAssetSize;
+    return DownloadVerifiedPackage(client, release.PrimaryUrl, release.PrimaryAssetSize, entry->Sha256, sink, progress,
+                                   sha256, failure);
+}
+
+bool DownloadVerifiedPackage(IHttpsClient& client, const std::string& url, unsigned long long expected,
+                             const std::string& expectedSha256, IPackageSink& sink, const DownloadProgress& progress,
+                             std::string& sha256, ReleaseFailure& failure)
+{
+    sha256.clear();
+    failure = ReleaseFailure();
+    auto refuse = [&](ReleaseFailure::Kind what) {
+        sink.Discard();
+        failure.What = what;
+        return false;
+    };
+    HttpsFailure network;
     const unsigned long long limit = expected > 0 && expected < kMaxPackageBytes ? expected : kMaxPackageBytes;
     unsigned long long received = 0;
     DWORD writeError = 0;
     const bool downloaded = client.Get(
-        Widen(release.PrimaryUrl), NULL, limit,
+        Widen(url), NULL, limit,
         [&](const BYTE* data, DWORD size, DWORD& error) {
             if (!sink.Write(data, size, error))
             {
@@ -136,7 +151,7 @@ bool DownloadReleasePackage(IHttpsClient& client, const ReleaseCheckResult& rele
         failure.Code = error;
         return false;
     }
-    if (actual != entry->Sha256)
+    if (actual != expectedSha256)
         return refuse(ReleaseFailure::Kind::ChecksumMismatch);
     sha256 = actual;
     return true;

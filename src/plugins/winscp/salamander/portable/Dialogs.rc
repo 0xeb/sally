@@ -1,0 +1,464 @@
+// SPDX-FileCopyrightText: 2026 Sally Authors
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include <windows.h>
+#include "Dialogs.h"
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+IDD_WINSCP_CONNECT DIALOGEX 0, 0, 330, 286
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Connect to Server"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "&Host name:", IDC_WINSCP_HOSTLABEL, 10, 12, 92, 9
+    EDITTEXT IDC_WINSCP_HOST, 110, 10, 210, 14, ES_AUTOHSCROLL
+    LTEXT "Port &number:", IDC_WINSCP_PORTLABEL, 10, 36, 92, 9
+    EDITTEXT IDC_WINSCP_PORT, 110, 34, 60, 14, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "&User name:", IDC_WINSCP_USERLABEL, 10, 60, 92, 9
+    EDITTEXT IDC_WINSCP_USER, 110, 58, 210, 14, ES_AUTOHSCROLL
+    LTEXT "&Password:", IDC_WINSCP_PASSWORDLABEL, 10, 84, 92, 9
+    EDITTEXT IDC_WINSCP_PASSWORD, 110, 82, 210, 14, ES_PASSWORD | ES_AUTOHSCROLL
+    LTEXT "Private &key file:", IDC_WINSCP_KEYLABEL, 10, 108, 92, 9
+    EDITTEXT IDC_WINSCP_KEYFILE, 110, 106, 210, 14, ES_AUTOHSCROLL
+    LTEXT "Remote &directory:", IDC_WINSCP_REMOTELABEL, 10, 132, 92, 9
+    EDITTEXT IDC_WINSCP_REMOTE, 110, 130, 210, 14, ES_AUTOHSCROLL
+    CONTROL "Use authentication &agent", IDC_WINSCP_AGENT, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 151, 230, 10
+    LTEXT "&Session name:", IDC_WINSCP_SITELABEL, 10, 174, 92, 9
+    COMBOBOX IDC_WINSCP_SITE, 110, 170, 144, 100, CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON "De&lete", IDC_WINSCP_DELETESITE, 260, 170, 60, 14
+    CONTROL "Sa&ve session", IDC_WINSCP_SAVESITE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 195, 230, 10
+    CONTROL "Save pass&word using Sally's password manager", IDC_WINSCP_SAVEPASSWORD, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 213, 310, 10
+    CONTROL "Use s&tored password", IDC_WINSCP_USESTORED, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 231, 230, 10
+    PUSHBUTTON "Advanc&ed...", IDC_WINSCP_ADVANCED, 10, 262, 75, 14
+    DEFPUSHBUTTON "&Connect", IDOK, 214, 262, 50, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 270, 262, 50, 14
+END
+
+IDD_WINSCP_ADVANCED DIALOGEX 0, 0, 330, 310
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Advanced Connection Settings"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "Connection &timeout (seconds, 1-3600):", IDC_WINSCP_TIMEOUTLABEL, 10, 14, 235, 9
+    EDITTEXT IDC_WINSCP_TIMEOUT, 255, 10, 65, 14, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "&Keepalive (seconds, 0 disables):", IDC_WINSCP_KEEPALIVELABEL, 10, 42, 235, 9
+    EDITTEXT IDC_WINSCP_KEEPALIVE, 255, 38, 65, 14, ES_NUMBER | ES_AUTOHSCROLL
+    CONTROL "Enable &compression", IDC_WINSCP_COMPRESSION, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 68, 260, 10
+    LTEXT "Address &family:", IDC_WINSCP_ADDRESSLABEL, 10, 96, 120, 9
+    COMBOBOX IDC_WINSCP_ADDRESS, 135, 92, 185, 65, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "SFTP maximum &version:", IDC_WINSCP_VERSIONLABEL, 10, 124, 180, 9
+    COMBOBOX IDC_WINSCP_VERSION, 200, 120, 120, 95, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL "Signed &legacy timestamps", IDC_WINSCP_SIGNEDTIMES, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 150, 280, 10
+    LTEXT "Symbolic link &order:", IDC_WINSCP_LINKORDERLABEL, 10, 178, 180, 9
+    COMBOBOX IDC_WINSCP_LINKORDER, 200, 174, 120, 70, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "File&name encoding:", IDC_WINSCP_ENCODINGLABEL, 10, 206, 180, 9
+    COMBOBOX IDC_WINSCP_ENCODING, 200, 202, 120, 90, CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    LTEXT "SFTP &server command (empty: subsystem):", IDC_WINSCP_SERVERCOMMANDLABEL, 10, 230, 310, 9
+    EDITTEXT IDC_WINSCP_SERVERCOMMAND, 10, 244, 310, 14, ES_AUTOHSCROLL
+    PUSHBUTTON "P&roxy / Tunnel...", IDC_WINSCP_ROUTE, 10, 286, 100, 14
+    DEFPUSHBUTTON "OK", IDOK, 204, 286, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 265, 286, 55, 14
+END
+
+IDD_WINSCP_SESSIONS DIALOGEX 0, 0, 420, 320
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Saved Sessions"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "Session or &folder:", IDC_WINSCP_ITEMLABEL, 10, 12, 85, 9
+    COMBOBOX IDC_WINSCP_ITEM, 100, 10, 310, 150, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    EDITTEXT IDC_WINSCP_SUMMARY, 10, 34, 400, 155, ES_READONLY | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL
+    LTEXT "&Name:", IDC_WINSCP_TARGETLABEL, 10, 203, 85, 9
+    EDITTEXT IDC_WINSCP_TARGET, 100, 200, 310, 14, ES_AUTOHSCROLL
+    PUSHBUTTON "Ne&w...", IDC_WINSCP_NEW, 10, 226, 72, 14
+    PUSHBUTTON "&Edit...", IDC_WINSCP_EDIT, 92, 226, 72, 14
+    PUSHBUTTON "&Duplicate", IDC_WINSCP_DUPLICATE, 174, 226, 72, 14
+    PUSHBUTTON "&Rename", IDC_WINSCP_RENAME, 256, 226, 72, 14
+    PUSHBUTTON "De&lete", IDC_WINSCP_DELETESITE, 338, 226, 72, 14
+    PUSHBUTTON "New F&older", IDC_WINSCP_NEWFOLDER, 10, 250, 100, 14
+    PUSHBUTTON "&Import...", IDC_WINSCP_IMPORT, 120, 250, 90, 14
+    PUSHBUTTON "Default Se&ttings...", IDC_WINSCP_DEFAULTS, 220, 250, 110, 14
+    LTEXT "Changes take effect only when you save this dialog.", IDC_WINSCP_DESCRIPTION, 10, 276, 400, 9
+    DEFPUSHBUTTON "&Save", IDOK, 294, 296, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 355, 296, 55, 14
+END
+
+IDD_WINSCP_SITEEDIT DIALOGEX 0, 0, 350, 340
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Edit Session"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "Session &name:", IDC_WINSCP_SITELABEL, 10, 12, 92, 9
+    EDITTEXT IDC_WINSCP_SITE, 110, 10, 230, 14, ES_AUTOHSCROLL
+    LTEXT "&Host name:", IDC_WINSCP_HOSTLABEL, 10, 36, 92, 9
+    EDITTEXT IDC_WINSCP_HOST, 110, 34, 230, 14, ES_AUTOHSCROLL
+    LTEXT "P&ort number:", IDC_WINSCP_PORTLABEL, 10, 60, 92, 9
+    EDITTEXT IDC_WINSCP_PORT, 110, 58, 65, 14, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "&User name:", IDC_WINSCP_USERLABEL, 10, 84, 92, 9
+    EDITTEXT IDC_WINSCP_USER, 110, 82, 230, 14, ES_AUTOHSCROLL
+    LTEXT "&Password:", IDC_WINSCP_PASSWORDLABEL, 10, 108, 92, 9
+    EDITTEXT IDC_WINSCP_PASSWORD, 110, 106, 230, 14, ES_PASSWORD | ES_AUTOHSCROLL
+    LTEXT "Private &key file:", IDC_WINSCP_KEYLABEL, 10, 132, 92, 9
+    EDITTEXT IDC_WINSCP_KEYFILE, 110, 130, 230, 14, ES_AUTOHSCROLL
+    LTEXT "Remote &directory:", IDC_WINSCP_REMOTELABEL, 10, 156, 92, 9
+    EDITTEXT IDC_WINSCP_REMOTE, 110, 154, 230, 14, ES_AUTOHSCROLL
+    LTEXT "&Local directory:", IDC_WINSCP_LOCALLABEL, 10, 180, 92, 9
+    EDITTEXT IDC_WINSCP_LOCAL, 110, 178, 230, 14, ES_AUTOHSCROLL
+    CONTROL "Use authentication &agent", IDC_WINSCP_AGENT, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 202, 320, 10
+    CONTROL "Update dire&ctories when navigating", IDC_WINSCP_UPDATEDIRECTORIES, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 224, 320, 10
+    CONTROL "Keep &stored password", IDC_WINSCP_KEEPSECRET, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 246, 320, 10
+    LTEXT "New passwords are protected by Sally's password manager.", IDC_WINSCP_DESCRIPTION, 10, 267, 330, 9
+    PUSHBUTTON "Advanc&ed...", IDC_WINSCP_ADVANCED, 10, 306, 80, 14
+    PUSHBUTTON "P&roxy / Tunnel...", IDC_WINSCP_ROUTE, 100, 306, 100, 14
+    DEFPUSHBUTTON "Sa&ve", IDOK, 224, 306, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 285, 306, 55, 14
+END
+
+IDD_WINSCP_ROUTE DIALOGEX 0, 0, 370, 384
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Proxy and Tunnel"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "&Method:", IDC_WINSCP_METHODLABEL, 10, 12, 100, 9
+    COMBOBOX IDC_WINSCP_METHOD, 120, 10, 240, 110, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Proxy &host:", IDC_WINSCP_HOSTLABEL, 10, 38, 100, 9
+    EDITTEXT IDC_WINSCP_HOST, 120, 36, 240, 14, ES_AUTOHSCROLL
+    LTEXT "P&ort:", IDC_WINSCP_PORTLABEL, 10, 64, 100, 9
+    EDITTEXT IDC_WINSCP_PORT, 120, 62, 70, 14, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "Proxy &user:", IDC_WINSCP_USERLABEL, 10, 90, 100, 9
+    EDITTEXT IDC_WINSCP_USER, 120, 88, 240, 14, ES_AUTOHSCROLL
+    LTEXT "Proxy &password:", IDC_WINSCP_PASSWORDLABEL, 10, 116, 100, 9
+    EDITTEXT IDC_WINSCP_PASSWORD, 120, 114, 240, 14, ES_PASSWORD | ES_AUTOHSCROLL
+    CONTROL "Keep &stored proxy password", IDC_WINSCP_KEEPSECRET, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 140, 350, 10
+    LTEXT "&DNS lookup:", IDC_WINSCP_DNSLABEL, 10, 164, 100, 9
+    COMBOBOX IDC_WINSCP_DNS, 120, 160, 240, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL "Proxy &loopback destinations", IDC_WINSCP_LOCALHOST, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 186, 350, 10
+    LTEXT "SSH private &key file:", IDC_WINSCP_KEYLABEL, 10, 212, 100, 9
+    EDITTEXT IDC_WINSCP_KEYFILE, 120, 208, 240, 14, ES_AUTOHSCROLL
+    CONTROL "Use SSH authentication &agent", IDC_WINSCP_AGENT, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 234, 350, 10
+    LTEXT "SSH &fingerprint:", IDC_WINSCP_PINLABEL, 10, 260, 100, 9
+    EDITTEXT IDC_WINSCP_PIN, 120, 256, 240, 14, ES_AUTOHSCROLL
+    LTEXT "&Command template (Telnet / local command):", IDC_WINSCP_PROXYCOMMANDLABEL, 10, 282, 350, 9
+    EDITTEXT IDC_WINSCP_PROXYCOMMAND, 10, 296, 350, 14, ES_AUTOHSCROLL
+    PUSHBUTTON "Proxy &before SSH jump...", IDC_WINSCP_UPSTREAMROUTE, 10, 320, 155, 14
+    LTEXT "Templates: %host, %port, %user, %pass. Local commands run on this computer.", IDC_WINSCP_DESCRIPTION, 10, 342, 350, 14
+    DEFPUSHBUTTON "OK", IDOK, 244, 360, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 305, 360, 55, 14
+END
+
+IDD_WINSCP_IMPORT DIALOGEX 0, 0, 380, 126
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Import Sessions"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "WinSCP INI or registry export &file:", IDC_WINSCP_TARGETLABEL, 10, 12, 350, 9
+    EDITTEXT IDC_WINSCP_TARGET, 10, 28, 294, 14, ES_AUTOHSCROLL
+    PUSHBUTTON "&Browse...", IDC_WINSCP_BROWSE, 310, 28, 60, 14
+    LTEXT "Existing sessions are retained. Imported passwords stay opaque; enter credentials when connecting.", IDC_WINSCP_DESCRIPTION, 10, 54, 360, 28
+    PUSHBUTTON "Current-user &registry", IDC_WINSCP_IMPORTREGISTRY, 10, 102, 125, 14
+    DEFPUSHBUTTON "&Import", IDOK, 254, 102, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 315, 102, 55, 14
+END
+
+IDD_WINSCP_SYNC DIALOGEX 0, 0, 380, 278
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Synchronize"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "&Local directory:", IDC_WINSCP_LOCALLABEL, 10, 12, 85, 9
+    EDITTEXT IDC_WINSCP_LOCAL, 100, 10, 270, 14, ES_AUTOHSCROLL
+    LTEXT "&Remote directory:", IDC_WINSCP_REMOTELABEL, 10, 38, 85, 9
+    EDITTEXT IDC_WINSCP_REMOTE, 100, 36, 270, 14, ES_AUTOHSCROLL
+    LTEXT "&Direction:", IDC_WINSCP_DIRECTIONLABEL, 10, 64, 85, 9
+    COMBOBOX IDC_WINSCP_DIRECTION, 100, 62, 270, 70, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL "Compare modification &times", IDC_WINSCP_COMPARETIME, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 90, 175, 10
+    CONTROL "Compare file &sizes", IDC_WINSCP_COMPARESIZE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 195, 90, 175, 10
+    CONTROL "&Mirror source changes", IDC_WINSCP_MIRROR, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 110, 175, 10
+    CONTROL "&Existing files only", IDC_WINSCP_EXISTING, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 195, 110, 175, 10
+    CONTROL "Delete e&xtraneous destination files", IDC_WINSCP_DELETIONS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 130, 270, 10
+    CONTROL "Synchronize timestamps &only", IDC_WINSCP_TIMESTAMPS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 150, 270, 10
+    CONTROL "Include su&bdirectories", IDC_WINSCP_RECURSE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 170, 270, 10
+    CONTROL "&Initial synchronization", IDC_WINSCP_INITIAL, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 190, 270, 10
+    LTEXT "&File masks (include | exclude):", IDC_WINSCP_MASKLABEL, 10, 212, 350, 9
+    EDITTEXT IDC_WINSCP_MASKS, 10, 225, 360, 14, ES_AUTOHSCROLL
+    DEFPUSHBUTTON "&Preview", IDOK, 254, 254, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 315, 254, 55, 14
+END
+
+IDD_WINSCP_CHECKLIST DIALOGEX 0, 0, 430, 288
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Synchronization Checklist"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    EDITTEXT IDC_WINSCP_SUMMARY, 10, 10, 410, 185, ES_READONLY | ES_MULTILINE | ES_AUTOHSCROLL | ES_AUTOVSCROLL | WS_VSCROLL | WS_HSCROLL
+    LTEXT "&Item:", IDC_WINSCP_ITEMLABEL, 10, 207, 35, 9
+    COMBOBOX IDC_WINSCP_ITEM, 50, 203, 370, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL "Include this c&hange", IDC_WINSCP_CHECKED, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 232, 180, 10
+    PUSHBUTTON "Select a&ll", IDC_WINSCP_ALL, 254, 228, 80, 14
+    PUSHBUTTON "Select &none", IDC_WINSCP_NONE, 340, 228, 80, 14
+    DEFPUSHBUTTON "&Apply", IDOK, 304, 264, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 365, 264, 55, 14
+END
+
+IDD_WINSCP_MONITOR DIALOGEX 0, 0, 380, 150
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Keep Remote Directory Up To Date"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    EDITTEXT IDC_WINSCP_STATUS, 10, 10, 360, 102, ES_READONLY | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL
+    DEFPUSHBUTTON "&Stop", IDOK, 305, 126, 65, 14
+END
+
+IDD_WINSCP_QUEUE DIALOGEX 0, 0, 430, 210
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Transfer Queue"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "&Job:", IDC_WINSCP_ITEMLABEL, 10, 12, 50, 9
+    COMBOBOX IDC_WINSCP_ITEM, 65, 10, 355, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    EDITTEXT IDC_WINSCP_STATUS, 10, 38, 410, 75, ES_READONLY | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL
+    PUSHBUTTON "&Pause", IDC_WINSCP_PAUSE, 10, 122, 60, 14
+    PUSHBUTTON "&Resume", IDC_WINSCP_RESUME, 80, 122, 60, 14
+    PUSHBUTTON "&Cancel", IDC_WINSCP_CANCELJOB, 150, 122, 60, 14
+    PUSHBUTTON "Re&try", IDC_WINSCP_RETRY, 220, 122, 60, 14
+    PUSHBUTTON "Re&move", IDC_WINSCP_REMOVE, 290, 122, 60, 14
+    PUSHBUTTON "&First", IDC_WINSCP_FIRST, 360, 122, 60, 14
+    LTEXT "Sim&ultaneous transfers (1-32):", IDC_WINSCP_CONCURRENCYLABEL, 10, 157, 150, 9
+    EDITTEXT IDC_WINSCP_CONCURRENCY, 165, 153, 40, 14, ES_NUMBER | ES_AUTOHSCROLL
+    PUSHBUTTON "&Set limit", IDC_WINSCP_SETCONCURRENCY, 215, 153, 75, 14
+    DEFPUSHBUTTON "Close", IDOK, 360, 186, 60, 14
+END
+
+IDD_WINSCP_PROPERTIES DIALOGEX 0, 0, 410, 296
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Remote Properties"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    EDITTEXT IDC_WINSCP_SUMMARY, 10, 10, 390, 66, ES_READONLY | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL
+    CONTROL "Change &permissions", IDC_WINSCP_CHANGEPERMISSIONS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 87, 165, 10
+    LTEXT "Octal &rights:", IDC_WINSCP_PERMISSIONSLABEL, 185, 87, 90, 9
+    EDITTEXT IDC_WINSCP_PERMISSIONS, 285, 84, 115, 14, ES_AUTOHSCROLL
+    CONTROL "Change o&wner", IDC_WINSCP_CHANGEOWNER, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 115, 165, 10
+    LTEXT "Owner &ID:", IDC_WINSCP_OWNERLABEL, 185, 115, 90, 9
+    EDITTEXT IDC_WINSCP_OWNER, 285, 112, 115, 14, ES_AUTOHSCROLL
+    CONTROL "Change &group", IDC_WINSCP_CHANGEGROUP, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 143, 165, 10
+    LTEXT "Group &number:", IDC_WINSCP_GROUPLABEL, 185, 143, 90, 9
+    EDITTEXT IDC_WINSCP_GROUP, 285, 140, 115, 14, ES_AUTOHSCROLL
+    CONTROL "Change &modification time", IDC_WINSCP_CHANGEMODIFIED, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 171, 165, 10
+    LTEXT "&UTC (YYYY-MM-DD HH:MM:SS):", IDC_WINSCP_MODIFIEDLABEL, 10, 196, 175, 9
+    EDITTEXT IDC_WINSCP_MODIFIED, 190, 193, 210, 14, ES_AUTOHSCROLL
+    CONTROL "Apply to su&bdirectories and files", IDC_WINSCP_RECURSE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 222, 250, 10
+    CONTROL "Add &execute permission to readable directories", IDC_WINSCP_DIRECTORYEXECUTE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 242, 320, 10
+    DEFPUSHBUTTON "&Apply", IDOK, 284, 272, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 345, 272, 55, 14
+END
+
+IDD_WINSCP_INFORMATION DIALOGEX 0, 0, 430, 210
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Information"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    EDITTEXT IDC_WINSCP_DESCRIPTION, 10, 10, 410, 160, ES_READONLY | ES_MULTILINE | ES_AUTOHSCROLL | ES_AUTOVSCROLL | WS_HSCROLL | WS_VSCROLL
+    DEFPUSHBUTTON "Close", IDOK, 360, 186, 60, 14
+END
+
+IDD_WINSCP_HOSTKEYS DIALOGEX 0, 0, 430, 248
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Server Identities"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "&Server:", IDC_WINSCP_ITEMLABEL, 10, 12, 45, 9
+    COMBOBOX IDC_WINSCP_ITEM, 60, 10, 360, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    EDITTEXT IDC_WINSCP_DESCRIPTION, 10, 40, 410, 135, ES_READONLY | ES_MULTILINE | ES_AUTOHSCROLL | ES_AUTOVSCROLL | WS_HSCROLL | WS_VSCROLL
+    PUSHBUTTON "&Revoke", IDC_WINSCP_REVOKEKEY, 10, 188, 75, 14
+    PUSHBUTTON "&Forget", IDC_WINSCP_REMOVEKEY, 95, 188, 75, 14
+    PUSHBUTTON "Sa&ve", IDOK, 290, 224, 60, 14
+    DEFPUSHBUTTON "Close", IDCANCEL, 360, 224, 60, 14
+END
+
+IDD_WINSCP_AUTHENTICATE DIALOGEX 0, 0, 300, 122
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Authentication"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "", IDC_WINSCP_DESCRIPTION, 10, 10, 280, 32, SS_NOPREFIX
+    LTEXT "", IDC_WINSCP_PROMPT, 10, 48, 280, 10, SS_NOPREFIX
+    EDITTEXT IDC_WINSCP_ANSWER, 10, 63, 280, 14, ES_PASSWORD | ES_AUTOHSCROLL
+    DEFPUSHBUTTON "OK", IDOK, 184, 98, 50, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 240, 98, 50, 14
+END
+
+IDD_WINSCP_HOSTKEY DIALOGEX 0, 0, 330, 148
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - SSH Host Key"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "The server's identity has not been trusted. Verify its fingerprint before connecting.", IDC_WINSCP_HOSTKEYNOTICE, 10, 10, 310, 24, SS_NOPREFIX
+    EDITTEXT IDC_WINSCP_DESCRIPTION, 10, 40, 310, 67, ES_READONLY | ES_MULTILINE | ES_AUTOHSCROLL
+    PUSHBUTTON "&Accept Once", IDC_WINSCP_ACCEPTONCE, 10, 121, 90, 14
+    PUSHBUTTON "Accept and Sa&ve", IDC_WINSCP_ACCEPTSAVE, 106, 121, 158, 14
+    DEFPUSHBUTTON "Reject", IDCANCEL, 270, 121, 50, 14
+END
+
+IDD_WINSCP_DETACH DIALOGEX 0, 0, 310, 85
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Leaving Server"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "Disconnect from the server or keep the connection available in the Change Drive menu?", IDC_WINSCP_DETACHNOTICE, 10, 10, 290, 30, SS_NOPREFIX
+    PUSHBUTTON "&Disconnect", IDC_WINSCP_DISCONNECT, 98, 60, 65, 14
+    PUSHBUTTON "&Keep", IDC_WINSCP_KEEP, 169, 60, 65, 14
+    DEFPUSHBUTTON "Cancel", IDCANCEL, 240, 60, 60, 14
+END
+
+IDD_WINSCP_LINK DIALOGEX 0, 0, 360, 144
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Create Symbolic Link"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "New link &name:", IDC_WINSCP_LINKNAMELABEL, 10, 10, 340, 10
+    EDITTEXT IDC_WINSCP_LINKNAME, 10, 24, 340, 14, ES_AUTOHSCROLL
+    LTEXT "Remote &target (relative or absolute path):", IDC_WINSCP_LINKTARGETLABEL, 10, 52, 340, 10
+    EDITTEXT IDC_WINSCP_LINKTARGET, 10, 66, 340, 14, ES_AUTOHSCROLL
+    DEFPUSHBUTTON "Create", IDOK, 224, 120, 60, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 290, 120, 60, 14
+END
+
+IDD_WINSCP_PREFERENCES DIALOGEX 0, 0, 360, 210
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Preferences"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "Remote file columns in Detailed view:", IDC_WINSCP_DESCRIPTION, 10, 10, 340, 10
+    CONTROL "&Rights", IDC_WINSCP_SHOWRIGHTS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 34, 340, 10
+    CONTROL "&Owner", IDC_WINSCP_SHOWOWNER, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 56, 340, 10
+    CONTROL "&Group", IDC_WINSCP_SHOWGROUP, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 78, 340, 10
+    CONTROL "&Link target", IDC_WINSCP_SHOWLINK, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 100, 340, 10
+    CONTROL "&Confirm before keeping a connection", IDC_WINSCP_CONFIRMDETACH, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 128, 340, 10
+    CONTROL "Confirm &upload settings", IDC_WINSCP_CONFIRMUPLOAD, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 150, 340, 10
+    DEFPUSHBUTTON "OK", IDOK, 234, 186, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 295, 186, 55, 14
+END
+
+IDD_WINSCP_HELP DIALOGEX 0, 0, 480, 340
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Help"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "&Topic:", IDC_WINSCP_HELPTOPICLABEL, 10, 13, 50, 9
+    COMBOBOX IDC_WINSCP_HELPTOPIC, 70, 10, 400, 130, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    EDITTEXT IDC_WINSCP_SUMMARY, 10, 38, 460, 266, ES_READONLY | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL
+    DEFPUSHBUTTON "Close", IDOK, 410, 316, 60, 14
+END
+
+STRINGTABLE
+BEGIN
+    3000 "Overview"
+    3001 "Connections"
+    3002 "Transfers"
+    3003 "Synchronization"
+    3004 "Transfer queue"
+    3005 "Server identities"
+    3006 "Saved sessions"
+    3007 "Diagnostic logs"
+    3008 "Properties and links"
+    3009 "Preferences"
+    3109 "Preferences\r\n\r\nChoose which remote columns appear in Detailed view: Rights, Owner, Group and Link target. Column widths are remembered separately for the left and right panels.\r\n\r\nConfirm before keeping a connection is enabled by default. Turn it off to keep the connection detached automatically when leaving the server for a local drive. Explicit disconnect and closing active transfers still have their own decisions. Kept connections are available from Change Drive.\r\n\r\nConfirm upload settings is enabled by default. Turn it off to apply your current default copy parameters without a second upload-settings dialog. Authentication, host-key verification and existing-file decisions still apply.\r\n\r\nOK accepts the staged preferences; Cancel discards them. Accepted preferences are saved with Sally's configuration."
+    3100 "WinSCP SFTP Client\r\n\r\nUse Plugins > WinSCP > Connect to Server, or Ctrl+Alt+Shift+W, to open a connection. A connected panel browses the server's files. F3 views a file, F5 copies, F6 moves, F7 creates a folder and F8 deletes selected entries.\r\n\r\nF1 opens local help from a WinSCP dialog. Choose another topic above to read about transfers, synchronization, saved sessions and security. Closing help keeps your dialog values.\r\n\r\nThis client uses SFTP over SSH. SFTP and SCP are different file-transfer protocols. SCP-only saved profiles are retained as unavailable; they are not silently converted."
+    3101 "Connections\r\n\r\nEnter the host, SSH port (normally 22) and user name. Use a password, an encrypted PPK private key, keyboard-interactive answers or an authentication agent. A private-key passphrase unlocks the key; it is not the server password.\r\n\r\nBefore accepting an unknown or changed server identity, compare its fingerprint through a trusted channel. Accept Once applies to this connection; Accept and Save records the exact identity. A revoked identity cannot be accepted.\r\n\r\nAdvanced settings select timeouts, keepalive, compression, address family, SFTP version and filename encoding. Connection routes support SOCKS4/4a, SOCKS5, HTTP CONNECT, Telnet connect templates, local TCP command proxies and an SSH jump host. An external proxy may precede the jump. The external proxy, jump SSH host and destination use separate credentials. Local command templates run on this computer. A custom SFTP server command opens SSH exec instead of the default SFTP subsystem.\r\n\r\nDisconnect closes the connection. Keep detaches it for later selection from Change Drive. Cancel retains the current panel. Active transfers require a close decision."
+    3102 "Transfers\r\n\r\nBinary mode preserves every byte. Text mode converts the chosen local and remote line endings; automatic text mode applies its masks. BOM and final Ctrl-Z handling are explicit choices. Include | exclude masks filter files and directories. The destination name mask changes selected top-level names; filename case settings also apply to descendants.\r\n\r\nFile Name Settings can encode invalid Windows names as reversible %XX tokens. Upload restores these tokens. Mapping collisions stop the affected transfer. Transfer Attributes controls upload rights, directory execute bits, read-only downloads, size calculation and Windows archive clearing. Permission-error tolerance applies only to metadata permission denial.\r\n\r\nExisting files require a decision: overwrite, skip, resume, append, newer-only or different-size. Converted text cannot resume by byte offset. Smart recovery retains eligible binary partials above its threshold. Recovery checks the server identity, snapshots and existing prefix before publishing. A mismatched partial is retained for inspection.\r\n\r\nFile links copy referred ordinary-file bytes; directory links are skipped. Moving a file link removes the selected link and retains its referent. Same-server operations preserve links.\r\n\r\nRemember settings saves these copy parameters as defaults. Targets and move selections are not remembered. Cancellation retains completed items and the original destination of any unpublished file."
+    3103 "Synchronization\r\n\r\nSynchronize compares the local and remote folders and presents a checklist before changing either tree. Choose the direction, time/size comparisons, masks, recursion, existing-only, mirror, timestamp-only and deletion options as needed. Review conflicts and checked deletions carefully. Cancel leaves both trees unchanged.\r\n\r\nApply rechecks the selected source and destination snapshots. A stale item is reported rather than overwriting an intervening change. Completed changes survive a later error or cancellation, with the remaining results shown.\r\n\r\nKeep Remote Directory Up To Date watches the local folder and uploads changes. Notifications are reconciled after a debounce period; overflow and a verified reconnect trigger another full comparison. Stop ends monitoring and retains completed changes. Changes arriving during an active reconciliation remain pending for the next pass."
+    3104 "Transfer queue\r\n\r\nChoose Transfer in the background in the copy dialog, optionally Start paused. Transfer Queue shows each job's state, current file, byte counts, source size and errors. Pausing a job keeps its owned streams while allowing other jobs and panel navigation to proceed.\r\n\r\nResume continues a paused job. Cancel stops it at a transfer checkpoint. Retry creates fresh streams and reconnects with the original accepted identity chain; eligible binary recovery checks its retained partial first. Remove clears a finished row. First moves an unstarted job ahead of other pending transfers.\r\n\r\nSimultaneous transfers controls active transfer slots. Directory monitoring shares the worker without taking one of these slots. Authentication and trust questions are displayed when needed. Disconnect or application exit asks before cancelling active work."
+    3105 "Server identities\r\n\r\nThe server identity binds an SSH host and port to its public host key. Verify an unknown or changed fingerprint independently before accepting it. Accept Once permits the current connection; Accept and Save stores the verified key for future connections.\r\n\r\nServer Identities lists stored keys and revoked entries. Revocation prevents a subsequent connection from accepting that key. Explicitly pinned mismatches cannot be overridden by an acceptance dialog.\r\n\r\nReconnects and background channels use the accepted destination and jump-host identities. They do not accept a changed identity automatically. Identity changes are saved atomically; a damaged record is retained and reported."
+    3106 "Saved sessions\r\n\r\nSaved Sessions manages sites and folders without connecting. Add, edit, duplicate and rename entries, or choose default settings for new connections. Cancel discards staged edits. Saved local and remote directories can be remembered independently.\r\n\r\nImport reads UTF-8 or UTF-16 WinSCP INI files and Windows registry exports without modifying the source. On Windows, Current-user registry reads WinSCP sessions from the current user registry when explicitly selected. Unsupported protocols and settings remain retained. An unavailable profile is not opened through a different protocol or route. Legacy protected credential fields remain opaque; enter a usable password explicitly.\r\n\r\nPasswords you choose to save use Sally's password manager. Master-password creation, change and removal update those envelopes transactionally. Cancelling an unlock leaves stored credentials unchanged. Saved site names and folders remain available after restart."
+    3107 "Diagnostic logs\r\n\r\nSession Log shows a bounded in-memory history of connection, authentication, command-lifecycle and SFTP packet events. Connection numbers distinguish channels; timestamps are milliseconds since the Unix epoch and packet values are byte counts.\r\n\r\nCredentials, authentication prompts/answers, private keys, command text, filenames and file contents do not enter this diagnostic stream.\r\n\r\nDisk logging is off until you enable Write diagnostic files and choose an absolute folder. Apply saves that choice. Three rotating files bound retention by the selected per-file size. Files have private access permissions. Existing unrelated files, symbolic links and hard links at the slot names are retained and reported.\r\n\r\nClear memory clears only the visible history. It does not delete diagnostic files. A logging failure is shown here and does not stop a transfer."
+    3108 "Properties and links\r\n\r\nRemote properties show acknowledged type, size, rights, owner/group and timestamps. Only fields you explicitly select are changed. Enter permissions as octal digits. Directory execute bits can be derived from read bits. Recursive changes do not traverse directory links.\r\n\r\nOwner/group names are available on protocol versions that support them; older versions use numeric IDs. Timestamp precision and representable dates depend on the negotiated SFTP version. Unsupported values are rejected before being sent.\r\n\r\nCreate Link creates a remote symbolic link with the selected name and target on servers that support it. Deleting a link removes the link rather than its target. The optional Link target panel column displays its target. Same-server duplication preserves symbolic links; upload/download follows only links to ordinary files."
+END
+
+IDD_WINSCP_SESSIONLOG DIALOGEX 0, 0, 460, 334
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Session Log"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    EDITTEXT IDC_WINSCP_SUMMARY, 10, 10, 440, 150, ES_READONLY | ES_MULTILINE | ES_AUTOHSCROLL | ES_AUTOVSCROLL | WS_VSCROLL | WS_HSCROLL
+    CONTROL "Write &diagnostic files", IDC_WINSCP_LOGENABLED, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 172, 440, 10
+    LTEXT "&Folder:", IDC_WINSCP_LOGDIRECTORYLABEL, 10, 196, 70, 9
+    EDITTEXT IDC_WINSCP_LOGDIRECTORY, 90, 192, 360, 14, ES_AUTOHSCROLL
+    LTEXT "Maximum si&ze per file (KiB):", IDC_WINSCP_LOGSIZELABEL, 10, 221, 210, 9
+    EDITTEXT IDC_WINSCP_LOGSIZE, 230, 217, 80, 14, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "Three rotating files. Credentials, prompts, keys, commands, filenames and file contents are excluded.", IDC_WINSCP_DESCRIPTION, 10, 243, 440, 24
+    LTEXT "", IDC_WINSCP_LOGERROR, 10, 274, 440, 24
+    PUSHBUTTON "&Apply", IDC_WINSCP_LOGAPPLY, 10, 310, 60, 14
+    PUSHBUTTON "Clear &memory", IDC_WINSCP_LOGCLEAR, 80, 310, 100, 14
+    DEFPUSHBUTTON "&Close", IDCANCEL, 390, 310, 60, 14
+END
+
+IDD_WINSCP_COPYATTRIBUTES DIALOGEX 0, 0, 370, 224
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Transfer Attributes"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    CONTROL "Preserve &read-only files on download", IDC_WINSCP_COPYREADONLY, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 12, 350, 10
+    CONTROL "Set upload &permissions", IDC_WINSCP_COPYRIGHTS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 38, 350, 10
+    LTEXT "&Octal rights:", IDC_WINSCP_COPYRIGHTSLABEL, 25, 63, 130, 9
+    EDITTEXT IDC_WINSCP_COPYRIGHTSVALUE, 165, 59, 80, 14, ES_AUTOHSCROLL
+    CONTROL "Add e&xecute bits to readable directories", IDC_WINSCP_COPYDIRECTORYX, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 25, 86, 335, 10
+    CONTROL "&Ignore permission-denied errors while setting metadata", IDC_WINSCP_COPYIGNOREPERMS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 112, 350, 10
+    CONTROL "Calculate total si&ze before transferring", IDC_WINSCP_COPYCALCULATESIZE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 138, 350, 10
+    CONTROL "Clear Windows &archive bit after successful upload", IDC_WINSCP_COPYCLEARARCHIVE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 164, 350, 10
+    DEFPUSHBUTTON "OK", IDOK, 244, 200, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 305, 200, 55, 14
+END
+
+IDD_WINSCP_COPYNAMES DIALOGEX 0, 0, 370, 178
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - File Name Settings"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "Filename &case:", IDC_WINSCP_NAMECASELABEL, 10, 12, 110, 9
+    COMBOBOX IDC_WINSCP_NAMECASE, 130, 10, 230, 110, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL "Use &Windows-compatible local names", IDC_WINSCP_WINDOWSNAMES, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 42, 350, 10
+    LTEXT "&Invalid local characters:", IDC_WINSCP_INVALIDNAMELABEL, 10, 70, 110, 9
+    COMBOBOX IDC_WINSCP_INVALIDNAME, 130, 66, 230, 90, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Case changes apply to files and directories. Windows-compatible downloads encode invalid names; uploads restore encoded names. Same-server operations change case only. Mapping collisions are reported.", IDC_WINSCP_DESCRIPTION, 10, 98, 350, 35
+    DEFPUSHBUTTON "OK", IDOK, 244, 154, 55, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 305, 154, 55, 14
+END
+
+IDD_WINSCP_TRANSFER DIALOGEX 0, 0, 430, 374
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "WinSCP - Copy Files"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "Copy selected files and directories t&o:", IDC_WINSCP_TARGETLABEL, 10, 10, 410, 10
+    EDITTEXT IDC_WINSCP_TARGET, 10, 24, 410, 14, ES_AUTOHSCROLL
+    LTEXT "&File masks (include | exclude):", IDC_WINSCP_MASKLABEL, 10, 48, 410, 9
+    EDITTEXT IDC_WINSCP_MASKS, 10, 61, 410, 14, ES_AUTOHSCROLL
+    CONTROL "Convert &text line endings", IDC_WINSCP_TEXTMODE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 88, 170, 10
+    CONTROL "&Automatic text mode", IDC_WINSCP_AUTOTEXT, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 225, 88, 195, 10
+    LTEXT "Automatic text mas&k:", IDC_WINSCP_TEXTMASKLABEL, 10, 110, 410, 9
+    EDITTEXT IDC_WINSCP_TEXTMASKS, 10, 123, 410, 14, ES_AUTOHSCROLL
+    LTEXT "&Local line endings:", IDC_WINSCP_LOCALEOLLABEL, 10, 152, 90, 9
+    COMBOBOX IDC_WINSCP_LOCALEOL, 105, 148, 90, 70, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Remote e&ndings:", IDC_WINSCP_REMOTEEOLLABEL, 235, 152, 90, 9
+    COMBOBOX IDC_WINSCP_REMOTEEOL, 340, 148, 80, 70, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL "&Remove UTF-8 BOM", IDC_WINSCP_REMOVEBOM, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 178, 170, 10
+    CONTROL "&Ignore final Ctrl-Z", IDC_WINSCP_REMOVECTRLZ, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 225, 178, 195, 10
+    CONTROL "&Preserve modification times", IDC_WINSCP_PRESERVETIME, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 200, 210, 10
+    CONTROL "Transfer in the &background", IDC_WINSCP_BACKGROUND, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 235, 200, 185, 10
+    CONTROL "&Start paused", IDC_WINSCP_STARTPAUSED, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 10, 222, 90, 10
+    CONTROL "Remember settings", IDC_WINSCP_COPYDEFAULTS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 110, 222, 120, 10
+    LTEXT "&Value (KiB/s, 0 = unlimited):", IDC_WINSCP_SPEEDLABEL, 235, 222, 110, 9
+    EDITTEXT IDC_WINSCP_SPEED, 350, 218, 70, 14, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "Destination nam&e mask:", IDC_WINSCP_NAMEMASKLABEL, 10, 249, 150, 9
+    EDITTEXT IDC_WINSCP_NAMEMASK, 165, 246, 255, 14, ES_AUTOHSCROLL
+    LTEXT "E&xisting files:", IDC_WINSCP_CONFLICTLABEL, 10, 275, 150, 9
+    COMBOBOX IDC_WINSCP_CONFLICT, 165, 272, 255, 110, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Interr&upted binary transfers:", IDC_WINSCP_RESUMELABEL, 10, 301, 150, 9
+    COMBOBOX IDC_WINSCP_RESUMESUPPORT, 165, 298, 255, 75, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Smart recover&y threshold (KiB):", IDC_WINSCP_RESUMETHRESHOLDLABEL, 10, 327, 290, 9
+    EDITTEXT IDC_WINSCP_RESUMETHRESHOLD, 310, 324, 110, 14, ES_NUMBER | ES_AUTOHSCROLL
+    PUSHBUTTON "File name settin&gs...", IDC_WINSCP_COPYNAMES, 10, 350, 120, 14
+    PUSHBUTTON "Transfer attributes (&D)...", IDC_WINSCP_COPYATTRIBUTES, 140, 350, 155, 14
+    DEFPUSHBUTTON "&Copy", IDOK, 314, 350, 50, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 370, 350, 50, 14
+END

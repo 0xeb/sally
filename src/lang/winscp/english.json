@@ -1,0 +1,2458 @@
+{
+  "format": "sally-lang/1",
+  "module": "winscp",
+  "language": "english",
+  "strings": {
+    "3000": {"id": 3000, "text": "Overview"},
+    "3001": {"id": 3001, "text": "Connections"},
+    "3002": {"id": 3002, "text": "Transfers"},
+    "3003": {"id": 3003, "text": "Synchronization"},
+    "3004": {"id": 3004, "text": "Transfer queue"},
+    "3005": {"id": 3005, "text": "Server identities"},
+    "3006": {"id": 3006, "text": "Saved sessions"},
+    "3007": {"id": 3007, "text": "Diagnostic logs"},
+    "3008": {"id": 3008, "text": "Properties and links"},
+    "3009": {"id": 3009, "text": "Preferences"},
+    "3100": {
+      "id": 3100,
+      "text": "WinSCP SFTP Client\r\n\r\nUse Plugins > WinSCP > Connect to Server, or Ctrl+Alt+Shift+W, to open a connection. A connected panel browses the server's files. F3 views a file, F5 copies, F6 moves, F7 creates a folder and F8 deletes selected entries.\r\n\r\nF1 opens local help from a WinSCP dialog. Choose another topic above to read about transfers, synchronization, saved sessions and security. Closing help keeps your dialog values.\r\n\r\nThis client uses SFTP over SSH. SFTP and SCP are different file-transfer protocols. SCP-only saved profiles are retained as unavailable; they are not silently converted."
+    },
+    "3101": {
+      "id": 3101,
+      "text": "Connections\r\n\r\nEnter the host, SSH port (normally 22) and user name. Use a password, an encrypted PPK private key, keyboard-interactive answers or an authentication agent. A private-key passphrase unlocks the key; it is not the server password.\r\n\r\nBefore accepting an unknown or changed server identity, compare its fingerprint through a trusted channel. Accept Once applies to this connection; Accept and Save records the exact identity. A revoked identity cannot be accepted.\r\n\r\nAdvanced settings select timeouts, keepalive, compression, address family, SFTP version and filename encoding. Connection routes support SOCKS4/4a, SOCKS5, HTTP CONNECT, Telnet connect templates, local TCP command proxies and an SSH jump host. An external proxy may precede the jump. The external proxy, jump SSH host and destination use separate credentials. Local command templates run on this computer. A custom SFTP server command opens SSH exec instead of the default SFTP subsystem.\r\n\r\nDisconnect closes the connection. Keep detaches it for later selection from Change Drive. Cancel retains the current panel. Active transfers require a close decision."
+    },
+    "3102": {
+      "id": 3102,
+      "text": "Transfers\r\n\r\nBinary mode preserves every byte. Text mode converts the chosen local and remote line endings; automatic text mode applies its masks. BOM and final Ctrl-Z handling are explicit choices. Include | exclude masks filter files and directories. The destination name mask changes selected top-level names; filename case settings also apply to descendants.\r\n\r\nFile Name Settings can encode invalid Windows names as reversible %XX tokens. Upload restores these tokens. Mapping collisions stop the affected transfer. Transfer Attributes controls upload rights, directory execute bits, read-only downloads, size calculation and Windows archive clearing. Permission-error tolerance applies only to metadata permission denial.\r\n\r\nExisting files require a decision: overwrite, skip, resume, append, newer-only or different-size. Converted text cannot resume by byte offset. Smart recovery retains eligible binary partials above its threshold. Recovery checks the server identity, snapshots and existing prefix before publishing. A mismatched partial is retained for inspection.\r\n\r\nFile links copy referred ordinary-file bytes; directory links are skipped. Moving a file link removes the selected link and retains its referent. Same-server operations preserve links.\r\n\r\nRemember settings saves these copy parameters as defaults. Targets and move selections are not remembered. Cancellation retains completed items and the original destination of any unpublished file."
+    },
+    "3103": {
+      "id": 3103,
+      "text": "Synchronization\r\n\r\nSynchronize compares the local and remote folders and presents a checklist before changing either tree. Choose the direction, time/size comparisons, masks, recursion, existing-only, mirror, timestamp-only and deletion options as needed. Review conflicts and checked deletions carefully. Cancel leaves both trees unchanged.\r\n\r\nApply rechecks the selected source and destination snapshots. A stale item is reported rather than overwriting an intervening change. Completed changes survive a later error or cancellation, with the remaining results shown.\r\n\r\nKeep Remote Directory Up To Date watches the local folder and uploads changes. Notifications are reconciled after a debounce period; overflow and a verified reconnect trigger another full comparison. Stop ends monitoring and retains completed changes. Changes arriving during an active reconciliation remain pending for the next pass."
+    },
+    "3104": {
+      "id": 3104,
+      "text": "Transfer queue\r\n\r\nChoose Transfer in the background in the copy dialog, optionally Start paused. Transfer Queue shows each job's state, current file, byte counts, source size and errors. Pausing a job keeps its owned streams while allowing other jobs and panel navigation to proceed.\r\n\r\nResume continues a paused job. Cancel stops it at a transfer checkpoint. Retry creates fresh streams and reconnects with the original accepted identity chain; eligible binary recovery checks its retained partial first. Remove clears a finished row. First moves an unstarted job ahead of other pending transfers.\r\n\r\nSimultaneous transfers controls active transfer slots. Directory monitoring shares the worker without taking one of these slots. Authentication and trust questions are displayed when needed. Disconnect or application exit asks before cancelling active work."
+    },
+    "3105": {
+      "id": 3105,
+      "text": "Server identities\r\n\r\nThe server identity binds an SSH host and port to its public host key. Verify an unknown or changed fingerprint independently before accepting it. Accept Once permits the current connection; Accept and Save stores the verified key for future connections.\r\n\r\nServer Identities lists stored keys and revoked entries. Revocation prevents a subsequent connection from accepting that key. Explicitly pinned mismatches cannot be overridden by an acceptance dialog.\r\n\r\nReconnects and background channels use the accepted destination and jump-host identities. They do not accept a changed identity automatically. Identity changes are saved atomically; a damaged record is retained and reported."
+    },
+    "3106": {
+      "id": 3106,
+      "text": "Saved sessions\r\n\r\nSaved Sessions manages sites and folders without connecting. Add, edit, duplicate and rename entries, or choose default settings for new connections. Cancel discards staged edits. Saved local and remote directories can be remembered independently.\r\n\r\nImport reads UTF-8 or UTF-16 WinSCP INI files and Windows registry exports without modifying the source. On Windows, Current-user registry reads WinSCP sessions from the current user registry when explicitly selected. Unsupported protocols and settings remain retained. An unavailable profile is not opened through a different protocol or route. Legacy protected credential fields remain opaque; enter a usable password explicitly.\r\n\r\nPasswords you choose to save use Sally's password manager. Master-password creation, change and removal update those envelopes transactionally. Cancelling an unlock leaves stored credentials unchanged. Saved site names and folders remain available after restart."
+    },
+    "3107": {
+      "id": 3107,
+      "text": "Diagnostic logs\r\n\r\nSession Log shows a bounded in-memory history of connection, authentication, command-lifecycle and SFTP packet events. Connection numbers distinguish channels; timestamps are milliseconds since the Unix epoch and packet values are byte counts.\r\n\r\nCredentials, authentication prompts/answers, private keys, command text, filenames and file contents do not enter this diagnostic stream.\r\n\r\nDisk logging is off until you enable Write diagnostic files and choose an absolute folder. Apply saves that choice. Three rotating files bound retention by the selected per-file size. Files have private access permissions. Existing unrelated files, symbolic links and hard links at the slot names are retained and reported.\r\n\r\nClear memory clears only the visible history. It does not delete diagnostic files. A logging failure is shown here and does not stop a transfer."
+    },
+    "3108": {
+      "id": 3108,
+      "text": "Properties and links\r\n\r\nRemote properties show acknowledged type, size, rights, owner/group and timestamps. Only fields you explicitly select are changed. Enter permissions as octal digits. Directory execute bits can be derived from read bits. Recursive changes do not traverse directory links.\r\n\r\nOwner/group names are available on protocol versions that support them; older versions use numeric IDs. Timestamp precision and representable dates depend on the negotiated SFTP version. Unsupported values are rejected before being sent.\r\n\r\nCreate Link creates a remote symbolic link with the selected name and target on servers that support it. Deleting a link removes the link rather than its target. The optional Link target panel column displays its target. Same-server duplication preserves symbolic links; upload/download follows only links to ordinary files."
+    },
+    "3109": {
+      "id": 3109,
+      "text": "Preferences\r\n\r\nChoose which remote columns appear in Detailed view: Rights, Owner, Group and Link target. Column widths are remembered separately for the left and right panels.\r\n\r\nConfirm before keeping a connection is enabled by default. Turn it off to keep the connection detached automatically when leaving the server for a local drive. Explicit disconnect and closing active transfers still have their own decisions. Kept connections are available from Change Drive.\r\n\r\nConfirm upload settings is enabled by default. Turn it off to apply your current default copy parameters without a second upload-settings dialog. Authentication, host-key verification and existing-file decisions still apply.\r\n\r\nOK accepts the staged preferences; Cancel discards them. Accepted preferences are saved with Sally's configuration."
+    }
+  },
+  "dialogs": {
+    "IDD_WINSCP_CONNECT": {
+      "id": 1000,
+      "rect": [0, 0, 330, 286],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Connect to Server",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_HOSTLABEL",
+          "id": 1040,
+          "class": "Static",
+          "text": "&Host name:",
+          "rect": [10, 12, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_HOST",
+          "id": 1010,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 10, 210, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PORTLABEL",
+          "id": 1041,
+          "class": "Static",
+          "text": "Port &number:",
+          "rect": [10, 36, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PORT",
+          "id": 1011,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 34, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NUMBER", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_USERLABEL",
+          "id": 1042,
+          "class": "Static",
+          "text": "&User name:",
+          "rect": [10, 60, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_USER",
+          "id": 1012,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 58, 210, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PASSWORDLABEL",
+          "id": 1043,
+          "class": "Static",
+          "text": "&Password:",
+          "rect": [10, 84, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PASSWORD",
+          "id": 1013,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 82, 210, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_PASSWORD", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_KEYLABEL",
+          "id": 1060,
+          "class": "Static",
+          "text": "Private &key file:",
+          "rect": [10, 108, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_KEYFILE",
+          "id": 1061,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 106, 210, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOTELABEL",
+          "id": 1069,
+          "class": "Static",
+          "text": "Remote &directory:",
+          "rect": [10, 132, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOTE",
+          "id": 1070,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 130, 210, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_AGENT",
+          "id": 1062,
+          "class": "Button",
+          "text": "Use authentication &agent",
+          "rect": [10, 151, 230, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_SITELABEL",
+          "id": 1063,
+          "class": "Static",
+          "text": "&Session name:",
+          "rect": [10, 174, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_SITE",
+          "id": 1064,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [110, 170, 144, 100],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_AUTOHSCROLL", "CBS_DROPDOWN"]
+        },
+        {
+          "name": "IDC_WINSCP_DELETESITE",
+          "id": 1068,
+          "class": "Button",
+          "text": "De&lete",
+          "rect": [260, 170, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_SAVESITE",
+          "id": 1065,
+          "class": "Button",
+          "text": "Sa&ve session",
+          "rect": [10, 195, 230, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_SAVEPASSWORD",
+          "id": 1066,
+          "class": "Button",
+          "text": "Save pass&word using Sally's password manager",
+          "rect": [10, 213, 310, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_USESTORED",
+          "id": 1067,
+          "class": "Button",
+          "text": "Use s&tored password",
+          "rect": [10, 231, 230, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_ADVANCED",
+          "id": 1190,
+          "class": "Button",
+          "text": "Advanc&ed...",
+          "rect": [10, 262, 75, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "&Connect",
+          "rect": [214, 262, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [270, 262, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_AUTHENTICATE": {
+      "id": 1001,
+      "rect": [0, 0, 300, 122],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Authentication",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Static",
+          "text": "",
+          "rect": [10, 10, 280, 32],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PROMPT",
+          "id": 1021,
+          "class": "Static",
+          "text": "",
+          "rect": [10, 48, 280, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ANSWER",
+          "id": 1022,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 63, 280, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_PASSWORD", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [184, 98, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [240, 98, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_HOSTKEY": {
+      "id": 1002,
+      "rect": [0, 0, 330, 148],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - SSH Host Key",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_HOSTKEYNOTICE",
+          "id": 1044,
+          "class": "Static",
+          "text": "The server's identity has not been trusted. Verify its fingerprint before connecting.",
+          "rect": [10, 10, 310, 24],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 40, 310, 67],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_READONLY", "ES_AUTOHSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ACCEPTONCE",
+          "id": 1030,
+          "class": "Button",
+          "text": "&Accept Once",
+          "rect": [10, 121, 90, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_ACCEPTSAVE",
+          "id": 1111,
+          "class": "Button",
+          "text": "Accept and Sa&ve",
+          "rect": [106, 121, 158, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Reject",
+          "rect": [270, 121, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_DETACH": {
+      "id": 1003,
+      "rect": [0, 0, 310, 85],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Leaving Server",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_DETACHNOTICE",
+          "id": 1045,
+          "class": "Static",
+          "text": "Disconnect from the server or keep the connection available in the Change Drive menu?",
+          "rect": [10, 10, 290, 30],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_DISCONNECT",
+          "id": 1031,
+          "class": "Button",
+          "text": "&Disconnect",
+          "rect": [98, 60, 65, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_KEEP",
+          "id": 1032,
+          "class": "Button",
+          "text": "&Keep",
+          "rect": [169, 60, 65, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [240, 60, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_TRANSFER": {
+      "id": 1004,
+      "rect": [0, 0, 430, 374],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Copy Files",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_TARGETLABEL",
+          "id": 1050,
+          "class": "Static",
+          "text": "Copy selected files and directories t&o:",
+          "rect": [10, 10, 410, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_TARGET",
+          "id": 1051,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 24, 410, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_MASKLABEL",
+          "id": 1140,
+          "class": "Static",
+          "text": "&File masks (include | exclude):",
+          "rect": [10, 48, 410, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_MASKS",
+          "id": 1141,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 61, 410, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_TEXTMODE",
+          "id": 1052,
+          "class": "Button",
+          "text": "Convert &text line endings",
+          "rect": [10, 88, 170, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_AUTOTEXT",
+          "id": 1142,
+          "class": "Button",
+          "text": "&Automatic text mode",
+          "rect": [225, 88, 195, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_TEXTMASKLABEL",
+          "id": 1143,
+          "class": "Static",
+          "text": "Automatic text mas&k:",
+          "rect": [10, 110, 410, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_TEXTMASKS",
+          "id": 1144,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 123, 410, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOCALEOLLABEL",
+          "id": 1147,
+          "class": "Static",
+          "text": "&Local line endings:",
+          "rect": [10, 152, 90, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOCALEOL",
+          "id": 1148,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [105, 148, 90, 70],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOTEEOLLABEL",
+          "id": 1149,
+          "class": "Static",
+          "text": "Remote e&ndings:",
+          "rect": [235, 152, 90, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOTEEOL",
+          "id": 1150,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [340, 148, 80, 70],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOVEBOM",
+          "id": 1145,
+          "class": "Button",
+          "text": "&Remove UTF-8 BOM",
+          "rect": [10, 178, 170, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOVECTRLZ",
+          "id": 1146,
+          "class": "Button",
+          "text": "&Ignore final Ctrl-Z",
+          "rect": [225, 178, 195, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_PRESERVETIME",
+          "id": 1053,
+          "class": "Button",
+          "text": "&Preserve modification times",
+          "rect": [10, 200, 210, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_BACKGROUND",
+          "id": 1106,
+          "class": "Button",
+          "text": "Transfer in the &background",
+          "rect": [235, 200, 185, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_STARTPAUSED",
+          "id": 1107,
+          "class": "Button",
+          "text": "&Start paused",
+          "rect": [10, 222, 90, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_COPYDEFAULTS",
+          "id": 1259,
+          "class": "Button",
+          "text": "Remember settings",
+          "rect": [110, 222, 120, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_SPEEDLABEL",
+          "id": 1151,
+          "class": "Static",
+          "text": "&Value (KiB/s, 0 = unlimited):",
+          "rect": [235, 222, 110, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_SPEED",
+          "id": 1152,
+          "class": "Edit",
+          "text": "",
+          "rect": [350, 218, 70, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NUMBER", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_NAMEMASKLABEL",
+          "id": 1162,
+          "class": "Static",
+          "text": "Destination nam&e mask:",
+          "rect": [10, 249, 150, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_NAMEMASK",
+          "id": 1163,
+          "class": "Edit",
+          "text": "",
+          "rect": [165, 246, 255, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_CONFLICTLABEL",
+          "id": 1164,
+          "class": "Static",
+          "text": "E&xisting files:",
+          "rect": [10, 275, 150, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_CONFLICT",
+          "id": 1165,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [165, 272, 255, 110],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_RESUMELABEL",
+          "id": 1230,
+          "class": "Static",
+          "text": "Interr&upted binary transfers:",
+          "rect": [10, 301, 150, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_RESUMESUPPORT",
+          "id": 1231,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [165, 298, 255, 75],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_RESUMETHRESHOLDLABEL",
+          "id": 1232,
+          "class": "Static",
+          "text": "Smart recover&y threshold (KiB):",
+          "rect": [10, 327, 290, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_RESUMETHRESHOLD",
+          "id": 1233,
+          "class": "Edit",
+          "text": "",
+          "rect": [310, 324, 110, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NUMBER", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_COPYNAMES",
+          "id": 1240,
+          "class": "Button",
+          "text": "File name settin&gs...",
+          "rect": [10, 350, 120, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_COPYATTRIBUTES",
+          "id": 1250,
+          "class": "Button",
+          "text": "Transfer attributes (&D)...",
+          "rect": [140, 350, 155, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "&Copy",
+          "rect": [314, 350, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [370, 350, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_SYNC": {
+      "id": 1005,
+      "rect": [0, 0, 380, 278],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Synchronize",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_LOCALLABEL",
+          "id": 1081,
+          "class": "Static",
+          "text": "&Local directory:",
+          "rect": [10, 12, 85, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOCAL",
+          "id": 1080,
+          "class": "Edit",
+          "text": "",
+          "rect": [100, 10, 270, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOTELABEL",
+          "id": 1069,
+          "class": "Static",
+          "text": "&Remote directory:",
+          "rect": [10, 38, 85, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOTE",
+          "id": 1070,
+          "class": "Edit",
+          "text": "",
+          "rect": [100, 36, 270, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_DIRECTIONLABEL",
+          "id": 1083,
+          "class": "Static",
+          "text": "&Direction:",
+          "rect": [10, 64, 85, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_DIRECTION",
+          "id": 1082,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [100, 62, 270, 70],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_COMPARETIME",
+          "id": 1084,
+          "class": "Button",
+          "text": "Compare modification &times",
+          "rect": [10, 90, 175, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_COMPARESIZE",
+          "id": 1085,
+          "class": "Button",
+          "text": "Compare file &sizes",
+          "rect": [195, 90, 175, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_MIRROR",
+          "id": 1086,
+          "class": "Button",
+          "text": "&Mirror source changes",
+          "rect": [10, 110, 175, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_EXISTING",
+          "id": 1087,
+          "class": "Button",
+          "text": "&Existing files only",
+          "rect": [195, 110, 175, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_DELETIONS",
+          "id": 1088,
+          "class": "Button",
+          "text": "Delete e&xtraneous destination files",
+          "rect": [10, 130, 270, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_TIMESTAMPS",
+          "id": 1089,
+          "class": "Button",
+          "text": "Synchronize timestamps &only",
+          "rect": [10, 150, 270, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_RECURSE",
+          "id": 1090,
+          "class": "Button",
+          "text": "Include su&bdirectories",
+          "rect": [10, 170, 270, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_INITIAL",
+          "id": 1091,
+          "class": "Button",
+          "text": "&Initial synchronization",
+          "rect": [10, 190, 270, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_MASKLABEL",
+          "id": 1140,
+          "class": "Static",
+          "text": "&File masks (include | exclude):",
+          "rect": [10, 212, 350, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_MASKS",
+          "id": 1141,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 225, 360, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "&Preview",
+          "rect": [254, 254, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [315, 254, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_CHECKLIST": {
+      "id": 1006,
+      "rect": [0, 0, 430, 288],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Synchronization Checklist",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_SUMMARY",
+          "id": 1097,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 10, 410, 185],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_HSCROLL", "WS_TABSTOP", "ES_READONLY", "ES_AUTOHSCROLL", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ITEMLABEL",
+          "id": 1093,
+          "class": "Static",
+          "text": "&Item:",
+          "rect": [10, 207, 35, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ITEM",
+          "id": 1092,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [50, 203, 370, 100],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_CHECKED",
+          "id": 1094,
+          "class": "Button",
+          "text": "Include this c&hange",
+          "rect": [10, 232, 180, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_ALL",
+          "id": 1095,
+          "class": "Button",
+          "text": "Select a&ll",
+          "rect": [254, 228, 80, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_NONE",
+          "id": 1096,
+          "class": "Button",
+          "text": "Select &none",
+          "rect": [340, 228, 80, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "&Apply",
+          "rect": [304, 264, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [365, 264, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_MONITOR": {
+      "id": 1007,
+      "rect": [0, 0, 380, 150],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Keep Remote Directory Up To Date",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_STATUS",
+          "id": 1098,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 10, 360, 102],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_TABSTOP", "ES_READONLY", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "&Stop",
+          "rect": [305, 126, 65, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_QUEUE": {
+      "id": 1008,
+      "rect": [0, 0, 430, 210],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Transfer Queue",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_ITEMLABEL",
+          "id": 1093,
+          "class": "Static",
+          "text": "&Job:",
+          "rect": [10, 12, 50, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ITEM",
+          "id": 1092,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [65, 10, 355, 120],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_STATUS",
+          "id": 1098,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 38, 410, 75],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_TABSTOP", "ES_READONLY", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PAUSE",
+          "id": 1100,
+          "class": "Button",
+          "text": "&Pause",
+          "rect": [10, 122, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_RESUME",
+          "id": 1101,
+          "class": "Button",
+          "text": "&Resume",
+          "rect": [80, 122, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_CANCELJOB",
+          "id": 1102,
+          "class": "Button",
+          "text": "&Cancel",
+          "rect": [150, 122, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_RETRY",
+          "id": 1103,
+          "class": "Button",
+          "text": "Re&try",
+          "rect": [220, 122, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOVE",
+          "id": 1104,
+          "class": "Button",
+          "text": "Re&move",
+          "rect": [290, 122, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_FIRST",
+          "id": 1105,
+          "class": "Button",
+          "text": "&First",
+          "rect": [360, 122, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_CONCURRENCYLABEL",
+          "id": 1108,
+          "class": "Static",
+          "text": "Sim&ultaneous transfers (1-32):",
+          "rect": [10, 157, 150, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_CONCURRENCY",
+          "id": 1109,
+          "class": "Edit",
+          "text": "",
+          "rect": [165, 153, 40, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NUMBER", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_SETCONCURRENCY",
+          "id": 1110,
+          "class": "Button",
+          "text": "&Set limit",
+          "rect": [215, 153, 75, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "Close",
+          "rect": [360, 186, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_PROPERTIES": {
+      "id": 1009,
+      "rect": [0, 0, 410, 296],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Remote Properties",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_SUMMARY",
+          "id": 1097,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 10, 390, 66],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_TABSTOP", "ES_READONLY", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_CHANGEPERMISSIONS",
+          "id": 1122,
+          "class": "Button",
+          "text": "Change &permissions",
+          "rect": [10, 87, 165, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_PERMISSIONSLABEL",
+          "id": 1121,
+          "class": "Static",
+          "text": "Octal &rights:",
+          "rect": [185, 87, 90, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PERMISSIONS",
+          "id": 1120,
+          "class": "Edit",
+          "text": "",
+          "rect": [285, 84, 115, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_CHANGEOWNER",
+          "id": 1125,
+          "class": "Button",
+          "text": "Change o&wner",
+          "rect": [10, 115, 165, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_OWNERLABEL",
+          "id": 1124,
+          "class": "Static",
+          "text": "Owner &ID:",
+          "rect": [185, 115, 90, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_OWNER",
+          "id": 1123,
+          "class": "Edit",
+          "text": "",
+          "rect": [285, 112, 115, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_CHANGEGROUP",
+          "id": 1128,
+          "class": "Button",
+          "text": "Change &group",
+          "rect": [10, 143, 165, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_GROUPLABEL",
+          "id": 1127,
+          "class": "Static",
+          "text": "Group &number:",
+          "rect": [185, 143, 90, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_GROUP",
+          "id": 1126,
+          "class": "Edit",
+          "text": "",
+          "rect": [285, 140, 115, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_CHANGEMODIFIED",
+          "id": 1131,
+          "class": "Button",
+          "text": "Change &modification time",
+          "rect": [10, 171, 165, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_MODIFIEDLABEL",
+          "id": 1130,
+          "class": "Static",
+          "text": "&UTC (YYYY-MM-DD HH:MM:SS):",
+          "rect": [10, 196, 175, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_MODIFIED",
+          "id": 1129,
+          "class": "Edit",
+          "text": "",
+          "rect": [190, 193, 210, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_RECURSE",
+          "id": 1090,
+          "class": "Button",
+          "text": "Apply to su&bdirectories and files",
+          "rect": [10, 222, 250, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_DIRECTORYEXECUTE",
+          "id": 1132,
+          "class": "Button",
+          "text": "Add &execute permission to readable directories",
+          "rect": [10, 242, 320, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "&Apply",
+          "rect": [284, 272, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [345, 272, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_INFORMATION": {
+      "id": 1010,
+      "rect": [0, 0, 430, 210],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Information",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 10, 410, 160],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_HSCROLL", "WS_TABSTOP", "ES_READONLY", "ES_AUTOHSCROLL", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "Close",
+          "rect": [360, 186, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_HOSTKEYS": {
+      "id": 1011,
+      "rect": [0, 0, 430, 248],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Server Identities",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_ITEMLABEL",
+          "id": 1093,
+          "class": "Static",
+          "text": "&Server:",
+          "rect": [10, 12, 45, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ITEM",
+          "id": 1092,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [60, 10, 360, 100],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 40, 410, 135],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_HSCROLL", "WS_TABSTOP", "ES_READONLY", "ES_AUTOHSCROLL", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_REVOKEKEY",
+          "id": 1160,
+          "class": "Button",
+          "text": "&Revoke",
+          "rect": [10, 188, 75, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOVEKEY",
+          "id": 1161,
+          "class": "Button",
+          "text": "&Forget",
+          "rect": [95, 188, 75, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "Sa&ve",
+          "rect": [290, 224, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Close",
+          "rect": [360, 224, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_PREFERENCES": {
+      "id": 1012,
+      "rect": [0, 0, 360, 210],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Preferences",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Static",
+          "text": "Remote file columns in Detailed view:",
+          "rect": [10, 10, 340, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_SHOWRIGHTS",
+          "id": 1170,
+          "class": "Button",
+          "text": "&Rights",
+          "rect": [10, 34, 340, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_SHOWOWNER",
+          "id": 1171,
+          "class": "Button",
+          "text": "&Owner",
+          "rect": [10, 56, 340, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_SHOWGROUP",
+          "id": 1172,
+          "class": "Button",
+          "text": "&Group",
+          "rect": [10, 78, 340, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_SHOWLINK",
+          "id": 1173,
+          "class": "Button",
+          "text": "&Link target",
+          "rect": [10, 100, 340, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_CONFIRMDETACH",
+          "id": 1272,
+          "class": "Button",
+          "text": "&Confirm before keeping a connection",
+          "rect": [10, 128, 340, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_CONFIRMUPLOAD",
+          "id": 1273,
+          "class": "Button",
+          "text": "Confirm &upload settings",
+          "rect": [10, 150, 340, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [234, 186, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [295, 186, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_LINK": {
+      "id": 1013,
+      "rect": [0, 0, 360, 144],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Create Symbolic Link",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_LINKNAMELABEL",
+          "id": 1180,
+          "class": "Static",
+          "text": "New link &name:",
+          "rect": [10, 10, 340, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LINKNAME",
+          "id": 1181,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 24, 340, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LINKTARGETLABEL",
+          "id": 1182,
+          "class": "Static",
+          "text": "Remote &target (relative or absolute path):",
+          "rect": [10, 52, 340, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LINKTARGET",
+          "id": 1183,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 66, 340, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "Create",
+          "rect": [224, 120, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [290, 120, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_ADVANCED": {
+      "id": 1014,
+      "rect": [0, 0, 330, 310],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Advanced Connection Settings",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_TIMEOUTLABEL",
+          "id": 1191,
+          "class": "Static",
+          "text": "Connection &timeout (seconds, 1-3600):",
+          "rect": [10, 14, 235, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_TIMEOUT",
+          "id": 1192,
+          "class": "Edit",
+          "text": "",
+          "rect": [255, 10, 65, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NUMBER", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_KEEPALIVELABEL",
+          "id": 1193,
+          "class": "Static",
+          "text": "&Keepalive (seconds, 0 disables):",
+          "rect": [10, 42, 235, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_KEEPALIVE",
+          "id": 1194,
+          "class": "Edit",
+          "text": "",
+          "rect": [255, 38, 65, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NUMBER", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_COMPRESSION",
+          "id": 1195,
+          "class": "Button",
+          "text": "Enable &compression",
+          "rect": [10, 68, 260, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_ADDRESSLABEL",
+          "id": 1196,
+          "class": "Static",
+          "text": "Address &family:",
+          "rect": [10, 96, 120, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ADDRESS",
+          "id": 1197,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [135, 92, 185, 65],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_VERSIONLABEL",
+          "id": 1200,
+          "class": "Static",
+          "text": "SFTP maximum &version:",
+          "rect": [10, 124, 180, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_VERSION",
+          "id": 1201,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [200, 120, 120, 95],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_SIGNEDTIMES",
+          "id": 1202,
+          "class": "Button",
+          "text": "Signed &legacy timestamps",
+          "rect": [10, 150, 280, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_LINKORDERLABEL",
+          "id": 1203,
+          "class": "Static",
+          "text": "Symbolic link &order:",
+          "rect": [10, 178, 180, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LINKORDER",
+          "id": 1204,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [200, 174, 120, 70],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_ENCODINGLABEL",
+          "id": 1205,
+          "class": "Static",
+          "text": "File&name encoding:",
+          "rect": [10, 206, 180, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ENCODING",
+          "id": 1206,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [200, 202, 120, 90],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_AUTOHSCROLL", "CBS_DROPDOWN"]
+        },
+        {
+          "name": "IDC_WINSCP_SERVERCOMMANDLABEL",
+          "id": 1281,
+          "class": "Static",
+          "text": "SFTP &server command (empty: subsystem):",
+          "rect": [10, 230, 310, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_SERVERCOMMAND",
+          "id": 1280,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 244, 310, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ROUTE",
+          "id": 1220,
+          "class": "Button",
+          "text": "P&roxy / Tunnel...",
+          "rect": [10, 286, 100, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [204, 286, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [265, 286, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_SESSIONS": {
+      "id": 1015,
+      "rect": [0, 0, 420, 320],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Saved Sessions",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_ITEMLABEL",
+          "id": 1093,
+          "class": "Static",
+          "text": "Session or &folder:",
+          "rect": [10, 12, 85, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ITEM",
+          "id": 1092,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [100, 10, 310, 150],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_SUMMARY",
+          "id": 1097,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 34, 400, 155],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_TABSTOP", "ES_READONLY", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_TARGETLABEL",
+          "id": 1050,
+          "class": "Static",
+          "text": "&Name:",
+          "rect": [10, 203, 85, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_TARGET",
+          "id": 1051,
+          "class": "Edit",
+          "text": "",
+          "rect": [100, 200, 310, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_NEW",
+          "id": 1210,
+          "class": "Button",
+          "text": "Ne&w...",
+          "rect": [10, 226, 72, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_EDIT",
+          "id": 1211,
+          "class": "Button",
+          "text": "&Edit...",
+          "rect": [92, 226, 72, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_DUPLICATE",
+          "id": 1212,
+          "class": "Button",
+          "text": "&Duplicate",
+          "rect": [174, 226, 72, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_RENAME",
+          "id": 1213,
+          "class": "Button",
+          "text": "&Rename",
+          "rect": [256, 226, 72, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_DELETESITE",
+          "id": 1068,
+          "class": "Button",
+          "text": "De&lete",
+          "rect": [338, 226, 72, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_NEWFOLDER",
+          "id": 1214,
+          "class": "Button",
+          "text": "New F&older",
+          "rect": [10, 250, 100, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_IMPORT",
+          "id": 1216,
+          "class": "Button",
+          "text": "&Import...",
+          "rect": [120, 250, 90, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_DEFAULTS",
+          "id": 1215,
+          "class": "Button",
+          "text": "Default Se&ttings...",
+          "rect": [220, 250, 110, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Static",
+          "text": "Changes take effect only when you save this dialog.",
+          "rect": [10, 276, 400, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "&Save",
+          "rect": [294, 296, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [355, 296, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_SITEEDIT": {
+      "id": 1016,
+      "rect": [0, 0, 350, 340],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Edit Session",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_SITELABEL",
+          "id": 1063,
+          "class": "Static",
+          "text": "Session &name:",
+          "rect": [10, 12, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_SITE",
+          "id": 1064,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 10, 230, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_HOSTLABEL",
+          "id": 1040,
+          "class": "Static",
+          "text": "&Host name:",
+          "rect": [10, 36, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_HOST",
+          "id": 1010,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 34, 230, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PORTLABEL",
+          "id": 1041,
+          "class": "Static",
+          "text": "P&ort number:",
+          "rect": [10, 60, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PORT",
+          "id": 1011,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 58, 65, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NUMBER", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_USERLABEL",
+          "id": 1042,
+          "class": "Static",
+          "text": "&User name:",
+          "rect": [10, 84, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_USER",
+          "id": 1012,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 82, 230, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PASSWORDLABEL",
+          "id": 1043,
+          "class": "Static",
+          "text": "&Password:",
+          "rect": [10, 108, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PASSWORD",
+          "id": 1013,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 106, 230, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_PASSWORD", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_KEYLABEL",
+          "id": 1060,
+          "class": "Static",
+          "text": "Private &key file:",
+          "rect": [10, 132, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_KEYFILE",
+          "id": 1061,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 130, 230, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOTELABEL",
+          "id": 1069,
+          "class": "Static",
+          "text": "Remote &directory:",
+          "rect": [10, 156, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_REMOTE",
+          "id": 1070,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 154, 230, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOCALLABEL",
+          "id": 1081,
+          "class": "Static",
+          "text": "&Local directory:",
+          "rect": [10, 180, 92, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOCAL",
+          "id": 1080,
+          "class": "Edit",
+          "text": "",
+          "rect": [110, 178, 230, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_AGENT",
+          "id": 1062,
+          "class": "Button",
+          "text": "Use authentication &agent",
+          "rect": [10, 202, 320, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_UPDATEDIRECTORIES",
+          "id": 1218,
+          "class": "Button",
+          "text": "Update dire&ctories when navigating",
+          "rect": [10, 224, 320, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_KEEPSECRET",
+          "id": 1217,
+          "class": "Button",
+          "text": "Keep &stored password",
+          "rect": [10, 246, 320, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Static",
+          "text": "New passwords are protected by Sally's password manager.",
+          "rect": [10, 267, 330, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_ADVANCED",
+          "id": 1190,
+          "class": "Button",
+          "text": "Advanc&ed...",
+          "rect": [10, 306, 80, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_ROUTE",
+          "id": 1220,
+          "class": "Button",
+          "text": "P&roxy / Tunnel...",
+          "rect": [100, 306, 100, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "Sa&ve",
+          "rect": [224, 306, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [285, 306, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_IMPORT": {
+      "id": 1017,
+      "rect": [0, 0, 380, 126],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Import Sessions",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_TARGETLABEL",
+          "id": 1050,
+          "class": "Static",
+          "text": "WinSCP INI or registry export &file:",
+          "rect": [10, 12, 350, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_TARGET",
+          "id": 1051,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 28, 294, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_BROWSE",
+          "id": 1219,
+          "class": "Button",
+          "text": "&Browse...",
+          "rect": [310, 28, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Static",
+          "text": "Existing sessions are retained. Imported passwords stay opaque; enter credentials when connecting.",
+          "rect": [10, 54, 360, 28],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_IMPORTREGISTRY",
+          "id": 1284,
+          "class": "Button",
+          "text": "Current-user &registry",
+          "rect": [10, 102, 125, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "&Import",
+          "rect": [254, 102, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [315, 102, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_ROUTE": {
+      "id": 1018,
+      "rect": [0, 0, 370, 384],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Proxy and Tunnel",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_METHODLABEL",
+          "id": 1221,
+          "class": "Static",
+          "text": "&Method:",
+          "rect": [10, 12, 100, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_METHOD",
+          "id": 1222,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [120, 10, 240, 110],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_HOSTLABEL",
+          "id": 1040,
+          "class": "Static",
+          "text": "Proxy &host:",
+          "rect": [10, 38, 100, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_HOST",
+          "id": 1010,
+          "class": "Edit",
+          "text": "",
+          "rect": [120, 36, 240, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PORTLABEL",
+          "id": 1041,
+          "class": "Static",
+          "text": "P&ort:",
+          "rect": [10, 64, 100, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PORT",
+          "id": 1011,
+          "class": "Edit",
+          "text": "",
+          "rect": [120, 62, 70, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NUMBER", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_USERLABEL",
+          "id": 1042,
+          "class": "Static",
+          "text": "Proxy &user:",
+          "rect": [10, 90, 100, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_USER",
+          "id": 1012,
+          "class": "Edit",
+          "text": "",
+          "rect": [120, 88, 240, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PASSWORDLABEL",
+          "id": 1043,
+          "class": "Static",
+          "text": "Proxy &password:",
+          "rect": [10, 116, 100, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PASSWORD",
+          "id": 1013,
+          "class": "Edit",
+          "text": "",
+          "rect": [120, 114, 240, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_PASSWORD", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_KEEPSECRET",
+          "id": 1217,
+          "class": "Button",
+          "text": "Keep &stored proxy password",
+          "rect": [10, 140, 350, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_DNSLABEL",
+          "id": 1223,
+          "class": "Static",
+          "text": "&DNS lookup:",
+          "rect": [10, 164, 100, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_DNS",
+          "id": 1224,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [120, 160, 240, 80],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_LOCALHOST",
+          "id": 1225,
+          "class": "Button",
+          "text": "Proxy &loopback destinations",
+          "rect": [10, 186, 350, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_KEYLABEL",
+          "id": 1060,
+          "class": "Static",
+          "text": "SSH private &key file:",
+          "rect": [10, 212, 100, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_KEYFILE",
+          "id": 1061,
+          "class": "Edit",
+          "text": "",
+          "rect": [120, 208, 240, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_AGENT",
+          "id": 1062,
+          "class": "Button",
+          "text": "Use SSH authentication &agent",
+          "rect": [10, 234, 350, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_PINLABEL",
+          "id": 1226,
+          "class": "Static",
+          "text": "SSH &fingerprint:",
+          "rect": [10, 260, 100, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PIN",
+          "id": 1227,
+          "class": "Edit",
+          "text": "",
+          "rect": [120, 256, 240, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PROXYCOMMANDLABEL",
+          "id": 1283,
+          "class": "Static",
+          "text": "&Command template (Telnet / local command):",
+          "rect": [10, 282, 350, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_PROXYCOMMAND",
+          "id": 1282,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 296, 350, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_UPSTREAMROUTE",
+          "id": 1285,
+          "class": "Button",
+          "text": "Proxy &before SSH jump...",
+          "rect": [10, 320, 155, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Static",
+          "text": "Templates: %host, %port, %user, %pass. Local commands run on this computer.",
+          "rect": [10, 342, 350, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [244, 360, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [305, 360, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_COPYNAMES": {
+      "id": 1019,
+      "rect": [0, 0, 370, 178],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - File Name Settings",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_NAMECASELABEL",
+          "id": 1241,
+          "class": "Static",
+          "text": "Filename &case:",
+          "rect": [10, 12, 110, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_NAMECASE",
+          "id": 1242,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [130, 10, 230, 110],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_WINDOWSNAMES",
+          "id": 1243,
+          "class": "Button",
+          "text": "Use &Windows-compatible local names",
+          "rect": [10, 42, 350, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_INVALIDNAMELABEL",
+          "id": 1244,
+          "class": "Static",
+          "text": "&Invalid local characters:",
+          "rect": [10, 70, 110, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_INVALIDNAME",
+          "id": 1245,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [130, 66, 230, 90],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Static",
+          "text": "Case changes apply to files and directories. Windows-compatible downloads encode invalid names; uploads restore encoded names. Same-server operations change case only. Mapping collisions are reported.",
+          "rect": [10, 98, 350, 35],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [244, 154, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [305, 154, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_COPYATTRIBUTES": {
+      "id": 1020,
+      "rect": [0, 0, 370, 224],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Transfer Attributes",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_COPYREADONLY",
+          "id": 1251,
+          "class": "Button",
+          "text": "Preserve &read-only files on download",
+          "rect": [10, 12, 350, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_COPYRIGHTS",
+          "id": 1252,
+          "class": "Button",
+          "text": "Set upload &permissions",
+          "rect": [10, 38, 350, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_COPYRIGHTSLABEL",
+          "id": 1254,
+          "class": "Static",
+          "text": "&Octal rights:",
+          "rect": [25, 63, 130, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_COPYRIGHTSVALUE",
+          "id": 1253,
+          "class": "Edit",
+          "text": "",
+          "rect": [165, 59, 80, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_COPYDIRECTORYX",
+          "id": 1255,
+          "class": "Button",
+          "text": "Add e&xecute bits to readable directories",
+          "rect": [25, 86, 335, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_COPYIGNOREPERMS",
+          "id": 1256,
+          "class": "Button",
+          "text": "&Ignore permission-denied errors while setting metadata",
+          "rect": [10, 112, 350, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_COPYCALCULATESIZE",
+          "id": 1257,
+          "class": "Button",
+          "text": "Calculate total si&ze before transferring",
+          "rect": [10, 138, 350, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_COPYCLEARARCHIVE",
+          "id": 1258,
+          "class": "Button",
+          "text": "Clear Windows &archive bit after successful upload",
+          "rect": [10, 164, 350, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [244, 200, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [305, 200, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_SESSIONLOG": {
+      "id": 1021,
+      "rect": [0, 0, 460, 334],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Session Log",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_SUMMARY",
+          "id": 1097,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 10, 440, 150],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_HSCROLL", "WS_TABSTOP", "ES_READONLY", "ES_AUTOHSCROLL", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOGENABLED",
+          "id": 1260,
+          "class": "Button",
+          "text": "Write &diagnostic files",
+          "rect": [10, 172, 440, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"]
+        },
+        {
+          "name": "IDC_WINSCP_LOGDIRECTORYLABEL",
+          "id": 1262,
+          "class": "Static",
+          "text": "&Folder:",
+          "rect": [10, 196, 70, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOGDIRECTORY",
+          "id": 1261,
+          "class": "Edit",
+          "text": "",
+          "rect": [90, 192, 360, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOGSIZELABEL",
+          "id": 1264,
+          "class": "Static",
+          "text": "Maximum si&ze per file (KiB):",
+          "rect": [10, 221, 210, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOGSIZE",
+          "id": 1263,
+          "class": "Edit",
+          "text": "",
+          "rect": [230, 217, 80, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NUMBER", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_DESCRIPTION",
+          "id": 1020,
+          "class": "Static",
+          "text": "Three rotating files. Credentials, prompts, keys, commands, filenames and file contents are excluded.",
+          "rect": [10, 243, 440, 24],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOGERROR",
+          "id": 1267,
+          "class": "Static",
+          "text": "",
+          "rect": [10, 274, 440, 24],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_LOGAPPLY",
+          "id": 1265,
+          "class": "Button",
+          "text": "&Apply",
+          "rect": [10, 310, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_WINSCP_LOGCLEAR",
+          "id": 1266,
+          "class": "Button",
+          "text": "Clear &memory",
+          "rect": [80, 310, 100, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "&Close",
+          "rect": [390, 310, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WINSCP_HELP": {
+      "id": 1022,
+      "rect": [0, 0, 480, 340],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT"],
+      "caption": "WinSCP - Help",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 0, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_WINSCP_HELPTOPICLABEL",
+          "id": 1271,
+          "class": "Static",
+          "text": "&Topic:",
+          "rect": [10, 13, 50, 9],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WINSCP_HELPTOPIC",
+          "id": 1270,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [70, 10, 400, 130],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_WINSCP_SUMMARY",
+          "id": 1097,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 38, 460, 266],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_TABSTOP", "ES_READONLY", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "Close",
+          "rect": [410, 316, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

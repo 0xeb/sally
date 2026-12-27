@@ -50,9 +50,11 @@ void DialogActionWindow::Invalidate() noexcept {}
 
 bool DialogActionWindow::Route(unsigned command, const SallyActionOriginV1*  )
 {
-    if (!Run)
+    if (!LookupCommand || !LookupCommand(Context.c_str(), command))
         return false;
-    return Run(command) == SALLY_ACTION_OK;
+    if (command != PaletteAction && Run && (!CanRun || CanRun(command)))
+        Run(command);
+    return true;
 }
 
 bool DialogActionWindow::CaptureMenu(SallyActionOriginV1& origin)
@@ -95,6 +97,8 @@ std::wstring DialogActionWindow::MenuLabel(unsigned  , const wchar_t* label, con
 {
     return label ? label : L"";
 }
+
+bool DialogActionWindow::OnThisThread(HWND window) noexcept { return window != nullptr; }
 
 ActionState::Fields DialogActionWindow::Controls(HWND  , std::initializer_list<unsigned>  )
 {

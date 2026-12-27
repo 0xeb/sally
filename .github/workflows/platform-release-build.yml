@@ -76,6 +76,8 @@ jobs:
       - name: Verify runtime layout
         run: |
           $runtime = "build/out/sally/Release_${{ matrix.arch }}"
+          python -B cmake/scripts/verify-bundled-plugins.py --plugins "$runtime/plugins" --platform windows --arch "${{ matrix.arch }}"
+          if ($LASTEXITCODE -ne 0) { throw 'Required bundled plugins failed validation' }
           if (!(Test-Path -LiteralPath "$runtime/sally.exe")) {
             throw "Missing $runtime/sally.exe"
           }
@@ -101,6 +103,17 @@ jobs:
           path: build/out/sally/Release_${{ matrix.arch }}/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Retain native debugging symbols
+        run: python -B cmake/scripts/collect-debug-symbols.py --runtime "build/out/sally/Release_${{ matrix.arch }}" --platform windows --build "$(git rev-parse HEAD)" --output symbols/native-${{ matrix.arch }}.zip
+
+      - name: Upload native debugging symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-native-${{ matrix.arch }}-${{ inputs.ref }}
+          path: symbols/*.zip
+          if-no-files-found: error
+          retention-days: 90
 
   build-qt-windows:
     name: Build Qt Windows ${{ matrix.arch }} Release
@@ -233,20 +246,22 @@ jobs:
           }
           Copy-Item -Path "$baseRuntime/*" -Destination $stage -Recurse -Force
           Remove-Item -LiteralPath "$stage/sally.exe", "$stage/sally.pdb" -ErrorAction SilentlyContinue
+          # native's updater needs sally.exe and cannot update Sally Qt (Sally Qt updates itself)
+          Remove-Item -LiteralPath "$stage/utils/salupdate.exe", "$stage/utils/salupdate.pdb" -ErrorAction SilentlyContinue
 
           $qtOut = "build-${{ matrix.preset }}/out/sally/qt/Release_${{ matrix.arch }}"
           Copy-Item -LiteralPath "$qtOut/sally-qt.exe" -Destination $stage -Force
           if (Test-Path -LiteralPath "$qtOut/sally-qt.pdb") {
             Copy-Item -LiteralPath "$qtOut/sally-qt.pdb" -Destination $stage -Force
           }
-          foreach ($dir in @("lang", "utils", "convert")) {
+          foreach ($dir in @("lang", "utils", "convert", "plugins")) {
             if (Test-Path -LiteralPath "$qtOut/$dir") {
               Copy-Item -Path "$qtOut/$dir" -Destination $stage -Recurse -Force
             }
           }
 
           $qtRoot = "${{ runner.temp }}/qt-target/Qt/${{ env.QT_VERSION }}/${{ matrix.qt_subdir }}"
-          foreach ($dll in @("Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll")) {
+          foreach ($dll in @("Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll", "Qt6Svg.dll")) {
             Copy-Item -LiteralPath "$qtRoot/bin/$dll" -Destination $stage -Force
           }
           New-Item -ItemType Directory -Force -Path "$stage/platforms" | Out-Null
@@ -275,6 +290,8 @@ jobs:
 
           $zipPath = "dist/$pkgName.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -CompressionLevel Optimal -Force
+          python -B cmake/scripts/verify-bundled-plugins.py --archive $zipPath --platform windows --arch "${{ matrix.arch_slug }}"
+          if ($LASTEXITCODE -ne 0) { throw 'Required bundled plugins failed archive validation' }
           Write-Host "Packaged: $zipPath"
 
       - name: Upload Windows Qt zip
@@ -284,6 +301,21 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Retain Windows Qt debugging symbols
+        shell: pwsh
+        run: |
+          $stage = Get-ChildItem dist -Directory | Select-Object -First 1
+          python -B cmake/scripts/collect-debug-symbols.py --runtime $stage.FullName --platform windows --build "$(git rev-parse HEAD)" --output symbols/qt-windows-${{ matrix.arch_slug }}.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Debug symbol retention failed' }
+
+      - name: Upload Windows Qt debugging symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-qt-windows-${{ matrix.arch_slug }}-${{ inputs.ref }}
+          path: symbols/*.zip
+          if-no-files-found: error
+          retention-days: 90
 
   build-qt-linux:
     name: Build Qt Linux ${{ matrix.arch }} Release
@@ -338,6 +370,12 @@ jobs:
           restore-keys: |
             sccache-qt-linux-${{ matrix.arch }}-
 
+      - name: Provision pinned PictView codecs
+        run: |
+          bash cmake/dependencies/image-codecs/install.sh \
+            --vcpkg-root "$RUNNER_TEMP/pictview-vcpkg" \
+            --install-root "$RUNNER_TEMP/pictview-codecs" --triplet "${{ matrix.arch }}-linux"
+
       - name: Configure and build Linux Qt + bundle
         env:
           SCCACHE_DIR: ${{ runner.temp }}/sccache
@@ -349,6 +387,7 @@ jobs:
           fi
           cmake --preset qt-linux \
             -DSAL_UNDER_CI=ON \
+            -DSALLY_IMAGE_CODECS_DIR="$RUNNER_TEMP/pictview-codecs/${{ matrix.arch }}-linux" \
             -DCMAKE_PREFIX_PATH="${Qt6_DIR}" \
             -DCMAKE_C_COMPILER_LAUNCHER=sccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
@@ -370,6 +409,7 @@ jobs:
           rm -rf "dist/$PKG"
           cp -a "$BUNDLE" "dist/$PKG"
           (cd dist && zip -ry "$PKG.zip" "$PKG")
+          python3 -B cmake/scripts/verify-bundled-plugins.py --archive "dist/$PKG.zip" --platform linux --arch "${{ matrix.arch }}"
           ls -lh "dist/$PKG.zip"
 
       - name: Upload Linux Qt zip
@@ -380,11 +420,22 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Retain Linux debugging symbols
+        run: python3 -B cmake/scripts/collect-debug-symbols.py --runtime build-qt-linux/out/sally/qt/Release --platform linux --build "$(git rev-parse HEAD)" --output symbols/qt-linux-${{ matrix.arch }}.zip
+
+      - name: Upload Linux debugging symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-qt-linux-${{ matrix.arch }}-${{ inputs.ref }}
+          path: symbols/*.zip
+          if-no-files-found: error
+          retention-days: 90
+
   build-qt-macos:
     name: Build Qt macOS arm64 Release
     if: ${{ inputs.build_qt }}
-    # Xcode 26's SDK has posix_spawn_file_actions_addchdir and pipe2, which the POSIX process layer uses (Xcode 16's
-    # macOS 15 SDK declares neither). The macos-15 image carries Xcode 26.3; macos-26 runners are often short.
+    # The POSIX layer uses pipe/fcntl and accept/fcntl on macOS, so the build does not need the macOS 27 SDK.
+    # The macos-15 image carries Xcode 26.3; macos-26 runners are often short.
     runs-on: macos-15
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
@@ -416,6 +467,12 @@ jobs:
           restore-keys: |
             sccache-qt-macos-arm64-
 
+      - name: Provision pinned PictView codecs
+        run: |
+          bash cmake/dependencies/image-codecs/install.sh \
+            --vcpkg-root "$RUNNER_TEMP/pictview-vcpkg" \
+            --install-root "$RUNNER_TEMP/pictview-codecs" --triplet arm64-osx
+
       - name: Configure and build macOS Qt + Sally.app
         env:
           SCCACHE_DIR: ${{ runner.temp }}/sccache
@@ -428,6 +485,7 @@ jobs:
           BREW_PREFIX="$(brew --prefix)"
           cmake --preset qt-macos \
             -DSAL_UNDER_CI=ON \
+            -DSALLY_IMAGE_CODECS_DIR="$RUNNER_TEMP/pictview-codecs/arm64-osx" \
             -DCMAKE_PREFIX_PATH="${Qt6_DIR};${BREW_PREFIX}" \
             -DCMAKE_C_COMPILER_LAUNCHER=sccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
@@ -453,6 +511,7 @@ jobs:
           fi
           mkdir -p dist
           ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/$PKG.zip"
+          python3 -B cmake/scripts/verify-bundled-plugins.py --archive "dist/$PKG.zip" --platform macos --arch arm64
           ls -lh "dist/$PKG.zip"
 
       - name: Upload macOS Qt zip
@@ -462,3 +521,14 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Retain macOS debugging symbols
+        run: python3 -B cmake/scripts/collect-debug-symbols.py --runtime build-qt-macos/out/sally/qt/Release --platform macos --build "$(git rev-parse HEAD)" --output symbols/qt-macos-arm64.zip
+
+      - name: Upload macOS debugging symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-qt-macos-arm64-${{ inputs.ref }}
+          path: symbols/*.zip
+          if-no-files-found: error
+          retention-days: 90

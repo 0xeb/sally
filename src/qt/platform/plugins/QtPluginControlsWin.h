@@ -11,6 +11,10 @@
 #include "common/ui/ProgressDialogText.h"
 #include "common/ui/StaticTextFit.h"
 #include "common/ui/WaitWindowLayout.h"
+#include "../../mainwindow/QtSalSvg.h"
+
+#include <QFile>
+#include <QImage>
 
 #include <atomic>
 #include <functional>
@@ -368,7 +372,10 @@ private:
         const HFONT font = CreateFontIndirectW(&shape);
         const HGDIOBJ old = SelectObject(dc, font);
         SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, GetSysColor(!IsWindowEnabled(window_) ? COLOR_GRAYTEXT : (flags_ & STF_HYPERLINK_COLOR) != 0 ? COLOR_HOTLIGHT : COLOR_BTNTEXT));
+        // CStaticText::WindowProc: a link's own blue, not the system's hot colour
+        SetTextColor(dc, !IsWindowEnabled(window_)                ? GetSysColor(COLOR_GRAYTEXT)
+                         : (flags_ & STF_HYPERLINK_COLOR) != 0 ? RGB(0, 0, 255)
+                                                               : GetSysColor(COLOR_BTNTEXT));
         RECT r = TextRect(dc);
         DrawTextW(dc, text_.c_str(), static_cast<int>(text_.size()), &r, DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
         if (GetFocus() == window_)
@@ -470,6 +477,136 @@ private:
         ReleaseDC(window_, dc);
         return result;
     }
+};
+
+// CColorArrowButton: a push button whose face is "ABC" in the text colour on the background colour, and a small arrow
+class ColorArrowButton final : public CGUIColorArrowButtonAbstract, public Control
+{
+public:
+    ColorArrowButton(HWND window, bool arrow) : Control(window), arrow_(arrow) { InvalidateRect(window, nullptr, TRUE); }
+    void WINAPI SetColor(COLORREF textColor, COLORREF bkgndColor) override
+    {
+        text_ = textColor;
+        background_ = bkgndColor;
+        InvalidateRect(window_, nullptr, TRUE);
+    }
+    void WINAPI SetTextColor(COLORREF textColor) override { SetColor(textColor, background_); }
+    void WINAPI SetBkgndColor(COLORREF bkgndColor) override { SetColor(text_, bkgndColor); }
+    COLORREF WINAPI GetTextColor() override { return text_; }
+    COLORREF WINAPI GetBkgndColor() override { return background_; }
+
+private:
+    LRESULT Proc(UINT message, WPARAM wParam, LPARAM lParam) override
+    {
+        if (message == WM_ERASEBKGND)
+            return TRUE;
+        if (message == WM_PAINT)
+        {
+            PAINTSTRUCT ps;
+            Paint(BeginPaint(window_, &ps));
+            EndPaint(window_, &ps);
+            return 0;
+        }
+        const LRESULT result = Control::Proc(message, wParam, lParam);
+        // the button draws its own state at once: over it
+        if (message == BM_SETSTATE || message == BM_SETSTYLE || message == WM_ENABLE || message == WM_SETFOCUS || message == WM_KILLFOCUS ||
+            message == WM_SETTEXT || message == WM_LBUTTONDOWN || message == WM_LBUTTONUP || message == WM_MOUSEMOVE || message == WM_MOUSELEAVE)
+        {
+            const LRESULT state = SendMessageW(window_, BM_GETSTATE, 0, 0);
+            if (message != WM_MOUSEMOVE || state != state_)
+                RedrawWindow(window_, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+            state_ = state;
+        }
+        return result;
+    }
+    // CButton's WM_PAINT with CColorArrowButton::PaintFace
+    void Paint(HDC screen)
+    {
+        RECT all;
+        GetClientRect(window_, &all);
+        const HDC dc = CreateCompatibleDC(screen);
+        const HBITMAP bitmap = CreateCompatibleBitmap(screen, all.right, all.bottom);
+        const HGDIOBJ oldBitmap = SelectObject(dc, bitmap);
+        const bool enabled = IsWindowEnabled(window_) != FALSE, focused = GetFocus() == window_;
+        const LRESULT state = SendMessageW(window_, BM_GETSTATE, 0, 0);
+        const bool down = enabled && (state & BST_PUSHED) != 0, hot = (state & BST_HOT) != 0;
+        FillRect(dc, &all, GetSysColorBrush(COLOR_BTNFACE));
+        if (const HTHEME theme = OpenThemeData(window_, L"Button"))
+        {
+            DrawThemeBackground(theme, dc, 1 /* BP_PUSHBUTTON */, !enabled ? 4 : down ? 3 : hot ? 2 : focused ? 5 : 1, &all, nullptr);
+            CloseThemeData(theme);
+        }
+        else
+            DrawFrameControl(dc, &all, DFC_BUTTON, DFCS_BUTTONPUSH | (down ? DFCS_PUSHED : 0));
+        RECT face = {all.left + 4, all.top + 4, all.right - 4, all.bottom - 4}, sample = face;
+        const UINT dpi = std::max(96u, GetDpiForWindow(window_));
+        QImage arrow;
+        if (arrow_)
+        {
+            QFile file(QStringLiteral(":/sally/arrow-right"));
+            const COLORREF ink = GetSysColor(enabled ? COLOR_BTNTEXT : COLOR_BTNSHADOW);
+            if (file.open(QIODevice::ReadOnly))
+                arrow = QtSalSvg::RasterizeHeight(file.readAll(), SalRgb{GetRValue(ink), GetGValue(ink), GetBValue(ink)},
+                                                  static_cast<int>(MulDiv(16, dpi, 96) / 2.5));
+            sample.right -= static_cast<int>(arrow.width() * 2.5);
+        }
+        const HBRUSH back = CreateSolidBrush(background_);
+        const HPEN frame = CreatePen(PS_SOLID, 0, GetSysColor(COLOR_WINDOWFRAME));
+        const HGDIOBJ oldBrush = SelectObject(dc, back), oldPen = SelectObject(dc, frame);
+        Rectangle(dc, sample.left, sample.top, sample.right, sample.bottom);
+        SelectObject(dc, oldPen);
+        SelectObject(dc, oldBrush);
+        DeleteObject(frame);
+        DeleteObject(back);
+        LOGFONTW shape = {};
+        GetObjectW(Font(), sizeof(shape), &shape);
+        shape.lfHeight += 1;
+        const HFONT font = CreateFontIndirectW(&shape);
+        const HGDIOBJ oldFont = SelectObject(dc, font);
+        ::SetTextColor(dc, text_);
+        SetBkMode(dc, TRANSPARENT);
+        DrawTextW(dc, L"ABC", -1, &sample, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        SelectObject(dc, oldFont);
+        DeleteObject(font);
+        if (!arrow.isNull())
+            Blend(dc, sample.right + (face.right - sample.right - static_cast<int>(arrow.width() * 0.6)) / 2,
+                  sample.top + (sample.bottom - sample.top - arrow.height()) / 2, arrow);
+        if (focused)
+        {
+            const RECT focus = {all.left + 3, all.top + 3, all.right - 3, all.bottom - 3};
+            ::SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
+            SetBkColor(dc, GetSysColor(COLOR_BTNFACE));
+            DrawFocusRect(dc, &focus);
+        }
+        BitBlt(screen, 0, 0, all.right, all.bottom, dc, 0, 0, SRCCOPY);
+        SelectObject(dc, oldBitmap);
+        DeleteObject(bitmap);
+        DeleteDC(dc);
+    }
+    // the sprite's premultiplied pixels over the button
+    static void Blend(HDC dc, int x, int y, const QImage& sprite)
+    {
+        BITMAPINFO info = {};
+        info.bmiHeader = {sizeof(BITMAPINFOHEADER), sprite.width(), -sprite.height(), 1, 32, BI_RGB};
+        void* bits = nullptr;
+        const HBITMAP bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (bitmap == nullptr)
+            return;
+        for (int row = 0; row < sprite.height(); row++)
+            memcpy(static_cast<BYTE*>(bits) + static_cast<size_t>(row) * sprite.width() * 4, sprite.constScanLine(row),
+                   static_cast<size_t>(sprite.width()) * 4);
+        const HDC from = CreateCompatibleDC(dc);
+        const HGDIOBJ old = SelectObject(from, bitmap);
+        const BLENDFUNCTION over = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        GdiAlphaBlend(dc, x, y, sprite.width(), sprite.height(), from, 0, 0, sprite.width(), sprite.height(), over);
+        SelectObject(from, old);
+        DeleteDC(from);
+        DeleteObject(bitmap);
+    }
+
+    bool arrow_;
+    COLORREF text_ = 0, background_ = 0x00FFFFFF;
+    LRESULT state_ = 0;
 };
 
 // CToolbarHeader: a caption over a list with small buttons at its right end. A click posts WM_COMMAND with the caption's id

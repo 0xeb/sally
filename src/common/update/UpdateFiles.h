@@ -3,8 +3,9 @@
 
 #pragma once
 
-#include <windows.h>
+#include "SalWinTypes.h"
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -67,7 +68,10 @@ struct ApplyOutcome
     std::vector<std::wstring> Leftovers;
 };
 
-ApplyOutcome ApplyUpdate(const UpdatePlan& plan, IUpdateFileOps& ops);
+ApplyOutcome ApplyUpdate(const UpdatePlan& plan, IUpdateFileOps& ops,
+                         const std::function<void(size_t done, size_t total)>& progress = {});
+
+bool RemoveUpdateTree(const std::wstring& folder, IUpdateFileOps& ops, DWORD& error);
 
 bool RecoverInterruptedUpdate(const std::wstring& installRoot, IUpdateFileOps& ops, UpdateFailure& failure);
 

@@ -18,9 +18,11 @@
 #include "../app/QtSettings.h"
 #include "../dialogs/QtOverwriteDialog.h"
 #include "../dialogs/QtPluginProgressDialog.h"
+#include "../dialogs/QtWaitWindow.h"
 #include "../dialogs/QtPluginsManagerDialog.h"
 #include "../dialogs/QtSallyMessageBox.h"
 #include "../platform/QtPluginHost.h"
+#include "../platform/plugins/QtPluginBars.h"
 #ifdef _WIN32
 #include "../platform/plugins/QtPluginActions.h"
 #include "plugins/shared/spl_actions.h"
@@ -52,6 +54,8 @@
 #include <QTimer>
 
 #include <memory>
+#include <atomic>
+#include <QThread>
 
 namespace sally::qt
 {
@@ -59,6 +63,51 @@ namespace
 {
 using plugins::PluginMenuItem;
 using plugins::PluginMenuItemType;
+
+class PluginSafeWaitWindow final : public QtPluginSafeWaitWindow
+{
+public:
+    PluginSafeWaitWindow(const std::wstring& text, const std::wstring& caption, int delay, bool closeButton,
+                        QWidget* owner, const QtMenuFontSpec& font)
+        : text_(text), caption_(caption), owner_(owner), font_(font), closeButton_(closeButton),
+          pressed_(std::make_shared<std::atomic<bool>>(false))
+    {
+        Make(); timer_.setSingleShot(true);
+        QObject::connect(&timer_, &QTimer::timeout, &timer_, [this] { if (window_) window_->show(); });
+        timer_.start(std::max(0, delay));
+    }
+    ~PluginSafeWaitWindow() override { Remove(); }
+    void SetText(const std::wstring& value) override
+    {
+        text_ = value;
+        if (window_) window_->SetText(value);
+        else Make();
+    }
+    void Show(bool visible) override { timer_.stop(); if (window_) window_->setVisible(visible); }
+    bool ClosePressed() const override { return pressed_->load(); }
+private:
+    void Remove()
+    {
+        if (window_) { window_->hide(); window_->setObjectName(QString()); window_->deleteLater(); window_.clear(); }
+    }
+    void Make()
+    {
+        Remove(); const auto& colors = QtControls().Colors();
+        window_ = new QtWaitWindow(text_, font_, QColor(colors.face.R, colors.face.G, colors.face.B),
+            QColor(colors.text.R, colors.text.G, colors.text.B), owner_, [pressed = pressed_] { pressed->store(true); });
+        window_->setObjectName(QStringLiteral("pluginSafeWaitWindow"));
+        window_->setWindowTitle(QString::fromStdWString(caption_));
+        window_->setWindowFlag(Qt::WindowCloseButtonHint, closeButton_);
+        window_->setEnabled(true);
+    }
+    std::wstring text_, caption_;
+    QPointer<QWidget> owner_;
+    QtMenuFontSpec font_;
+    bool closeButton_;
+    std::shared_ptr<std::atomic<bool>> pressed_;
+    QPointer<QtWaitWindow> window_;
+    QTimer timer_;
+};
 
 std::unique_ptr<QtPluginHost>& Host()
 {
@@ -259,29 +308,8 @@ void QtMainFrame::StartPlugins()
             return static_cast<int>(SallyBoxIdCancel);
         return RunPluginQuestion(*catalog, QuestionOwner(self, nullptr), PluginMessageBox(message, title, type));
     };
-    services.openMenu = [self](const std::vector<QtPluginMenuRow>& pluginRows, int x, int y,
+    services.openMenu = [self](const std::vector<QtPluginMenuRow>& rows, const QRect& below,
                                std::function<void(unsigned)> chosen) {
-        std::function<std::vector<QtMenuPopupRow>(const std::vector<QtPluginMenuRow>&)> convert =
-            [&convert](const std::vector<QtPluginMenuRow>& from) {
-                std::vector<QtMenuPopupRow> to;
-                for (const QtPluginMenuRow& p : from)
-                {
-                    QtMenuPopupRow r;
-                    r.text = p.text;
-                    r.separator = p.separator;
-                    r.submenu = p.submenu;
-                    r.unavailable = p.unavailable;
-                    r.checked = p.checked;
-                    r.radio = p.radio;
-                    r.isDefault = p.isDefault;
-                    r.imageIndex = p.imageIndex;
-                    r.id = p.id;
-                    r.children = convert(p.children);
-                    to.push_back(std::move(r));
-                }
-                return to;
-            };
-        const std::vector<QtMenuPopupRow> rows = convert(pluginRows);
         if (self == nullptr || self->menuBar_ == nullptr)
         {
             chosen(0);
@@ -295,7 +323,7 @@ void QtMainFrame::StartPlugins()
             chosen(id);
         };
         self->menuBar_->OpenDropDown(
-            rows, QRect(x, y, 0, 0), L"pluginMenu", [deliver] { QTimer::singleShot(0, [deliver] { deliver(0); }); },
+            PluginMenuRows(rows), below, L"pluginMenu", [deliver] { QTimer::singleShot(0, [deliver] { deliver(0); }); },
             false, -1, deliver);
     };
     services.openViewer = [self](const std::wstring& file, const std::wstring& caption) {
@@ -305,8 +333,38 @@ void QtMainFrame::StartPlugins()
         client->OpenPluginViewerFile(file, caption);
         return true;
     };
-    const WId mainWindowId = winId();
-    services.parentWindow = [self, mainWindowId]() -> void* { return self ? reinterpret_cast<void*>(mainWindowId) : nullptr; };
+    services.themeInfo = [self](int& mode, bool& dark) {
+        if (!self) return false;
+        mode = self->spec_.appearance.themeMode;
+        dark = self->dark_;
+        return true;
+    };
+    services.parentWindow = [self]() -> void* {
+        void* result = nullptr;
+        auto read = [&] { if (self) {
+            result = reinterpret_cast<void*>(self->winId());
+#ifndef _WIN32
+            BindPluginHostWidget(result, self);
+#endif
+        } };
+        if (QThread::currentThread() == QCoreApplication::instance()->thread()) read();
+        else QMetaObject::invokeMethod(QCoreApplication::instance(), read, Qt::BlockingQueuedConnection);
+        return result;
+    };
+    services.safeWaitWindow = [self](const std::wstring& text, const std::wstring& caption, int delay, bool closeButton,
+                                    std::uintptr_t foreground) -> std::shared_ptr<QtPluginSafeWaitWindow> {
+        if (!self) return {};
+        QWidget* owner = foreground ? QuestionOwner(self, reinterpret_cast<void*>(foreground)) : nullptr;
+        if (!owner) owner = QApplication::activeModalWidget();
+        if (!owner || !owner->isVisible()) owner = self;
+        return std::make_shared<PluginSafeWaitWindow>(text, caption, delay, closeButton, owner, self->envFont_);
+    };
+    services.mainPlacement = [self](bool& maximized) {
+        maximized = self && self->isMaximized();
+        if (!self)
+            return QRect();
+        return self->isMaximized() || self->isMinimized() || self->isFullScreen() ? self->normalGeometry() : self->geometry();
+    };
     services.salMessageBox = [self, catalog](void* owner, const std::wstring& message, const std::wstring& title, unsigned type)
     {
         if (!self || catalog == nullptr)
@@ -392,13 +450,16 @@ void QtMainFrame::StartPlugins()
     };
 #ifndef _WIN32
     SetPluginWindowMessageBox(services.salMessageBox);
-    pluginwindows::SetToolTipSource([self]() { return self ? self->toolTip_ : nullptr; });
-    SetPluginWindowMenuBar([self](const std::vector<std::wstring>& labels, const std::vector<std::vector<QtMenuPopupRow>>& rows,
-                                  QWidget* parent) -> QtMenuBar* {
-        return self && self->mainClient_ != nullptr && self->mainClient_->MenuBars() ? self->mainClient_->MenuBars()(labels, rows, parent)
-                                                                                    : nullptr;
-    });
+    pluginwindows::SetDatePictures({spec_.client.datePicture, spec_.client.timePicture, spec_.client.amDesignator, spec_.client.pmDesignator});
 #endif
+    SetPluginToolTip([self]() { return self ? self->toolTip_ : nullptr; });
+    SetPluginToolBarStyle({barColors_, envFont_, devicePixelRatioF()});
+    SetPluginWindowMenuBar(
+        [self](const std::vector<std::wstring>& labels, const std::vector<std::vector<QtMenuPopupRow>>& rows, QWidget* parent) -> QtMenuBar* {
+            return self && self->mainClient_ != nullptr && self->mainClient_->MenuBars() ? self->mainClient_->MenuBars()(labels, rows, parent)
+                                                                                        : nullptr;
+        },
+        menuFont_);
     services.fileError = [self, catalog](unsigned buttons, const std::wstring& file, const std::wstring& error,
                                          const std::wstring& title) {
         static const std::uint32_t templates[] = {IDD_ERROR3, IDD_CREATEDIRERR, IDD_ERROR2, IDD_CANNOTOPEN};
@@ -459,6 +520,7 @@ void QtMainFrame::StartPlugins()
         if (!self)
             return;
         self->inPluginCall_ = inside;
+        self->setProperty("pluginCallActive", inside);
         if (self->mainClient_ != nullptr)
             self->mainClient_->StopRefresh(inside);
         if (!inside && std::exchange(self->closeAfterCall_, false))
@@ -909,10 +971,15 @@ bool QtMainFrame::UnloadPluginsForClose()
     if (Host() == nullptr || !QtPluginHost::Available())
         return true;
 #ifndef _WIN32
-    if (activePluginQuestion && activePluginQuestion->parentWidget() == this)
+    if (activePluginQuestion)
     {
         activePluginQuestion->End(SallyBoxIdCancel);
-        QTimer::singleShot(0, this, [this] { close(); });
+        QTimer::singleShot(10, this, [this] { close(); });
+        return false;
+    }
+    if (EndRunningModelessPluginDialogs())
+    {
+        QTimer::singleShot(10, this, [this] { close(); });
         return false;
     }
     if (pluginwindows::EndRunningDialogs())
@@ -1023,9 +1090,10 @@ std::uint32_t QtMainFrame::PluginMaskFor(size_t plugin, std::uint32_t mask) cons
 
 std::vector<QtMenuPopupRow> QtMainFrame::PluginSubmenuRows(size_t plugin, std::uint32_t mask)
 {
+    const std::uint32_t skill = MainMenuSkillFromConfig(spec_.skillLevel);
+    if (!Host()->PrepareMenu(plugin, skill)) return {};
     mask = PluginMaskFor(plugin, mask);
     const QtPluginRecord& record = Host()->Plugins()[plugin];
-    const std::uint32_t skill = MainMenuSkillFromConfig(spec_.skillLevel);
     std::vector<std::vector<QtMenuPopupRow>*> levels;
     std::vector<QtMenuPopupRow> root;
     levels.push_back(&root);

@@ -7,7 +7,11 @@
 #include <functional>
 #include <vector>
 
+class QImage;
+class QKeyEvent;
 class QWidget;
+struct SalFileDialog;
+struct SalImageList;
 
 struct SalFontSpec;
 typedef intptr_t (*SalWindowProc)(void* window, uint32_t message, uintptr_t wParam, intptr_t lParam);
@@ -17,6 +21,7 @@ namespace sally::qt
 {
 class QtToolTip;
 class QtGdiText;
+struct QtFormatPictures;
 }
 
 namespace sally::qt::pluginwindows
@@ -49,6 +54,7 @@ int OwnUpdate(void* window);
 int OwnSetTimer(void* window, uintptr_t id, uint32_t milliseconds);
 int OwnKillTimer(void* window, uintptr_t id);
 void* OwnSetCapture(void* window);
+void* OwnGetCapture();
 int OwnPostMessage(void* window, uint32_t message, uintptr_t wParam, intptr_t lParam);
 int OwnScrollBar(void* window, int bar, int set, uint32_t mask, int32_t info[5], int show);
 int OwnCaret(void* window, int op, int x, int y, int cx, int cy);
@@ -60,6 +66,8 @@ int OwnScrollWindow(void* window, int dx, int dy, const int32_t rect[4]);
 void* OwnWindowSurface(void* window, int32_t rect[4]);
 void* OwnCreateSurface(int cx, int cy);
 void OwnDestroySurface(void* surface);
+QImage SurfaceCopy(void* surface);
+QImage* SurfacePicture(void* surface);
 int OwnFill(void* surface, const int32_t clip[4], const int32_t rect[4], uint32_t color, int rop);
 int OwnLine(void* surface, const int32_t clip[4], int x1, int y1, int x2, int y2, uint32_t color, int width, int style);
 int OwnText(void* surface, const int32_t clip[4], const SalFontSpec* font, int x, int y, const wchar_t* chars, int length,
@@ -76,7 +84,39 @@ int OwnWriteSurface(void* surface, const void* pixels, int stride, int cx, int c
 int OwnTrackLeave(void* window);
 void* OwnDibSurface(void* pixels, int cx, int cy, int stride);
 int OwnDrainUiCalls();
+bool OwnWindowless();
+int OwnScreens(int index, int32_t monitor[4], int32_t work[4]);
+int OwnFillPattern(void* surface, const int32_t clip[4], const int32_t rect[4], const uint8_t rows[8], int originX, int originY,
+                   uint32_t color, uint32_t background, int rop);
+int OwnDrawPixels(void* surface, const int32_t clip[4], const int32_t target[4], const void* pixels, int stride, int cx, int cy,
+                  const int32_t source[4], int smooth);
+uint32_t OwnStatusBar(void* pixels, int stride, int cx, int cy, const int32_t* panes, int count, int grip);
+int OwnReadSurface(void* surface, void* pixels, int stride, int cx, int cy);
+int OwnWriteAlpha(void* surface, int x, int y, const void* pixels, int stride, int cx, int cy);
+int OwnAcceptDrops(void* window, int on);
+uint32_t OwnClipboardSequence();
+int OwnClipboardListener(void* window, int on);
+int OwnClipboardPicture(int32_t size[2], void* pixels, int stride);
+int OwnSetClipboardPicture(const void* pixels, int stride, int cx, int cy);
+int OwnHotKey(void* window, int id, uint32_t modifiers, uint32_t key);
+int OwnFileDialog(void* owner, SalFileDialog* request);
+uint32_t OwnMoveToTrash(void* owner, const wchar_t* path);
+uint32_t OwnOpenExternal(void* owner, const wchar_t* target);
+int OwnCaptureScreen(void* owner, int area, int cursor, void (*taken)(void*, const void*, int, int, int), void* arg);
+int OwnWallpaper(int operation, const wchar_t* file);
+int OwnWallpaperFolder(wchar_t* path, int size);
+int OwnChoosePrinter(void* owner, int setup, int from, uint32_t* error, void (*named)(void*, const wchar_t*, const wchar_t*), void* arg);
+int OwnPrinterCaps(int printer, int32_t caps[8]);
+int OwnPrintJob(int printer, int operation, const wchar_t* name);
+int OwnPrintPixels(int printer, const int32_t target[4], const void* pixels, int stride, int cx, int cy, const int32_t source[4]);
+int OwnDateTimeText(int time, const int32_t fields[6], wchar_t* text, int size);
+void SetDatePictures(const QtFormatPictures& pictures);
 int OwnLoadCursor(const wchar_t* path);
+void* OwnEmbed(void* parent, QWidget* widget);
+QWidget* OwnEmbedded(void* window);
+int OwnVirtualKey(const QKeyEvent& e);
+QWidget* OwnTopWidget(void* window);
+QImage OwnListImage(const SalImageList* list, int index);
 bool OwnSetMenuBar(void* window, QWidget* bar, int height);
 struct OwnAccelerator
 {
@@ -85,7 +125,6 @@ struct OwnAccelerator
     unsigned command = 0;
 };
 bool OwnSetAccelerators(void* window, const std::vector<OwnAccelerator>* table);
-void SetToolTipSource(std::function<QtToolTip*()> source);
 void OwnDestroyModuleWindows(const void* moduleBase);
 bool EndRunningDialogs();
 const QtGdiText& FontText(const SalFontSpec* font);

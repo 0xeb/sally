@@ -9,9 +9,20 @@
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+option(SALLY_RETAIN_DEBUG_SYMBOLS "Keep matching crash-debug symbols in Release builds" ON)
+if(SALLY_RETAIN_DEBUG_SYMBOLS)
+  add_compile_options("$<$<CONFIG:Release>:-g>" "$<$<CONFIG:Release>:-fno-omit-frame-pointer>")
+endif()
 set(SAL_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
-find_package(Qt6 6.9.1 EXACT CONFIG REQUIRED COMPONENTS Core Gui Widgets Svg)
+find_package(Qt6 6.9.1 EXACT CONFIG REQUIRED COMPONENTS Core Gui Widgets Svg PrintSupport)
+if(APPLE)
+  enable_language(OBJCXX) # the desktop a plugin's windows ask (qt/platform/plugins/QtPluginDesktopMac.mm)
+  set(CMAKE_OBJCXX_STANDARD 17)
+  set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+else()
+  find_package(Qt6 6.9.1 EXACT CONFIG REQUIRED COMPONENTS DBus) # the desktop portals
+endif()
 # QtGdiText's Linux port of the oracle's GDI text: fontconfig resolves the face, FreeType
 # draws it, HarfBuzz (Qt's own shaper) shapes a linked font's run.
 # Find harfbuzz before FindFreetype: harfbuzz's CMake config imports freetype's CONFIG target
@@ -113,6 +124,22 @@ add_executable(sally_qt
   "${SAL_SRC}/qt/mainwindow/QtMainFrameTasks.cpp"
   "${SAL_SRC}/keyboard.cpp"
   "${SAL_SRC}/common/update/GitHubRelease.cpp"
+  "${SAL_SRC}/common/update/QtPackage.cpp"
+  "${SAL_SRC}/common/update/QtUpdatePrepare.cpp"
+  "${SAL_SRC}/common/update/UpdateAccess.cpp"
+  "${SAL_SRC}/qt/update/QtUpdateApply.cpp"
+  "${SAL_SRC}/qt/update/QtUpdatePlatform.cpp"
+  # the updater native Sally and Sally Qt share (kb/update/qt-updates.md)
+  "${SAL_SRC}/common/update/ReleaseChecksums.cpp"
+  "${SAL_SRC}/common/update/ReleaseDownload.cpp"
+  "${SAL_SRC}/common/update/UpdateFiles.cpp"
+  "${SAL_SRC}/common/update/UpdateInstall.cpp"
+  "${SAL_SRC}/common/update/UpdatePackage.cpp"
+  "${SAL_SRC}/common/update/UpdateProcesses.cpp"
+  "${SAL_SRC}/common/update/UpdaterCommand.cpp"
+  "${SAL_SRC}/common/zip/ZipReader.cpp"
+  "${SAL_SRC}/linux/PosixUpdateFileOps.cpp"
+  "${SAL_SRC}/linux/PosixUpdatePlatform.cpp"
   "${SAL_SRC}/qt/find/QtFindIgnoreDialog.h"
   "${SAL_SRC}/qt/find/QtFindLogDialog.h"
   "${SAL_SRC}/qt/find/QtFindSearch.cpp"
@@ -156,6 +183,8 @@ add_executable(sally_qt
   # the plugin host: the bundled plugins built as shared libraries (cmake/sal_plugin_posix.cmake), the SDK's
   # services served over the plugin SDK's POSIX vocabulary (src/plugins/shared/posix)
   "${SAL_SRC}/qt/platform/plugins/QtPluginHostSdk.cpp"
+  "${SAL_SRC}/qt/platform/plugins/QtPluginBars.cpp"
+  "${SAL_SRC}/qt/platform/plugins/QtPluginBars.h"
   "${SAL_SRC}/qt/platform/plugins/QtPluginSdk.h"
   "${SAL_SRC}/qt/platform/plugins/QtPluginSdkDefaults.h"
   # native's AES and SHA-1 for the plugins (GetSalamanderCrypt)
@@ -174,9 +203,14 @@ add_executable(sally_qt
   "${SAL_SRC}/plugins/shared/posix/SalWin32PosixFiles.cpp"
   "${SAL_SRC}/plugins/shared/posix/SalWin32PosixWindows.cpp"
   "${SAL_SRC}/plugins/shared/posix/SalWin32PosixGdi.cpp"
+  "${SAL_SRC}/plugins/shared/posix/SalWin32PosixDesktop.cpp"
   # a portable plugin's own dialogs on the dialog host (its window services, SalWindowServices.h)
   "${SAL_SRC}/qt/platform/plugins/QtPluginDialogsPosix.cpp"
   "${SAL_SRC}/qt/platform/plugins/QtPluginWindowsPosix.cpp"
+  "${SAL_SRC}/qt/platform/plugins/QtFileDialogParts.cpp"
+  "${SAL_SRC}/qt/platform/plugins/QtPluginDesktop.h"
+  "${SAL_SRC}/qt/platform/plugins/QtPluginDesktopPosix.cpp"
+  "${SAL_SRC}/qt/platform/plugins/QtPluginPrintPosix.cpp"
   "${SAL_SRC}/qt/mainwindow/QtMainFrame.h"
   "${SAL_SRC}/qt/mainwindow/QtMainFrameSpec.h"
   "${SAL_SRC}/qt/mainwindow/QtTopRebar.cpp"
@@ -235,6 +269,7 @@ add_executable(sally_qt
   "${SAL_SRC}/qt/mainwindow/QtMenuPopup.cpp"
   "${SAL_SRC}/qt/mainwindow/QtToolTip.cpp"
   "${SAL_SRC}/qt/mainwindow/QtMainToolBar.cpp"
+  "${SAL_SRC}/qt/mainwindow/QtPluginToolBar.cpp"
   "${SAL_SRC}/qt/mainwindow/QtDriveBar.cpp"
   "${SAL_SRC}/qt/mainwindow/QtPluginsBar.cpp"
   "${SAL_SRC}/qt/mainwindow/QtIconTextBar.cpp"
@@ -254,6 +289,11 @@ add_executable(sally_qt
   "${SAL_SRC}/qt/mainwindow/QtPanelIconReader.h"
   "${SAL_SRC}/qt/platform/linux/QtShellIconsLinux.cpp"
   "${SAL_SRC}/qt/platform/linux/QtNetworkLinux.cpp"
+  # a share typed into Change Directory (each file builds on its own system)
+  "${SAL_SRC}/qt/platform/linux/QtShareConnectionMac.cpp"
+  "${SAL_SRC}/qt/platform/linux/QtShareConnectionLinux.cpp"
+  "${SAL_SRC}/qt/dialogs/QtNetworkShareDialogs.h"
+  "${SAL_SRC}/qt/dialogs/QtNetworkShareDialogs.cpp"
   "${SAL_SRC}/qt/platform/linux/QtNtfsServicesLinux.cpp"
   "${SAL_SRC}/qt/platform/linux/QtFileTypeNamesLinux.cpp"
   # the controls Sally does not draw itself: one painter (native's look), Wine's light style
@@ -300,6 +340,7 @@ add_executable(sally_qt
   "${SAL_SRC}/qt/dialogs/QtPluginProgressDialog.cpp"
   "${SAL_SRC}/qt/dialogs/QtDialogControls.h"
   "${SAL_SRC}/qt/dialogs/QtMessageBox.cpp"
+  "${SAL_SRC}/qt/dialogs/QtDiagnosticReportDialog.cpp"
   "${SAL_SRC}/qt/dialogs/QtWaitWindow.cpp"
   "${SAL_SRC}/qt/dialogs/QtWaitWindow.h"
   "${SAL_SRC}/qt/dialogs/QtMessageBox.h"
@@ -400,7 +441,21 @@ if(NOT SALLY_QT_CHANNEL STREQUAL "")
   target_compile_definitions(sally_qt PRIVATE "SALLY_QT_CHANNEL=\"${SALLY_QT_CHANNEL}\"")
 endif()
 target_link_libraries(sally_qt PRIVATE sally_core_portable Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Svg Freetype::Freetype Fontconfig::Fontconfig harfbuzz::harfbuzz ZLIB::ZLIB Iconv::Iconv yyjson)
-target_link_libraries(sally_qt PRIVATE sally_supporter_posix)
+target_link_libraries(sally_qt PRIVATE sally_supporter_posix Qt6::PrintSupport)
+if(APPLE)
+  target_sources(sally_qt PRIVATE "${SAL_SRC}/qt/platform/plugins/QtPluginDesktopMac.mm")
+  set_source_files_properties("${SAL_SRC}/qt/platform/plugins/QtPluginDesktopMac.mm" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  target_link_libraries(sally_qt PRIVATE "-framework AppKit" "-framework Carbon" "-framework ScreenCaptureKit")
+else()
+  qt6_wrap_cpp(_sal_portal_moc "${SAL_SRC}/qt/platform/plugins/QtDesktopPortal.h")
+  set_source_files_properties(${_sal_portal_moc} PROPERTIES HEADER_FILE_ONLY ON) # QtDesktopPortal.cpp includes it
+  target_sources(sally_qt PRIVATE ${_sal_portal_moc} "${SAL_SRC}/qt/platform/plugins/QtDesktopPortal.cpp"
+                 "${SAL_SRC}/qt/platform/plugins/QtPluginDesktopLinux.cpp")
+  get_filename_component(_sal_portal_moc_dir "${_sal_portal_moc}" DIRECTORY)
+  set_property(SOURCE "${SAL_SRC}/qt/platform/plugins/QtDesktopPortal.cpp" APPEND PROPERTY INCLUDE_DIRECTORIES "${_sal_portal_moc_dir}")
+  set_property(SOURCE "${SAL_SRC}/qt/platform/plugins/QtDesktopPortal.cpp" APPEND PROPERTY OBJECT_DEPENDS "${_sal_portal_moc}")
+  target_link_libraries(sally_qt PRIVATE Qt6::DBus)
+endif()
 file(STRINGS "${SAL_SRC}/plugins/shared/spl_vers.h" _sal_version_lines
      REGEX "^#define VERSINFO_SALAMANDER_(MAJOR|MINORA|MINORB) [0-9]+")
 set(_sal_version "")
@@ -410,7 +465,7 @@ foreach(part MAJOR MINORA MINORB)
 endforeach()
 string(REGEX REPLACE "\\.$" "" _sal_version "${_sal_version}")
 if(APPLE)
-  target_link_libraries(sally_qt PRIVATE "-framework CoreServices") # FSEvents
+  target_link_libraries(sally_qt PRIVATE "-framework CoreServices" "-framework NetFS") # FSEvents; shares
   # macOS has no /etc/fonts: fontconfig's configuration (vcpkg or Homebrew) goes beside the
   # program as fonts/, the GDI text's system configuration there (qt/platform/linux/QtGdiTextLinux.cpp)
   get_filename_component(_sal_fontconfig_prefix "${Fontconfig_INCLUDE_DIR}" DIRECTORY)
@@ -518,17 +573,44 @@ sal_install_language_catalog(TARGET sally_qt MODULE sally
 # the updater's texts (English, as native ships them) where native keeps the updater: utils/lang/english.json
 add_custom_command(TARGET sally_qt POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/out/sally/qt/$<CONFIG>/utils/lang"
-  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/lang/salupdate/english.json"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/src/lang/salupdate/english.json"
           "${CMAKE_BINARY_DIR}/out/sally/qt/$<CONFIG>/utils/lang/english.json"
   VERBATIM)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/lang/salupdate/english.json" DESTINATION bin/utils/lang)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/lang/salupdate/english.json" DESTINATION bin/utils/lang)
+# the release notes What's New shows offline, as native's doc/release-metadata.json (generated from doc/releases;
+# the native build runs the strict publication check)
+file(GLOB_RECURSE _sal_release_inputs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/doc/releases/*")
+set(_sal_release_metadata "${CMAKE_BINARY_DIR}/release-metadata.json")
+add_custom_command(OUTPUT "${_sal_release_metadata}"
+  COMMAND "${SAL_PUBLIC_KEYS_PYTHON}" -B "${CMAKE_CURRENT_SOURCE_DIR}/cmake/scripts/generate-release-metadata.py"
+          --sally-root "${CMAKE_CURRENT_SOURCE_DIR}" --output "${_sal_release_metadata}"
+  DEPENDS ${_sal_release_inputs} "${CMAKE_CURRENT_SOURCE_DIR}/src/plugins/shared/spl_vers.h"
+          "${CMAKE_CURRENT_SOURCE_DIR}/src/common/BuiltinLanguages.h"
+          "${CMAKE_CURRENT_SOURCE_DIR}/cmake/scripts/generate-release-metadata.py"
+  VERBATIM)
+add_custom_target(sally_qt_release_metadata DEPENDS "${_sal_release_metadata}")
+add_dependencies(sally_qt sally_qt_release_metadata)
+add_custom_command(TARGET sally_qt POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:sally_qt>/doc"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${_sal_release_metadata}" "$<TARGET_FILE_DIR:sally_qt>/doc/release-metadata.json"
+  VERBATIM)
+install(FILES "${_sal_release_metadata}" DESTINATION bin/doc)
+# the third-party notices and the licences, as native's doc/ (the libraries linked into the program and its plugins ask for
+# them beside the binaries)
+add_custom_command(TARGET sally_qt POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/doc/third_party.txt"
+          "$<TARGET_FILE_DIR:sally_qt>/doc"
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/doc/license" "$<TARGET_FILE_DIR:sally_qt>/doc/license"
+  VERBATIM)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/doc/third_party.txt" DESTINATION bin/doc)
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/doc/license/" DESTINATION bin/doc/license)
 # the viewer's conversion tables beside the program, as native's convert/<directory>/ (common/ViewerCodeTables.h)
 foreach(_sal_conv_dir centeuro cyrillic westeuro)
-  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/convert/${_sal_conv_dir}")
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/convert/${_sal_conv_dir}")
     add_custom_command(TARGET sally_qt POST_BUILD
-      COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/convert/${_sal_conv_dir}"
+      COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/src/convert/${_sal_conv_dir}"
               "$<TARGET_FILE_DIR:sally_qt>/convert/${_sal_conv_dir}")
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/convert/${_sal_conv_dir}/" DESTINATION "bin/convert/${_sal_conv_dir}")
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/src/convert/${_sal_conv_dir}/" DESTINATION "bin/convert/${_sal_conv_dir}")
   endif()
 endforeach()
 
@@ -541,16 +623,22 @@ set_source_files_properties("${SAL_SRC}/qt/platform/plugins/QtPluginHostSdk.cpp"
                             "${SAL_SRC}/qt/platform/plugins/QtPluginDialogsPosix.cpp"
                             "${SAL_SRC}/qt/platform/plugins/QtPluginWindowsPosix.cpp"
                             "${SAL_SRC}/plugins/shared/posix/SalWin32PosixGdi.cpp"
+                            "${SAL_SRC}/plugins/shared/posix/SalWin32PosixDesktop.cpp"
+                            "${SAL_SRC}/qt/platform/plugins/QtPluginDesktopPosix.cpp"
+                            "${SAL_SRC}/qt/platform/plugins/QtPluginPrintPosix.cpp"
                             PROPERTIES INCLUDE_DIRECTORIES "${SAL_SRC}/plugins/shared/posix")
 target_link_libraries(sally_qt PRIVATE ${CMAKE_DL_LIBS})
 # the process's file handles and last error, which the plugins share (src/linux/PosixHandle.cpp, SalWin32Posix.cpp)
 if(NOT APPLE)
   target_link_options(sally_qt PRIVATE "LINKER:--export-dynamic-symbol=SalPosixProcessHandleTable"
                       "LINKER:--export-dynamic-symbol=SalPosixLastErrorSlot"
-                      "LINKER:--export-dynamic-symbol=SalGetWindowServices")
+                      "LINKER:--export-dynamic-symbol=SalPosixDialogErrorSlot"
+                      "LINKER:--export-dynamic-symbol=SalGetWindowServices"
+                      "LINKER:--export-dynamic-symbol=SalGetLanguageServices")
 else()
   target_link_options(sally_qt PRIVATE "LINKER:-exported_symbol,_SalPosixProcessHandleTable" "LINKER:-exported_symbol,_SalPosixLastErrorSlot"
-                      "LINKER:-exported_symbol,_SalGetWindowServices")
+                      "LINKER:-exported_symbol,_SalPosixDialogErrorSlot"
+                      "LINKER:-exported_symbol,_SalGetWindowServices" "LINKER:-exported_symbol,_SalGetLanguageServices")
 endif()
 # the bundled plugins, built with the program
 include("${CMAKE_CURRENT_LIST_DIR}/sal_plugin_posix.cmake")

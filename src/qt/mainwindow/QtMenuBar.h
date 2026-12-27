@@ -15,6 +15,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <optional>
 #include <vector>
 
 class QMouseEvent;
@@ -41,6 +42,8 @@ public:
     ~QtMenuBar() override;
 
     int NeededHeight() const;
+    static int NeededHeight(const QtMenuFontSpec& font);
+    static std::vector<QRect> ItemRects(const QtMenuFontSpec& font, const std::vector<std::wstring>& labels);
     std::vector<QRect> ItemRects() const;
 
     void SetPopups(const std::vector<std::vector<QtMenuPopupRow>>& popups, const QtMenuPopupColors& colors,
@@ -57,7 +60,9 @@ public:
     void SetCommandEnabled(std::function<bool(unsigned, bool)> enabled) { commandEnabled_ = std::move(enabled); }
     bool CommandEnabled(unsigned id, bool fallback) const { return commandEnabled_ ? commandEnabled_(id, fallback) : fallback; }
     void SetPreparePopups(std::function<void(std::vector<QtMenuPopupRow>&)> prepare) { preparePopups_ = std::move(prepare); }
-    void SetPopupSource(std::function<std::vector<QtMenuPopupRow>(int)> source) { popupSource_ = std::move(source); }
+    void SetPopupSource(std::function<std::optional<std::vector<QtMenuPopupRow>>(int)> source) { popupSource_ = std::move(source); }
+    bool Opening() const { return opening_; }
+    void WhenOpened(std::function<void()> call);
     void SetChosen(std::function<void(unsigned id)> chosen) { chosen_ = std::move(chosen); }
     QtMenuPopup* OpenedPopup() const { return popup_; }
     void SetMenuLoopListener(std::function<void(bool)> listener) { menuLoopListener_ = std::move(listener); }
@@ -69,6 +74,19 @@ public:
         if (!loop_ && popup_ == nullptr)
             EnterLoop(0);
     }
+    void EnterMenuByKey()
+    {
+        ForceCues(true);
+        EnterMenu();
+    }
+    void OpenPopupByKey(int index)
+    {
+        ForceCues(true);
+        OpenPopup(index, true);
+    }
+    void ShowCues() { ForceCues(true); }
+    void SetForeignWindow() { foreignWindow_ = true; }
+    void LeaveMenu() { ExitLoop(); }
     void CommandShortcutUsed() { altPending_ = false; }
 
 protected:
@@ -95,7 +113,9 @@ private:
     std::vector<std::vector<QtMenuPopupRow>> popups_;
     std::function<bool(unsigned, bool)> commandEnabled_;
     std::function<void(std::vector<QtMenuPopupRow>&)> preparePopups_;
-    std::function<std::vector<QtMenuPopupRow>(int)> popupSource_;
+    std::function<std::optional<std::vector<QtMenuPopupRow>>(int)> popupSource_;
+    bool opening_ = false, openingEnded_ = false;
+    std::vector<std::function<void()>> whenOpened_;
     std::function<void(unsigned)> chosen_;
     QtMenuPopupColors popupColors_;
     std::shared_ptr<const QtToolBarImages> images_;
@@ -110,6 +130,7 @@ private:
 
     int hot_ = -1;
     bool loop_ = false;
+    bool foreignWindow_ = false;
     QPoint pointer_{-1, -1};
     bool altCharactersSkipped_ = false;
     bool altPending_ = false;

@@ -3,7 +3,8 @@
 
 #pragma once
 
-#include <windows.h>
+#include "SalText.h"
+#include "SalWinTypes.h"
 
 #include <functional>
 #include <string>
@@ -34,7 +35,7 @@ public:
 
 inline bool IsHttpsUrl(const std::wstring& url)
 {
-    return url.size() > 8 && CompareStringOrdinal(url.c_str(), 8, L"https://", 8, TRUE) == CSTR_EQUAL;
+    return url.size() > 8 && SalCompareStringOrdinal(url.c_str(), 8, L"https://", 8, TRUE) == CSTR_EQUAL;
 }
 
 }

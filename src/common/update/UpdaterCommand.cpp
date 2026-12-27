@@ -3,8 +3,8 @@
 
 #include "update/UpdaterCommand.h"
 
-#include "ExtendedLengthPath.h"
 #include "Win32TextCodec.h"
+#include "update/UpdatePlatform.h"
 
 namespace Sally::Update
 {
@@ -235,6 +235,17 @@ bool ParseUpdaterCommand(const std::vector<std::wstring>& args, UpdaterCommand& 
             if (!value(command.FromVersion))
                 return false;
         }
+        else if (name == L"--root" || name == L"--entry")
+        {
+            std::wstring& field = name == L"--root" ? command.Root : command.Entry;
+            if (!value(field))
+                return false;
+            if (!IsInsideRelativePath(field) && !(name == L"--root" && field == L"."))
+            {
+                error = name + L" needs a relative path inside its folder";
+                return false;
+            }
+        }
         else if (name == L"--to")
         {
             if (!value(command.ToVersion))
@@ -268,6 +279,10 @@ bool ParseUpdaterCommand(const std::vector<std::wstring>& args, UpdaterCommand& 
         {
             command.Notify = true;
         }
+        else if (name == L"--progress")
+        {
+            command.Progress = true;
+        }
         else if (name == L"--yes")
         {
             command.Yes = true;
@@ -292,7 +307,8 @@ bool ParseUpdaterCommand(const std::vector<std::wstring>& args, UpdaterCommand& 
     case UpdaterMode::WhatsNew:
         if (command.Auto || !command.FeedUrl.empty() || !command.Package.empty() || !command.Sha256.empty() || !command.Staging.empty() ||
             !command.Version.empty() || !command.Arch.empty() || !command.WaitPids.empty() || !command.FromVersion.empty() || !command.ToVersion.empty() ||
-            !command.ResultFile.empty() || !command.Relaunch || command.Elevated || command.Notify || command.Yes)
+            !command.ResultFile.empty() || !command.Relaunch || command.Elevated || command.Notify || command.Progress ||
+            command.Yes || !command.Root.empty() || !command.Entry.empty())
         { error = L"--whats-new accepts only --install"; return false; }
         return require(command.InstallRoot, L"--install");
     case UpdaterMode::Prepare:
@@ -318,6 +334,30 @@ bool ParseUpdaterCommand(const std::vector<std::wstring>& args, UpdaterCommand& 
         error = L"--prepare or --apply is required";
         return false;
     }
+}
+
+bool IsInsideRelativePath(const std::wstring& path)
+{
+    if (path.empty() || path.size() > 1024 || path.front() == L'\\' || path.front() == L'/' ||
+        path.find(L':') != std::wstring::npos)
+        return false;
+    size_t start = 0;
+    while (start <= path.size())
+    {
+        size_t end = path.find_first_of(L"\\/", start);
+        if (end == std::wstring::npos)
+            end = path.size();
+        const std::wstring part = path.substr(start, end - start);
+        if (part.empty() || part == L"." || part == L"..")
+            return false;
+        for (wchar_t ch : part)
+        {
+            if (ch < 0x20)
+                return false;
+        }
+        start = end + 1;
+    }
+    return true;
 }
 
 std::wstring FormatUpdaterCommand(const UpdaterCommand& command)
@@ -374,6 +414,10 @@ std::wstring FormatUpdaterCommand(const UpdaterCommand& command)
         flag(L"--elevated");
     if (command.Notify)
         flag(L"--notify");
+    if (command.Progress)
+        flag(L"--progress");
+    add(L"--root", command.Root);
+    add(L"--entry", command.Entry);
     if (command.Yes)
         flag(L"--yes");
     return line;
@@ -471,33 +515,30 @@ bool WriteUpdateResult(const std::wstring& path, const UpdateResult& result)
 {
     const std::string text = FormatUpdateResult(result);
     const std::wstring temporary = path + L".tmp";
-    HANDLE file = CreateFileW(ToExtendedLengthPath(temporary).c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
-                              FILE_ATTRIBUTE_NORMAL, NULL);
-    if (file == INVALID_HANDLE_VALUE)
+    UpdateFile file;
+    DWORD error = 0;
+    if (!file.Open(temporary, UpdateFile::Mode::Replace, error))
         return false;
-    DWORD written = 0;
-    const bool ok = WriteFile(file, text.data(), static_cast<DWORD>(text.size()), &written, NULL) &&
-                    written == text.size() && FlushFileBuffers(file);
-    CloseHandle(file);
+    const bool ok = file.Write(text.data(), text.size(), error) && file.Flush(error);
+    file.Close();
     if (!ok)
     {
-        DeleteFileW(ToExtendedLengthPath(temporary).c_str());
+        DeleteUpdateFile(temporary, error);
         return false;
     }
-    return MoveFileExW(ToExtendedLengthPath(temporary).c_str(), ToExtendedLengthPath(path).c_str(),
-                       MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
+    return ReplaceUpdateFile(temporary, path, error);
 }
 
 bool ReadUpdateResult(const std::wstring& path, UpdateResult& result)
 {
-    HANDLE file = CreateFileW(ToExtendedLengthPath(path).c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
-                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (file == INVALID_HANDLE_VALUE)
+    UpdateFile file;
+    DWORD error = 0;
+    if (!file.Open(path, UpdateFile::Mode::Read, error))
         return false;
     std::string text(64 * 1024, '\0');
-    DWORD read = 0;
-    const bool ok = ReadFile(file, &text[0], static_cast<DWORD>(text.size()), &read, NULL) != FALSE;
-    CloseHandle(file);
+    size_t read = 0;
+    const bool ok = file.Read(&text[0], text.size(), read, error);
+    file.Close();
     if (!ok)
         return false;
     text.resize(read);

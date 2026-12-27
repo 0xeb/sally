@@ -3,9 +3,9 @@
 
 #include "../actions/ThreadLifetime.h"
 #include "common/SalThread.h"
+#include "SalWin32PosixGdi.h"
 #include <algorithm>
 #include <chrono>
-#include <thread>
 #include <dlfcn.h>
 
 namespace sally::plugin_actions
@@ -75,7 +75,7 @@ bool ViewerThreadLifetime::WaitForExit(DWORD timeoutMilliseconds, bool  )
     {
         if (std::chrono::steady_clock::now() >= deadline)
             return false;
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        SalPluginSleep(10);
     }
     return true;
 }
@@ -86,7 +86,10 @@ bool ViewerThreadLifetime::RetainModuleUntilExit()
         Dl_info info{};
         if (!dladdr(reinterpret_cast<const void*>(&RetainModuleUntilExit), &info) || !info.dli_fname)
             return nullptr;
-        return dlopen(info.dli_fname, RTLD_NOW | RTLD_LOCAL);
+        void* const kept = dlopen(info.dli_fname, RTLD_NOW | RTLD_LOCAL);
+        if (kept != nullptr)
+            SalPosixModulePinned = true;
+        return kept;
     }();
     return pinned != nullptr;
 }

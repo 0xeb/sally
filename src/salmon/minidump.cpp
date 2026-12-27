@@ -4,6 +4,8 @@
 
 #include "precomp.h"
 #include "common/IThreadStartup.h"
+#include "common/diagnostics/WindowsDiagnosticCapture.h"
+#include <filesystem>
 
 #pragma warning(push)
 #pragma warning(disable : 4091) // disable typedef warning without variable declaration
@@ -211,6 +213,21 @@ DWORD WINAPI MinidumpThreadF(void* param)
         // generate the minidump
         ret = GenerateMiniDump(minidumpParams, SalmonSharedMemory, reportBaseName, TRUE, &overSize);
     }
+
+    // Capture the original fault context before releasing the crashed process.
+    // This boundary runs in Salmon, never in a damaged application's handler.
+    try
+    {
+        auto report = sally::diagnostics::CaptureWindowsReport(SalmonSharedMemory->Process,
+            SalmonSharedMemory->ProcessId, SalmonSharedMemory->ThreadId,
+            SalmonSharedMemory->ExceptionRecord, SalmonSharedMemory->ContextRecord);
+        report.dumpStatus = ret ? "captured" : "failed";
+        report.dumpReason = ret ? "private Windows minidump retained locally" : "MiniDumpWriteDump failed";
+        std::string error;
+        if (!sally::diagnostics::SaveReport(std::filesystem::path(BugReportPath) / reportBaseName, report, {}, &error))
+            minidumpParams->ErrorMessage += L" Diagnostic summary could not be saved.";
+    }
+    catch (...) { minidumpParams->ErrorMessage += L" Diagnostic capture failed; raw evidence is retained."; }
 
     // let Salamander know that the minidump has been created
     // at this moment Salamander attempts to write the text bug report to disk and then exits

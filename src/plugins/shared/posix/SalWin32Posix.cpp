@@ -257,7 +257,17 @@ DWORD GetTempPathW(DWORD size, LPWSTR buffer)
         return static_cast<DWORD>(text.size() + 1);
     return static_cast<DWORD>(CopyOut(text, buffer, static_cast<int>(size)));
 }
-DWORD CommDlgExtendedError() { return 0; }
+extern "C" __attribute__((visibility("default"))) DWORD* SalPosixDialogErrorSlot()
+{
+    static thread_local DWORD error = 0;
+    return &error;
+}
+DWORD& SalPosixCommDlgError()
+{
+    static DWORD* (*program)() = reinterpret_cast<DWORD* (*)()>(dlsym(RTLD_DEFAULT, "SalPosixDialogErrorSlot"));
+    return program != nullptr ? *program() : *SalPosixDialogErrorSlot();
+}
+DWORD CommDlgExtendedError() { return SalPosixCommDlgError(); }
 
 int MultiByteToWideChar(UINT, DWORD, LPCSTR text, int length, LPWSTR wide, int wideLength)
 {

@@ -3,24 +3,31 @@
 
 #include "../../dialogs/QtDialogHost.h"
 #include "../../dialogs/QtDialogControls.h"
+#include "../../dialogs/QtSystemDialogs.h"
 #include "../../controls/QtControlPainter.h"
 #include "../QtThemeParts.h"
 #include "../../mainwindow/QtMainFrameSpec.h"
 #include "../../mainwindow/QtMenuBar.h"
+#include "../../mainwindow/QtPluginToolBar.h"
+#include "../QtPluginHost.h"
 #include "common/lang/LanguageCatalog.h"
 #include "common/lang/LanguageServices.h"
 #include "common/ui/StaticTextFit.h"
 #include "../QtGdiText.h"
+#include "QtFileDialogParts.h"
 #include "QtPluginDialogsPosix.h"
+#include "QtPluginBars.h"
 #include "QtPluginWindowsPosix.h"
 #include "../QtPlatformServices.h"
+#include "../QtChooseColor.h"
 
 #include <QApplication>
 #include <QGuiApplication>
-#include <QColorDialog>
+#include <QFileDialog>
 #include <QFontDatabase>
 #include <QFontDialog>
 #include <QEventLoop>
+#include <QGridLayout>
 #include <QKeyEvent>
 #include <QShowEvent>
 #include <QPainter>
@@ -37,6 +44,7 @@
 #include <memory>
 #include <optional>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "SalWin32Posix.h"
@@ -44,6 +52,7 @@
 #include "SalSubclassChain.h"
 #include "SalPopupMenu.h"
 #include "SalWin32PosixGdi.h"
+#include "SalWin32PosixDesktop.h"
 #include "common/ui/AccessibleSpec.h"
 
 extern "C" __attribute__((visibility("default"))) const SalWindowServices* SalGetWindowServices();
@@ -57,13 +66,6 @@ class QtPluginDialog;
 std::function<int(void*, const std::wstring&, const std::wstring&, unsigned)>& MessageBoxService()
 {
     static std::function<int(void*, const std::wstring&, const std::wstring&, unsigned)> service;
-    return service;
-}
-
-using MenuBarMaker = std::function<QtMenuBar*(const std::vector<std::wstring>&, const std::vector<std::vector<QtMenuPopupRow>>&, QWidget*)>;
-MenuBarMaker& MenuBarService()
-{
-    static MenuBarMaker service;
     return service;
 }
 
@@ -117,7 +119,7 @@ std::vector<QtMenuPopupRow> PopupRows(const PluginMenu* menu)
 }
 QtMenuBar* MakeBar(const PluginMenu* menu, QWidget* parent)
 {
-    if (!menu || !MenuBarService())
+    if (!menu || !PluginWindowMenuBar())
         return nullptr;
     std::vector<std::wstring> labels;
     std::vector<std::vector<QtMenuPopupRow>> rows;
@@ -126,7 +128,7 @@ QtMenuBar* MakeBar(const PluginMenu* menu, QWidget* parent)
         labels.push_back(item.text);
         rows.push_back(PopupRows(item.submenu));
     }
-    return MenuBarService()(labels, rows, parent);
+    return PluginWindowMenuBar()(labels, rows, parent);
 }
 int MenuHeight(const PluginMenu* menu)
 {
@@ -171,6 +173,15 @@ struct PluginWindow
     std::vector<LONG_PTR> itemData;
     int current = -1;
     bool modified = false;
+    struct ListItem
+    {
+        std::vector<std::wstring> cells;
+        LPARAM param = 0;
+    };
+    std::vector<ListItem> rows;
+    int listFocus = -1;
+    uint32_t listStyle = 0;
+    std::map<uintptr_t, QPointer<QTimer>> timers;
 };
 
 std::unordered_set<const PluginWindow*>& LiveWindows()
@@ -222,9 +233,11 @@ struct PaintSurface
 {
     PluginWindow* window = nullptr;
     QtPluginDialog* dialog = nullptr;
+    const QImage* under = nullptr;
+    QRect place;
+    void* handle = nullptr;
     QImage* client = nullptr;
     QRect rect;
-    bool began = false;
 };
 PaintSurface& CurrentSurface()
 {
@@ -241,10 +254,14 @@ public:
         QtDialogControl* control = ControlAtIndex(index);
         if (w == nullptr || w->subclass == nullptr || control == nullptr || CurrentSurface().window != nullptr)
             return false;
-        CurrentSurface() = PaintSurface{w, this, &client, control->Rect(), false};
+        CurrentSurface() = PaintSurface{w, this, &client, control->Rect(), nullptr, nullptr, QRect()};
         const LRESULT answer = w->subclass(Handle(w), WM_PAINT, 0, 0);
-        const bool painted = CurrentSurface().began && answer == 0;
-        CurrentSurface() = PaintSurface();
+        const PaintSurface drawn = std::exchange(CurrentSurface(), PaintSurface());
+        const bool painted = drawn.handle != nullptr && answer == 0;
+        if (painted)
+            QPainter(&client).drawImage(drawn.place.topLeft(), *drawn.client);
+        if (drawn.handle != nullptr)
+            pluginwindows::OwnDestroySurface(drawn.handle);
         return painted;
     }
     QtPluginDialog(const SalLangDialog& dialog, QWidget* owner, SalWindowProc proc, intptr_t param, PluginMenu* menu = nullptr,
@@ -285,8 +302,13 @@ public:
         }
         for (size_t i = 0; i < ControlCount(); i++)
         {
+            const std::wstring cls = ClassOf(*controls_[i]);
+            const std::uint32_t id = ControlAtIndex(i)->Id();
+            if (cls == L"SysListView32")
+                MakeList(id, i);
+            else if (cls == L"Edit" && (ControlAtIndex(i)->Style() & 0x0004) != 0 && dynamic_cast<QtDialogMultiEdit*>(ControlAtIndex(i)) == nullptr)
+                ReplaceControl<QtDialogMultiEdit>(id);
             QtDialogControl* c = ControlAtIndex(i);
-            const std::uint32_t id = c->Id();
             if (auto* combo = dynamic_cast<QtDialogCombo*>(c))
                 combo->SetChanged([this, i, id]() {
                     PluginWindow& w = *controls_[i];
@@ -295,6 +317,7 @@ public:
                     for (size_t row = 0; row < w.items.size(); row++)
                         if (w.items[row] == cb->Text())
                             w.current = static_cast<int>(row);
+                    Notify(id, CBN_EDITUPDATE, i);
                     Notify(id, CBN_EDITCHANGE, i);
                     if (w.current >= 0)
                         Notify(id, CBN_SELCHANGE, i);
@@ -354,6 +377,12 @@ public:
         {
             if (focusDefault == 0 || ownFocusSet_)
                 KeepOwnFocus();
+            if ((windowFlags() & Qt::MSWindowsFixedSizeDialogHint) == 0)
+            {
+                MINMAXINFO limits{};
+                Call(WM_GETMINMAXINFO, 0, reinterpret_cast<intptr_t>(&limits));
+                setMinimumSize(std::max(1, static_cast<int>(limits.ptMinTrackSize.x)), std::max(1, static_cast<int>(limits.ptMinTrackSize.y)));
+            }
             Execute();
         }
         if (!destroyed_)
@@ -365,6 +394,13 @@ public:
     }
     void Destroyed()
     {
+        auto stopTimers = [](PluginWindow& window) {
+            for (auto& entry : window.timers)
+                if (entry.second) { entry.second->stop(); entry.second->deleteLater(); }
+            window.timers.clear();
+        };
+        stopTimers(self_);
+        for (auto& control : controls_) stopTimers(*control);
         if (self_.subclass != nullptr)
             self_.subclass(Handle(&self_), WM_DESTROY, 0, 0);
         else
@@ -385,6 +421,7 @@ public:
     }
 
     void SetModeless() { modeless_ = true; }
+    bool Ended() const { return ended_; }
     void RunAsPage(QtPluginDialog* sheet, QPoint at)
     {
         sheet_ = sheet;
@@ -403,6 +440,18 @@ public:
         move(at);
     }
     QtPluginDialog* Sheet() const { return sheet_; }
+    void RunAsPanel(QWidget* parent, void* common)
+    {
+        fileDialog_ = common;
+        setParent(parent, Qt::Widget);
+        setWindowModality(Qt::NonModal);
+        initializing_ = true;
+        Call(WM_INITDIALOG, 0, param_);
+        initializing_ = false;
+        Open(nullptr);
+        move(0, 0);
+    }
+    void* FileDialog() const { return fileDialog_; }
     void MarkSheet() { isSheet_ = true; }
     void PaintBackground(QImage& client) const override
     {
@@ -477,6 +526,9 @@ public:
         auto* multi = dynamic_cast<QtDialogMultiEdit*>(c);
         auto* combo = dynamic_cast<QtDialogCombo*>(c);
         auto* list = dynamic_cast<QtDialogListCombo*>(c);
+        if (message >= LVM_FIRST && message < LVM_FIRST + 0x100)
+            if (auto* view = dynamic_cast<QtDialogListView*>(c))
+                return ListMessage(w, *view, message, wParam, lParam);
         switch (message)
         {
         case WM_SETTEXT:
@@ -500,6 +552,18 @@ public:
             c->SetOwnFont(lParam != 0 ? &pluginwindows::FontText(reinterpret_cast<const SalFontSpec*>(lParam)) : nullptr);
             if (LOWORD(wParam) != 0)
                 Repaint();
+            return 0;
+        case HKM_SETHOTKEY:
+            if (auto* hotKey = dynamic_cast<QtDialogHotKey*>(c))
+                hotKey->SetHotKey(LOWORD(wParam));
+            return 0;
+        case HKM_GETHOTKEY:
+            if (const auto* hotKey = dynamic_cast<QtDialogHotKey*>(c))
+                return hotKey->HotKey();
+            return 0;
+        case SAL_WM_SETICONSURFACE:
+            if (auto* icon = dynamic_cast<QtDialogIcon*>(c))
+                icon->SetImage(pluginwindows::SurfaceCopy(reinterpret_cast<void*>(lParam)));
             return 0;
         case WM_SETFONT:
         case WM_SETREDRAW:
@@ -577,6 +641,22 @@ public:
             c->SetStyle(wParam != 0 ? (c->Style() | 0x0800) : (c->Style() & ~0x0800u));
             Repaint();
             return TRUE;
+        case CB_GETEDITSEL:
+            if (combo == nullptr)
+                return 0;
+            if (wParam != 0)
+                *reinterpret_cast<DWORD*>(wParam) = static_cast<DWORD>(combo->SelectionStart());
+            if (lParam != 0)
+                *reinterpret_cast<DWORD*>(lParam) = static_cast<DWORD>(combo->SelectionEnd());
+            return static_cast<LRESULT>((combo->SelectionStart() & 0xFFFF) | ((combo->SelectionEnd() & 0xFFFF) << 16));
+        case EM_SETPASSWORDCHAR:
+            if (edit != nullptr)
+            {
+                c->SetStyle(wParam != 0 ? (c->Style() | ES_PASSWORD) : (c->Style() & ~static_cast<uint32_t>(ES_PASSWORD)));
+                edit->SetPasswordMask(static_cast<wchar_t>(wParam));
+                Repaint();
+            }
+            return 0;
         case CB_SETEDITSEL:
             if (combo != nullptr)
                 combo->SetEditSelection(static_cast<short>(LOWORD(lParam)), static_cast<short>(HIWORD(lParam)));
@@ -695,6 +775,223 @@ public:
         }
     }
 
+    intptr_t ListNotify(size_t index, NMHDR& header, UINT code)
+    {
+        header.hwndFrom = Handle(controls_[index].get());
+        header.idFrom = ControlAtIndex(index)->Id();
+        header.code = code;
+        self_.longs[DWLP_MSGRESULT] = 0;
+        const auto lParam = reinterpret_cast<intptr_t>(&header);
+        const intptr_t taken = self_.subclass != nullptr ? self_.subclass(Handle(&self_), WM_NOTIFY, header.idFrom, lParam)
+                                                         : Call(WM_NOTIFY, header.idFrom, lParam);
+        return taken != 0 ? self_.longs[DWLP_MSGRESULT] : 0;
+    }
+    void ListItemChanged(size_t index, int item, UINT oldState, UINT newState)
+    {
+        const PluginWindow& w = *controls_[index];
+        NMLISTVIEW nm{};
+        nm.iItem = item;
+        nm.uOldState = oldState;
+        nm.uNewState = newState;
+        nm.uChanged = LVIF_STATE;
+        nm.lParam = item >= 0 && item < static_cast<int>(w.rows.size()) ? w.rows[static_cast<size_t>(item)].param : 0;
+        ListNotify(index, nm.hdr, LVN_ITEMCHANGED);
+    }
+    void MakeList(std::uint32_t id, size_t index)
+    {
+        auto* list = ReplaceControl<QtDialogListView>(id);
+        if (list == nullptr)
+            return;
+        PluginWindow* w = controls_[index].get();
+        list->SetShowSelectionAlways((list->Style() & LVS_SHOWSELALWAYS) != 0);
+        list->SetNoColumnHeader((list->Style() & LVS_NOCOLUMNHEADER) != 0);
+        list->SetEnterToOwner(false);
+        list->SetDisplayInfo(
+            [w](int item, int column) {
+                if (item < 0 || item >= static_cast<int>(w->rows.size()))
+                    return std::wstring();
+                const auto& cells = w->rows[static_cast<size_t>(item)].cells;
+                return column >= 0 && column < static_cast<int>(cells.size()) ? cells[static_cast<size_t>(column)] : std::wstring();
+            },
+            [](int) { return -1; });
+        list->SetOnChanged([this, w, list, index]() {
+            const int before = w->listFocus, now = list->FocusedItem();
+            if (before == now)
+                return;
+            w->listFocus = now;
+            if (before >= 0)
+                ListItemChanged(index, before, LVIS_FOCUSED | LVIS_SELECTED, 0);
+            if (now >= 0)
+                ListItemChanged(index, now, 0, LVIS_FOCUSED | (list->Selected(now) ? LVIS_SELECTED : 0u));
+        });
+        list->SetOnKeyDown([this, index](int key, Qt::KeyboardModifiers modifiers) {
+            NMLVKEYDOWN nm{};
+            nm.wVKey = static_cast<WORD>(pluginwindows::OwnVirtualKey(QKeyEvent(QEvent::KeyPress, key, modifiers)));
+            ListNotify(index, nm.hdr, LVN_KEYDOWN);
+            return key == Qt::Key_Menu || (key == Qt::Key_F10 && (modifiers & Qt::ShiftModifier) != 0);
+        });
+        list->SetOnDoubleClick([this, index](int item) {
+            QTimer::singleShot(0, this, [this, index, item]() {
+                NMLISTVIEW nm{};
+                nm.iItem = item;
+                if (!ended_)
+                    ListNotify(index, nm.hdr, NM_DBLCLK);
+            });
+        });
+        list->SetOnContextMenu([this, index](const QPoint&) {
+            QTimer::singleShot(0, this, [this, index]() {
+                NMLISTVIEW nm{};
+                nm.iItem = static_cast<QtDialogListView*>(ControlAtIndex(index))->FocusedItem();
+                if (!ended_)
+                    ListNotify(index, nm.hdr, NM_RCLICK);
+            });
+        });
+        list->SetItemColors([this, w, index](int item, SalRgb& background, SalRgb& text) {
+            NMLVCUSTOMDRAW nm{};
+            nm.nmcd.dwDrawStage = CDDS_PREPAINT;
+            if ((ListNotify(index, nm.nmcd.hdr, NM_CUSTOMDRAW) & CDRF_NOTIFYITEMDRAW) == 0)
+                return false;
+            nm.nmcd.dwDrawStage = CDDS_ITEMPREPAINT;
+            nm.nmcd.dwItemSpec = static_cast<DWORD_PTR>(item);
+            nm.nmcd.lItemlParam = item < static_cast<int>(w->rows.size()) ? w->rows[static_cast<size_t>(item)].param : 0;
+            nm.clrText = RGB(text.R, text.G, text.B);
+            nm.clrTextBk = RGB(background.R, background.G, background.B);
+            if ((ListNotify(index, nm.nmcd.hdr, NM_CUSTOMDRAW) & CDRF_NEWFONT) == 0)
+                return false;
+            text = {GetRValue(nm.clrText), GetGValue(nm.clrText), GetBValue(nm.clrText)};
+            background = {GetRValue(nm.clrTextBk), GetGValue(nm.clrTextBk), GetBValue(nm.clrTextBk)};
+            return true;
+        });
+    }
+    intptr_t ListMessage(PluginWindow& w, QtDialogListView& list, UINT message, uintptr_t wParam, intptr_t lParam)
+    {
+        const int item = static_cast<int>(wParam), count = static_cast<int>(w.rows.size());
+        const bool known = item >= 0 && item < count;
+        switch (message)
+        {
+        case LVM_INSERTCOLUMNW:
+        {
+            const auto* column = reinterpret_cast<const LVCOLUMNW*>(lParam);
+            if (column == nullptr)
+                return -1;
+            list.InsertColumn((column->mask & LVCF_TEXT) != 0 && column->pszText != nullptr ? column->pszText : L"",
+                              (column->mask & LVCF_FMT) != 0 && (column->fmt & LVCFMT_RIGHT) != 0);
+            const int index = list.ColumnCount() - 1;
+            if ((column->mask & LVCF_WIDTH) != 0)
+                list.SetColumnWidth(static_cast<size_t>(index), column->cx);
+            return index;
+        }
+        case LVM_SETCOLUMNWIDTH:
+            list.SetColumnWidth(static_cast<size_t>(wParam), static_cast<int>(lParam));
+            return TRUE;
+        case LVM_GETITEMCOUNT:
+            return count;
+        case LVM_DELETEALLITEMS:
+            w.rows.clear();
+            w.listFocus = -1;
+            list.SetItemCount(0);
+            return TRUE;
+        case LVM_INSERTITEMW:
+        {
+            const auto* value = reinterpret_cast<const LVITEMW*>(lParam);
+            if (value == nullptr || value->iItem < 0)
+                return -1;
+            const int at = std::min(value->iItem, count);
+            PluginWindow::ListItem row;
+            row.cells.emplace_back((value->mask & LVIF_TEXT) != 0 && value->pszText != nullptr ? value->pszText : L"");
+            row.param = (value->mask & LVIF_PARAM) != 0 ? value->lParam : 0;
+            w.rows.insert(w.rows.begin() + at, std::move(row));
+            if (w.listFocus >= at)
+                ++w.listFocus;
+            list.InsertItem(at);
+            return at;
+        }
+        case LVM_SETITEMTEXTW:
+        {
+            const auto* value = reinterpret_cast<const LVITEMW*>(lParam);
+            if (!known || value == nullptr || value->iSubItem < 0)
+                return FALSE;
+            auto& cells = w.rows[wParam].cells;
+            if (cells.size() <= static_cast<size_t>(value->iSubItem))
+                cells.resize(static_cast<size_t>(value->iSubItem) + 1);
+            cells[static_cast<size_t>(value->iSubItem)] = value->pszText != nullptr ? value->pszText : L"";
+            list.SetItemText();
+            return TRUE;
+        }
+        case LVM_GETITEMW:
+        {
+            auto* value = reinterpret_cast<LVITEMW*>(lParam);
+            if (value == nullptr || value->iItem < 0 || value->iItem >= count)
+                return FALSE;
+            const auto& row = w.rows[static_cast<size_t>(value->iItem)];
+            if ((value->mask & LVIF_PARAM) != 0)
+                value->lParam = row.param;
+            if ((value->mask & LVIF_STATE) != 0)
+                value->state = ListState(list, value->iItem) & value->stateMask;
+            if ((value->mask & LVIF_TEXT) != 0 && value->pszText != nullptr && value->cchTextMax > 0)
+                CopyOut(value->iSubItem >= 0 && static_cast<size_t>(value->iSubItem) < row.cells.size()
+                            ? row.cells[static_cast<size_t>(value->iSubItem)]
+                            : std::wstring(),
+                        static_cast<uintptr_t>(value->cchTextMax), reinterpret_cast<intptr_t>(value->pszText));
+            return TRUE;
+        }
+        case LVM_SETITEMSTATE:
+        {
+            const auto* value = reinterpret_cast<const LVITEMW*>(lParam);
+            if (value == nullptr || (item != -1 && !known))
+                return FALSE;
+            if (item == -1)
+            {
+                list.SetItemState(-1, (value->stateMask & LVIS_FOCUSED) == 0, (value->state & value->stateMask & LVIS_SELECTED) != 0);
+                return TRUE;
+            }
+            const UINT state = (ListState(list, item) & ~value->stateMask) | (value->state & value->stateMask);
+            if ((state & LVIS_SELECTED) != 0 && (list.Style() & LVS_SINGLESEL) != 0)
+                for (int other = 0; other < count; ++other)
+                    if (other != item && list.Selected(other))
+                        list.SetItemState(other, list.FocusedItem() == other && (state & LVIS_FOCUSED) == 0, false);
+            list.SetItemState(item, (state & LVIS_FOCUSED) != 0, (state & LVIS_SELECTED) != 0);
+            return TRUE;
+        }
+        case LVM_GETITEMSTATE:
+            return known ? static_cast<intptr_t>(ListState(list, item) & static_cast<UINT>(lParam)) : 0;
+        case LVM_GETNEXTITEM:
+            for (int next = item + 1; next < count; ++next)
+                if (((lParam & LVNI_FOCUSED) == 0 || list.FocusedItem() == next) && ((lParam & LVNI_SELECTED) == 0 || list.Selected(next)))
+                    return next;
+            return -1;
+        case LVM_GETITEMRECT:
+        {
+            auto* rect = reinterpret_cast<RECT*>(lParam);
+            if (!known || rect == nullptr)
+                return FALSE;
+            const QRect label = list.LabelRect(item).translated(-list.Rect().topLeft());
+            *rect = {rect->left == LVIR_LABEL ? label.left() : 0, label.top(),
+                     rect->left == LVIR_LABEL ? label.left() + label.width() : list.RowsWidth(), label.top() + label.height()};
+            return TRUE;
+        }
+        case LVM_ENSUREVISIBLE:
+            list.ShowItem(item);
+            return known ? TRUE : FALSE;
+        case LVM_GETEXTENDEDLISTVIEWSTYLE:
+            return static_cast<intptr_t>(w.listStyle);
+        case LVM_SETEXTENDEDLISTVIEWSTYLE:
+        {
+            const uint32_t before = w.listStyle;
+            const uint32_t mask = wParam != 0 ? static_cast<uint32_t>(wParam) : ~0u;
+            w.listStyle = (before & ~mask) | (static_cast<uint32_t>(lParam) & mask);
+            list.SetFullRowSelect((w.listStyle & LVS_EX_FULLROWSELECT) != 0);
+            return static_cast<intptr_t>(before);
+        }
+        default:
+            return 0;
+        }
+    }
+    static UINT ListState(const QtDialogListView& list, int item)
+    {
+        return (list.FocusedItem() == item ? LVIS_FOCUSED : 0u) | (list.Selected(item) ? LVIS_SELECTED : 0u);
+    }
+
     void Command(std::uint32_t id) override
     {
         QTimer::singleShot(0, this, [this, id]() {
@@ -712,6 +1009,17 @@ public:
             w->modified = true;
         Call(WM_COMMAND, MAKEWPARAM(id, EN_UPDATE), reinterpret_cast<intptr_t>(w));
         Call(WM_COMMAND, MAKEWPARAM(id, EN_CHANGE), reinterpret_cast<intptr_t>(w));
+    }
+    void FocusLeft(std::uint32_t id) override
+    {
+        PluginWindow* w = Item(id);
+        if (w == nullptr || ended_)
+            return;
+        const std::wstring cls = ClassOf(*w);
+        if (EqualNoCase(cls, L"Edit"))
+            Call(WM_COMMAND, MAKEWPARAM(id, EN_KILLFOCUS), reinterpret_cast<intptr_t>(w));
+        else if (EqualNoCase(cls, L"ComboBox"))
+            Call(WM_COMMAND, MAKEWPARAM(id, CBN_KILLFOCUS), reinterpret_cast<intptr_t>(w));
     }
 
     PluginMenu* Menu() { return menu_; }
@@ -764,6 +1072,13 @@ public:
             placeSize_ = QSize(cx, cy);
         if (isVisible())
             ApplyPlace();
+        else if (placeSize_)
+        {
+            const QSize before = size();
+            resize(std::max(1, placeSize_->width()), std::max(1, placeSize_->height()));
+            QResizeEvent resized(size(), before);
+            resizeEvent(&resized);
+        }
     }
 
 protected:
@@ -813,11 +1128,23 @@ protected:
                 return true;
             }
         }
+        if (fileDialog_ != nullptr && TabWraps(!next))
+            return QWidget::focusNextPrevChild(next);
         return QtDialogHost::focusNextPrevChild(next);
     }
     void keyPressEvent(QKeyEvent* event) override
     {
         const int key = event->key();
+        if (key == Qt::Key_F1 && event->modifiers() == Qt::NoModifier)
+        {
+            QTimer::singleShot(0, this, [this] {
+                if (ended_) return;
+                HELPINFO info{}; info.cbSize = sizeof(info); info.iContextType = 1;
+                info.hItemHandle = Handle(&self_);
+                Call(WM_HELP, 0, reinterpret_cast<intptr_t>(&info));
+            });
+            event->accept(); return;
+        }
         if ((event->modifiers() & Qt::ControlModifier) != 0 && (sheet_ != nullptr || isSheet_) &&
             (key == Qt::Key_Tab || key == Qt::Key_Backtab || key == Qt::Key_PageDown || key == Qt::Key_PageUp))
         {
@@ -825,6 +1152,11 @@ protected:
                               (key == Qt::Key_Tab && (event->modifiers() & Qt::ShiftModifier) != 0);
             QtPluginDialog* sheet = sheet_ != nullptr ? sheet_ : this;
             QTimer::singleShot(0, sheet, [sheet, back]() { sheet->Call(SheetStep, back ? static_cast<uintptr_t>(-1) : 1u, 0); });
+            return;
+        }
+        if (fileDialog_ != nullptr && (key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Escape))
+        {
+            event->ignore();
             return;
         }
         if (sheet_ != nullptr && (event->modifiers() & (Qt::ControlModifier | Qt::AltModifier)) == 0 &&
@@ -880,12 +1212,10 @@ private:
     }
     void ApplyPlace()
     {
-        const QRect frame = frameGeometry(), inside = geometry();
-        const int extraW = frame.width() - inside.width(), extraH = frame.height() - inside.height();
         if (placeAt_)
             move(*placeAt_);
         if (placeSize_)
-            resize(std::max(1, placeSize_->width() - extraW), std::max(1, placeSize_->height() - extraH));
+            resize(std::max(1, placeSize_->width()), std::max(1, placeSize_->height()));
     }
     void Notify(std::uint32_t id, WORD code, size_t index)
     {
@@ -905,6 +1235,7 @@ private:
     PluginMenu* menu_ = nullptr;
     int menuTop_ = 0;
     QtMenuBar* bar_ = nullptr;
+    void* fileDialog_ = nullptr;
     QtPluginDialog* sheet_ = nullptr;
     bool isSheet_ = false;
     bool shown_ = false;
@@ -929,6 +1260,9 @@ struct HostWindow
 {
     WNDPROC subclass = nullptr;
     std::map<int, LONG_PTR> longs;
+    std::function<intptr_t(uint32_t message, uintptr_t wParam, intptr_t lParam)> answer;
+    QPointer<QWidget> widget;
+    std::map<int, HostWindow*> items;
 };
 std::unordered_set<const HostWindow*>& LiveHostWindows()
 {
@@ -940,7 +1274,11 @@ HostWindow* KnownHost(void* window)
     auto* w = static_cast<HostWindow*>(window);
     return w != nullptr && LiveHostWindows().count(w) != 0 ? w : nullptr;
 }
-LRESULT CALLBACK HostWindowProc(HWND, UINT, WPARAM, LPARAM) { return 0; }
+LRESULT CALLBACK HostWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    HostWindow* w = KnownHost(window);
+    return w != nullptr && w->answer ? w->answer(message, wParam, lParam) : 0;
+}
 
 QWidget* Shown(QWidget* window)
 {
@@ -952,12 +1290,28 @@ QWidget* Shown(QWidget* window)
     return nullptr;
 }
 
+std::map<void*, QPointer<QWidget>>& HostWidgets()
+{
+    static std::map<void*, QPointer<QWidget>> widgets; return widgets;
+}
+QWidget* HostWidget(void* handle)
+{
+    if (!handle) return nullptr;
+    const auto found = HostWidgets().find(handle);
+    if (found != HostWidgets().end()) {
+        if (found->second) return found->second;
+        HostWidgets().erase(found);
+    }
+    return QWidget::find(static_cast<WId>(reinterpret_cast<uintptr_t>(handle)));
+}
 QWidget* OwnerOf(void* parent)
 {
     if (PluginWindow* w = Known(parent))
         return w->dialog;
+    if (QWidget* own = pluginwindows::OwnTopWidget(parent))
+        return Shown(own);
     if (parent != nullptr)
-        if (QWidget* widget = QWidget::find(static_cast<WId>(reinterpret_cast<uintptr_t>(parent))))
+        if (QWidget* widget = HostWidget(parent))
             return Shown(widget->window());
     return Shown(QApplication::activeWindow());
 }
@@ -974,6 +1328,12 @@ intptr_t RunPluginDialog(void* module, int resId, void* parent, SalWindowProc pr
     return host.Run();
 }
 
+std::vector<QtPluginDialog*>& RunningModeless()
+{
+    static std::vector<QtPluginDialog*> running;
+    return running;
+}
+
 void* CreatePluginDialog(void* module, int resId, void* parent, SalWindowProc proc, intptr_t param)
 {
     const std::shared_ptr<const CLanguageCatalog> catalog = SalFindAttachedLanguageCatalog(module);
@@ -985,7 +1345,10 @@ void* CreatePluginDialog(void* module, int resId, void* parent, SalWindowProc pr
     auto* host = new QtPluginDialog(*dialog, OwnerOf(parent), proc, param, menu, menuHeight);
     host->SetModeless();
     QTimer::singleShot(0, host, [host]() {
+        RunningModeless().push_back(host);
         host->Run();
+        auto& running = RunningModeless();
+        running.erase(std::find(running.begin(), running.end(), host));
         LiveWindows().erase(&host->Self());
         host->hide();
         host->deleteLater();
@@ -1004,7 +1367,7 @@ public:
         int x = 2;
         for (const std::wstring& title : titles_)
         {
-            const int w = text_.PlainWidth(AccessibleLabelText(title)) + 12;
+            const int w = std::max(text_.PlainWidth(title), 6 * text_.Metrics().aveCharWidth) + 12;
             rects_.push_back(QRect(x, 2, w, text_.Metrics().height + 6));
             x += w;
         }
@@ -1051,15 +1414,21 @@ protected:
         image.fill(QColor(c.face.R, c.face.G, c.face.B));
         const int itemBottom = rects_.empty() ? TabHeight() : rects_.front().bottom() + 1;
         const int count = static_cast<int>(rects_.size());
-        auto edges = [count](int i) { return (i == 0 ? 1 : 0) | (i == count - 1 ? 2 : 0); };
+        auto edges = [this](int i) {
+            return (i == 0 ? 1 : 0) | (rects_[static_cast<size_t>(i)].right() + 1 + 2 == width() ? 2 : 0);
+        };
         auto label = [this, &image](size_t i, const QRect& item) {
-            text_.DrawPlain(image, item.left() + 6, item.top() + (item.height() - text_.Metrics().height) / 2,
-                            AccessibleLabelText(titles_[i]), QColor(0, 0, 0));
+            const std::wstring shown = AccessibleLabelText(titles_[i]);
+            const int width = text_.PlainWidth(shown), left = item.left() + (item.width() - width) / 2;
+            const QRect area(left, item.top(), std::max(0, item.right() - left), item.height());
+            QImage cell = image.copy(area);
+            text_.DrawPlain(cell, 0, static_cast<int>(i) == current_ ? 1 : 2, shown, QColor(0, 0, 0));
+            QPainter(&image).drawImage(area.topLeft(), cell);
         };
         for (int i = 0; i < count; ++i)
             if (i != current_)
             {
-                QtDrawThemePart(image, rects_[static_cast<size_t>(i)], QtTheme::TabItem(1 + edges(i), 1));
+                QtDrawThemePart(image, rects_[static_cast<size_t>(i)].adjusted(0, 0, 0, 2), QtTheme::TabItem(1 + edges(i), 1));
                 label(static_cast<size_t>(i), rects_[static_cast<size_t>(i)]);
             }
         QtDrawThemePart(image, QRect(0, itemBottom - 1, width(), height() - (itemBottom - 1)), QtTheme::TabPane());
@@ -1460,12 +1829,11 @@ int ChooseFontOf(void* owner, wchar_t face[32], int32_t* height, int32_t* weight
 }
 int ChooseColorOf(void* owner, uint32_t* color)
 {
-    if (WindowlessPlatform())
+    static DWORD custom[16] = {};
+    SalRgb chosen{static_cast<uint8_t>(*color & 0xFF), static_cast<uint8_t>((*color >> 8) & 0xFF), static_cast<uint8_t>((*color >> 16) & 0xFF)};
+    if (!QtChooseColor(OwnerOf(owner), chosen, custom))
         return FALSE;
-    const QColor picked = QColorDialog::getColor(QColor(*color & 0xFF, (*color >> 8) & 0xFF, (*color >> 16) & 0xFF), OwnerOf(owner));
-    if (!picked.isValid())
-        return FALSE;
-    *color = static_cast<uint32_t>(picked.red() | (picked.green() << 8) | (picked.blue() << 16));
+    *color = RGB(chosen.R, chosen.G, chosen.B);
     return TRUE;
 }
 
@@ -1488,6 +1856,11 @@ intptr_t Send(void* window, uint32_t message, uintptr_t wParam, intptr_t lParam)
 
 void* DlgItem(void* dialog, int id)
 {
+    if (HostWindow* h = KnownHost(dialog); h != nullptr)
+    {
+        const auto found = h->items.find(id);
+        return found != h->items.end() ? found->second : nullptr;
+    }
     PluginWindow* w = Known(dialog);
     return w != nullptr && w->isDialog ? w->dialog->Item(static_cast<std::uint32_t>(id)) : nullptr;
 }
@@ -1503,7 +1876,8 @@ int EndDialogOf(void* dialog, intptr_t result)
 
 int IsWindowOf(void* window)
 {
-    return Known(window) != nullptr || KnownHost(window) != nullptr || pluginwindows::OwnIsOwn(window) ? TRUE : FALSE;
+    return Known(window) != nullptr || KnownHost(window) != nullptr || pluginwindows::OwnIsOwn(window) ||
+        HostWidget(window) ? TRUE : FALSE;
 }
 void* ParentOf(void* window)
 {
@@ -1512,6 +1886,8 @@ void* ParentOf(void* window)
     PluginWindow* w = Known(window);
     if (w != nullptr && w->isDialog && w->dialog->Sheet() != nullptr)
         return &w->dialog->Sheet()->Self();
+    if (w != nullptr && w->isDialog && w->dialog->FileDialog() != nullptr)
+        return w->dialog->FileDialog();
     return w != nullptr && !w->isDialog ? &w->dialog->Self() : nullptr;
 }
 int CtrlId(void* window)
@@ -1528,8 +1904,11 @@ int Enable(void* window, int enable)
         return pluginwindows::OwnEnable(window, enable);
     PluginWindow* w = Known(window);
     QtDialogControl* c = w != nullptr ? w->dialog->ControlOf(*w) : nullptr;
-    if (c == nullptr)
-        return FALSE;
+    if (c == nullptr) {
+        auto* widget = w ? w->dialog : HostWidget(window);
+        if (!widget) return FALSE;
+        const bool disabled = !widget->isEnabled(); widget->setEnabled(enable != 0); return disabled ? TRUE : FALSE;
+    }
     const bool wasDisabled = !c->Enabled();
     c->SetEnabled(enable != 0);
     w->dialog->Repaint();
@@ -1540,8 +1919,10 @@ int IsEnabled(void* window)
     if (pluginwindows::OwnIsOwn(window))
         return pluginwindows::OwnIsEnabled(window);
     PluginWindow* w = Known(window);
-    if (w == nullptr)
-        return FALSE;
+    if (w == nullptr) {
+        auto* widget = HostWidget(window);
+        return widget && widget->isEnabled() ? TRUE : FALSE;
+    }
     QtDialogControl* c = w->dialog->ControlOf(*w);
     return c != nullptr ? (c->Enabled() ? TRUE : FALSE) : (w->dialog->isEnabled() ? TRUE : FALSE);
 }
@@ -1680,6 +2061,12 @@ int RectOf(void* window, int client, int32_t rect[4])
 {
     if (pluginwindows::OwnIsOwn(window))
         return pluginwindows::OwnRect(window, client, rect);
+    if (HostWindow* h = KnownHost(window); h != nullptr && h->widget != nullptr)
+    {
+        const QRect r(client == 1 ? QPoint(0, 0) : h->widget->mapToGlobal(QPoint(0, 0)), h->widget->size());
+        rect[0] = r.left(), rect[1] = r.top(), rect[2] = r.left() + r.width(), rect[3] = r.top() + r.height();
+        return TRUE;
+    }
     PluginWindow* w = Known(window);
     if (w == nullptr)
     {
@@ -1699,10 +2086,14 @@ int RectOf(void* window, int client, int32_t rect[4])
     QtDialogControl* c = w->dialog->ControlOf(*w);
     QRect r;
     if (c != nullptr)
-        r = client != 0 ? QRect(0, 0, c->Rect().width(), c->Rect().height()) : c->Rect().translated(w->dialog->mapToGlobal(QPoint(0, 0)));
+        r = client == 1 ? QRect(0, 0, c->Rect().width(), c->Rect().height()) : c->Rect().translated(w->dialog->mapToGlobal(QPoint(0, 0)));
+    else if (client != 0)
+        r = QRect(client == 1 ? QPoint(0, 0) : w->dialog->mapToGlobal(QPoint(0, w->dialog->MenuTop())),
+                  QSize(w->dialog->width(), std::max(0, w->dialog->height() - w->dialog->MenuTop())));
+    else if (!w->dialog->isWindow())
+        r = QRect(w->dialog->mapToGlobal(QPoint(0, 0)), w->dialog->size());
     else
-        r = client != 0 ? QRect(0, 0, w->dialog->width(), std::max(0, w->dialog->height() - w->dialog->MenuTop()))
-                        : w->dialog->frameGeometry();
+        r = QRect(w->dialog->frameGeometry().topLeft(), w->dialog->size());
     rect[0] = r.left(), rect[1] = r.top(), rect[2] = r.left() + r.width(), rect[3] = r.top() + r.height();
     return TRUE;
 }
@@ -1716,6 +2107,12 @@ int SetPos(void* window, int x, int y, int cx, int cy, uint32_t flags)
     QtDialogControl* c = w->dialog->ControlOf(*w);
     if (c == nullptr)
     {
+        if (w->dialog->FileDialog() != nullptr)
+        {
+            if ((flags & SWP_NOSIZE) == 0)
+                w->dialog->setFixedHeight(std::max(1, cy));
+            return TRUE;
+        }
         if ((w->dialog->windowFlags() & Qt::MSWindowsFixedSizeDialogHint) == 0)
             w->dialog->Place(x, y, cx, cy, flags);
         return TRUE;
@@ -1766,7 +2163,7 @@ int MessageBoxOf(void* owner, const wchar_t* text, const wchar_t* caption, uint3
 
 PaintSurface* SurfaceOf(void* surface)
 {
-    return surface == &CurrentSurface() && CurrentSurface().client != nullptr ? &CurrentSurface() : nullptr;
+    return surface != nullptr && surface == CurrentSurface().handle ? &CurrentSurface() : nullptr;
 }
 QRect AreaOf(const PaintSurface& s, const int32_t r[4])
 {
@@ -1778,11 +2175,17 @@ void* BeginPaintOf(void* window, int32_t rect[4])
     PaintSurface& s = CurrentSurface();
     if (s.window == nullptr || s.window != Known(window))
         return nullptr;
-    s.began = true;
+    if (s.handle == nullptr)
+    {
+        s.handle = pluginwindows::OwnCreateSurface(s.place.width(), s.place.height());
+        s.client = pluginwindows::SurfacePicture(s.handle);
+        s.rect = s.client->rect();
+        QPainter(s.client).drawImage(QPoint(0, 0), *s.under, s.place);
+    }
     rect[0] = rect[1] = 0;
     rect[2] = s.rect.width();
     rect[3] = s.rect.height();
-    return &s;
+    return s.handle;
 }
 int FillRectOf(void* surface, const int32_t r[4], uint32_t color)
 {
@@ -1816,7 +2219,7 @@ int DrawTextOf(void* surface, const wchar_t* chars, int length, const int32_t r[
                                                                                                  : area.left();
     const bool single = (format & DT_SINGLELINE) != 0;
     const int y = single && (format & DT_BOTTOM) != 0    ? area.bottom() + 1 - height
-                  : single && (format & DT_VCENTER) != 0 ? area.top() + (area.height() - height) / 2
+                  : single && (format & DT_VCENTER) != 0 ? area.top() + area.height() / 2 - height / 2
                                                          : area.top();
     if (clip.isEmpty())
         return height;
@@ -1847,9 +2250,9 @@ uint32_t SysColorOf(int index)
     case 3: return ref(SalRgb{191, 205, 219});
     case 9: return ref(SalRgb{0, 0, 0});
     case 10: return ref(SalRgb{180, 180, 180});
-    case 16: return ref(SalRgb{160, 160, 160});
+    case 16: return ref(SalRgb{166, 166, 166});
     case 19: return ref(SalRgb{0, 0, 0});
-    case 21: return ref(SalRgb{105, 105, 105});
+    case 21: return ref(SalRgb{106, 106, 106});
     case 22: return ref(SalRgb{227, 227, 227});
     case 23: return ref(SalRgb{0, 0, 0});
     case 24: return ref(SalRgb{255, 255, 225});
@@ -1882,6 +2285,33 @@ int MenuStateOf(void* handle, uint32_t item, int byPosition, int set, uint32_t s
     if (set != 0)
         row->state = state;
     return before;
+}
+
+int SetTimerOf(void* window, uintptr_t id, uint32_t milliseconds)
+{
+    if (pluginwindows::OwnIsOwn(window))
+        return pluginwindows::OwnSetTimer(window, id, milliseconds);
+    auto* control = Known(window);
+    if (!control) return FALSE;
+    auto& timer = control->timers[id];
+    if (timer) { timer->stop(); timer->deleteLater(); }
+    timer = new QTimer(control->dialog);
+    QObject::connect(timer, &QTimer::timeout, control->dialog, [window, id] {
+        if (Known(window)) Send(window, WM_TIMER, id, 0);
+    });
+    timer->start(static_cast<int>(std::clamp<uint32_t>(milliseconds, 10, 0x7fffffff)));
+    return TRUE;
+}
+int KillTimerOf(void* window, uintptr_t id)
+{
+    if (pluginwindows::OwnIsOwn(window))
+        return pluginwindows::OwnKillTimer(window, id);
+    auto* control = Known(window);
+    if (!control) return FALSE;
+    const auto found = control->timers.find(id);
+    if (found == control->timers.end()) return FALSE;
+    if (found->second) { found->second->stop(); found->second->deleteLater(); }
+    control->timers.erase(found); return TRUE;
 }
 
 int PostToWindow(void* window, uint32_t message, uintptr_t wParam, intptr_t lParam)
@@ -2014,9 +2444,9 @@ int SetMenuOf(void* window, void* handle)
 int TrackPopupOf(void* handle, int x, int y, void* window, int returnCommand)
 {
     auto* menu = Menus().Get(handle);
-    if (!menu || !MenuBarService())
+    if (!menu || !PluginWindowMenuBar())
         return 0;
-    std::unique_ptr<QtMenuBar> bar(MenuBarService()({}, {}, OwnerOf(window)));
+    std::unique_ptr<QtMenuBar> bar(PluginWindowMenuBar()({}, {}, OwnerOf(window)));
     if (bar == nullptr)
         return 0;
     Send(window, WM_ENTERMENULOOP, TRUE, 0);
@@ -2183,8 +2613,8 @@ const SalWindowServices services = {
     &UiMenuService<pluginwindows::OwnGetText>::Call,
     &UiMenuService<pluginwindows::OwnInvalidate>::Call,
     &UiMenuService<pluginwindows::OwnUpdate>::Call,
-    &UiMenuService<pluginwindows::OwnSetTimer>::Call,
-    &UiMenuService<pluginwindows::OwnKillTimer>::Call,
+    &UiMenuService<SetTimerOf>::Call,
+    &UiMenuService<KillTimerOf>::Call,
     &UiMenuService<pluginwindows::OwnSetCapture>::Call,
     &PostToWindow,
     &UiMenuService<pluginwindows::OwnScrollBar>::Call,
@@ -2235,7 +2665,47 @@ const SalWindowServices services = {
     &UiMenuService<pluginwindows::OwnTrackLeave>::Call,
     &pluginwindows::OwnDibSurface,
     &pluginwindows::OwnDrainUiCalls,
+    &UiMenuService<pluginwindows::OwnScreens>::Call,
+    &pluginwindows::OwnFillPattern,
+    &pluginwindows::OwnDrawPixels,
+    &pluginwindows::OwnReadSurface,
+    &pluginwindows::OwnWriteAlpha,
+    &UiMenuService<pluginwindows::OwnAcceptDrops>::Call,
+    &UiMenuService<pluginwindows::OwnClipboardSequence>::Call,
+    &UiMenuService<pluginwindows::OwnClipboardListener>::Call,
+    &UiMenuService<pluginwindows::OwnClipboardPicture>::Call,
+    &UiMenuService<pluginwindows::OwnSetClipboardPicture>::Call,
+    &UiMenuService<pluginwindows::OwnHotKey>::Call,
+    &UiMenuService<pluginwindows::OwnFileDialog>::Call,
+    &UiMenuService<pluginwindows::OwnMoveToTrash>::Call,
+    &UiMenuService<pluginwindows::OwnOpenExternal>::Call,
+    &UiMenuService<pluginwindows::OwnDateTimeText>::Call,
+    &UiMenuService<pluginwindows::OwnGetCapture>::Call,
+    &UiMenuService<pluginwindows::OwnCaptureScreen>::Call,
+    &UiMenuService<pluginwindows::OwnWallpaper>::Call,
+    &UiMenuService<pluginwindows::OwnWallpaperFolder>::Call,
+    &UiMenuService<pluginwindows::OwnChoosePrinter>::Call,
+    &UiMenuService<pluginwindows::OwnPrinterCaps>::Call,
+    &UiMenuService<pluginwindows::OwnPrintJob>::Call,
+    &UiMenuService<pluginwindows::OwnPrintPixels>::Call,
+    &UiMenuService<pluginwindows::OwnStatusBar>::Call,
 };
+}
+
+unsigned TrackPluginMenu(const std::vector<QtPluginMenuRow>& rows, const QRect& below, void* window)
+{
+    QWidget* owner = OwnerOf(window);
+    if (owner == nullptr || !PluginWindowMenuBar())
+        return 0;
+    QPointer<QtMenuBar> bar(PluginWindowMenuBar()({}, {}, owner));
+    if (!bar)
+        return 0;
+    unsigned chosen = 0;
+    QEventLoop loop;
+    bar->OpenDropDown(PluginMenuRows(rows), below, L"", [&loop] { loop.quit(); }, false, -1, [&chosen](unsigned id) { chosen = id; });
+    loop.exec();
+    delete bar.data();
+    return chosen;
 }
 
 void ReleasePluginWindowMenu(void* window)
@@ -2292,6 +2762,218 @@ bool SetPluginButtonFlags(void* window, std::uint32_t btfFlags)
     return true;
 }
 
+namespace
+{
+class FileDialogPanel final : public QObject
+{
+public:
+    FileDialogPanel(QFileDialog& dialog, const SalFileDialog& request, const SalLangDialog& layout, std::shared_ptr<const CLanguageCatalog> catalog)
+        : QObject(&dialog), dialog_(dialog), parts_(dialog), request_(request), catalog_(std::move(catalog))
+    {
+        if (!parts_.Complete())
+            return;
+        common_.widget = &dialog;
+        common_.answer = [this](uint32_t message, uintptr_t wParam, intptr_t lParam) -> intptr_t {
+            if (message != CDM_GETSPEC)
+                return 0;
+            const std::wstring name = parts_.NameText();
+            if (lParam != 0 && wParam > name.size())
+                wmemcpy(reinterpret_cast<wchar_t*>(lParam), name.c_str(), name.size() + 1);
+            return static_cast<intptr_t>(name.size() + 1);
+        };
+        Add(TypeLabelId, parts_.typeLabel);
+        Add(TypeId, parts_.type).answer = [this](uint32_t message, uintptr_t, intptr_t) -> intptr_t {
+            return message == CB_GETCURSEL ? parts_.TypeIndex() : 0;
+        };
+        Add(NameId, parts_.name).answer = [this](uint32_t message, uintptr_t wParam, intptr_t lParam) -> intptr_t {
+            const std::wstring name = parts_.NameText();
+            return message == WM_GETTEXT         ? CopyOut(name, wParam, lParam)
+                   : message == WM_GETTEXTLENGTH ? static_cast<intptr_t>(name.size())
+                                                 : 0;
+        };
+        Add(IDCANCEL, parts_.cancel);
+        LiveHostWindows().insert(&common_);
+
+        holder_ = new QWidget(&dialog);
+        panel_ = new QtPluginDialog(layout, holder_, request.panelProc, request.panelParam);
+        const QSize size = panel_->size();
+        holder_->setMinimumWidth(size.width());
+        holder_->setFixedHeight(size.height());
+        parts_.grid->addWidget(holder_, parts_.grid->rowCount(), 0, 1, parts_.grid->columnCount());
+        parts_.LayOut(dialog);
+        dialog.setSizeGripEnabled(false);
+        panel_->RunAsPanel(holder_, &common_);
+        panel_->StartWithoutKeyboard();
+        panel_->setFixedSize(holder_->width(), panel_->height());
+        holder_->setFixedHeight(panel_->height());
+        dialog.setFixedSize(dialog.width(), dialog.sizeHint().height());
+        panel_->installEventFilter(this);
+        parts_.OnNameChanged(this, [this] { Command(NameId, EN_CHANGE); });
+        parts_.OnTypeChanged(this, [this] {
+            Command(TypeId, CBN_SELCHANGE);
+            Notify(CDN_TYPECHANGE, {});
+        });
+        QTimer::singleShot(0, this, [this] { parts_.FocusName(); });
+        Notify(CDN_INITDONE, {});
+    }
+    ~FileDialogPanel() override
+    {
+        if (panel_ != nullptr)
+        {
+            panel_->Destroyed();
+            LiveWindows().erase(&panel_->Self());
+            delete panel_;
+        }
+        LiveHostWindows().erase(&common_);
+        for (auto& item : items_)
+            LiveHostWindows().erase(item.get());
+        ForgetPluginWindowSubclasses(&common_);
+    }
+    void Accepted(const std::wstring& path) { Notify(CDN_FILEOK, path); }
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched == panel_ && event->type() == QEvent::Resize && holder_->height() != panel_->height())
+        {
+            const int more = panel_->height() - holder_->height();
+            holder_->setFixedHeight(panel_->height());
+            dialog_.setFixedHeight(dialog_.height() + more);
+        }
+        return false;
+    }
+
+private:
+    static constexpr int TypeLabelId = 0x441, TypeId = 0x470, NameId = 0x480;
+    HostWindow& Add(int id, QWidget* widget)
+    {
+        items_.push_back(std::make_unique<HostWindow>());
+        HostWindow& item = *items_.back();
+        item.widget = widget;
+        LiveHostWindows().insert(&item);
+        common_.items[id] = &item;
+        return item;
+    }
+    void Command(int id, int code) { Send(&common_, WM_COMMAND, MAKEWPARAM(id, code), reinterpret_cast<intptr_t>(common_.items[id])); }
+    void Notify(UINT code, const std::wstring& path)
+    {
+        OPENFILENAMEW ofn = *reinterpret_cast<const OPENFILENAMEW*>(request_.panelParam);
+        std::vector<wchar_t> file(path.begin(), path.end());
+        file.push_back(L'\0');
+        ofn.nFilterIndex = static_cast<DWORD>(parts_.TypeIndex() + 1);
+        ofn.lpstrFile = file.data();
+        ofn.nMaxFile = static_cast<DWORD>(file.size());
+        OFNOTIFYW notify{};
+        notify.hdr.hwndFrom = reinterpret_cast<HWND>(&common_);
+        notify.hdr.code = code;
+        notify.lpOFN = &ofn;
+        panel_->Call(WM_NOTIFY, 0, reinterpret_cast<intptr_t>(&notify));
+    }
+
+    QFileDialog& dialog_;
+    QtFileDialogParts parts_;
+    const SalFileDialog& request_;
+    std::shared_ptr<const CLanguageCatalog> catalog_;
+    QWidget* holder_ = nullptr;
+    QtPluginDialog* panel_ = nullptr;
+    HostWindow common_;
+    std::vector<std::unique_ptr<HostWindow>> items_;
+};
+}
+std::function<void(const std::wstring& path)> AttachFileDialogPanel(QFileDialog& dialog, const SalFileDialog& request)
+{
+    const std::shared_ptr<const CLanguageCatalog> catalog = SalFindAttachedLanguageCatalog(request.panelModule);
+    const SalLangDialog* layout = catalog != nullptr && request.panelProc != nullptr ? catalog->FindDialog(static_cast<uint32_t>(request.panelId)) : nullptr;
+    if (layout == nullptr)
+        return {};
+    auto panel = std::make_shared<FileDialogPanel>(dialog, request, *layout, catalog);
+    panel->setParent(nullptr);
+    return [panel](const std::wstring& path) { panel->Accepted(path); };
+}
+
+namespace
+{
+PluginWindow* DialogControl(void* window)
+{
+    auto* w = static_cast<PluginWindow*>(window);
+    return w != nullptr && LiveWindows().count(w) != 0 && !w->isDialog && w->dialog != nullptr ? w : nullptr;
+}
+}
+void SetPluginSubject(void* window, const std::wstring& format, const std::wstring& name, bool doubleAmpersands)
+{
+    PluginWindow* w = DialogControl(window);
+    if (w == nullptr)
+        return;
+    std::wstring text = format;
+    if (const size_t at = format.find(L"%s"); at != std::wstring::npos)
+    {
+        text.replace(at, 2, name);
+        const SalFontSpec shell{L"MS Shell Dlg", -11, FW_NORMAL, 0, 0, 0};
+        const QtGdiText& font = pluginwindows::FontText(&shell);
+        const std::vector<int> widths = font.CumulativeWidths(text);
+        text = StaticTextInsertionEllipsis(text, static_cast<int>(at), static_cast<int>(name.size()), widths.data(), font.PlainWidth(text),
+                                           w->dialog->ControlOf(*w)->Rect().width(), font.PlainWidth(L"..."));
+    }
+    if (doubleAmpersands)
+        for (size_t i = text.find(L'&'); i != std::wstring::npos; i = text.find(L'&', i + 2))
+            text.insert(i, 1, L'&');
+    SetWindowTextW(static_cast<HWND>(window), text.c_str());
+}
+bool SetPluginStaticBold(void* window)
+{
+    PluginWindow* w = DialogControl(window);
+    if (w == nullptr)
+        return false;
+    const SalFontSpec bold{L"MS Shell Dlg", -11, FW_BOLD, 0, 0, 0};
+    w->dialog->ControlOf(*w)->SetOwnFont(&pluginwindows::FontText(&bold));
+    w->dialog->update();
+    return true;
+}
+namespace
+{
+QtDialogPushButton* PushButtonOf(void* window)
+{
+    PluginWindow* w = DialogControl(window);
+    return w != nullptr ? dynamic_cast<QtDialogPushButton*>(w->dialog->ControlOf(*w)) : nullptr;
+}
+}
+bool SetPluginColorButton(void* window, bool arrow)
+{
+    QtDialogPushButton* button = PushButtonOf(window);
+    if (button == nullptr)
+        return false;
+    button->SetSallyButton(QtDialogPushButton::SallyColor | (arrow ? QtDialogPushButton::SallyColorArrow : 0));
+    return true;
+}
+bool SetPluginColorSample(void* window, std::uint32_t text, std::uint32_t background)
+{
+    QtDialogPushButton* button = PushButtonOf(window);
+    if (button == nullptr)
+        return false;
+    auto rgb = [](std::uint32_t c) {
+        return SalRgb{static_cast<std::uint8_t>(c), static_cast<std::uint8_t>(c >> 8), static_cast<std::uint8_t>(c >> 16)};
+    };
+    button->SetColorSample(rgb(text), rgb(background));
+    return true;
+}
+bool SetPluginLink(void* window, bool underline, std::function<void()> action)
+{
+    PluginWindow* w = DialogControl(window);
+    if (w == nullptr)
+        return false;
+    auto* link = dynamic_cast<QtDialogLink*>(w->dialog->ControlOf(*w));
+    if (link == nullptr)
+        return false;
+    link->SetAction(std::move(action), underline);
+    w->dialog->update();
+    return true;
+}
+
+void BindPluginHostWidget(void* handle, QWidget* widget)
+{
+    for (auto at = HostWidgets().begin(); at != HostWidgets().end();)
+        if (!at->second) at = HostWidgets().erase(at); else ++at;
+    if (handle && widget) HostWidgets()[handle] = widget;
+}
 void* OpenPluginHostWindow()
 {
     auto* window = new HostWindow;
@@ -2315,15 +2997,28 @@ QWidget* PluginDialogOwner(void* owner)
     return OwnerOf(owner);
 }
 
+bool EndRunningModelessPluginDialogs()
+{
+    if (RunningModeless().empty())
+        return false;
+    QtPluginDialog* dialog = RunningModeless().back();
+    const auto systems = QtOpenSystemDialogs(dialog);
+    bool over = !systems.empty();
+    for (QWidget* child : dialog->findChildren<QWidget*>())
+        if (auto* owned = dynamic_cast<QtDialogHost*>(child); owned != nullptr && owned->isWindow() && owned->Running())
+        {
+            owned->OwnerGoing();
+            over = true;
+        }
+    QtCancelSystemDialogs(systems, false);
+    if (!over && !dialog->Ended())
+        dialog->OwnerGoing();
+    return true;
+}
+
 void SetPluginWindowMessageBox(std::function<int(void* owner, const std::wstring& text, const std::wstring& caption, unsigned type)> box)
 {
     MessageBoxService() = std::move(box);
-}
-void SetPluginWindowMenuBar(std::function<QtMenuBar*(const std::vector<std::wstring>& labels,
-                                                      const std::vector<std::vector<QtMenuPopupRow>>& rows, QWidget* parent)>
-                                maker)
-{
-    MenuBarService() = std::move(maker);
 }
 }
 

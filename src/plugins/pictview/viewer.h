@@ -14,7 +14,7 @@
 class CSalamanderGeneralAbstract;
 class CSalamanderGUIAbstract;
 
-#include "engine/wic_engine.h"
+#include "engine/image_engine.h"
 #include "source_navigation.h"
 
 namespace pictview
@@ -103,8 +103,14 @@ HistogramLevels ComputeHistogramLevels(const struct ImageHistogram& histogram);
 
 struct ViewerMetadataDetailsPreferences
 {
-    int WindowWidth = 520;
-    int WindowHeight = 440;
+    static constexpr int DefaultWidth = 520;
+#ifdef _WIN32
+    static constexpr int DefaultHeight = 440;
+#else
+    static constexpr int DefaultHeight = 406;
+#endif
+    int WindowWidth = DefaultWidth;
+    int WindowHeight = DefaultHeight;
     bool GroupHighlights = false;
     std::vector<uint32_t> HighlightedTags;
 };
@@ -275,7 +281,7 @@ int ScrollPositionForRequest(int request, int position, int trackPosition, long 
 RECT TransformSelectionRect(const RECT& selection, uint32_t width, uint32_t height, ImageSurfaceTransform transform);
 void SetAdditionalOpenMasks(const std::wstring& masks);
 std::wstring GetAdditionalOpenMasks();
-std::wstring DescribeImageColors(uint32_t bitsPerPixel, const GUID& pixelFormat);
+std::wstring DescribeImageColors(uint32_t bitsPerPixel, ImagePixelFormat pixelFormat);
 std::wstring FormatViewerTitle(const std::wstring& name, uint32_t width, uint32_t height, const std::wstring& colors,
                                uint32_t frame, uint32_t frameCount, int zoomPercent);
 

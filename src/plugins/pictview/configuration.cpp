@@ -789,8 +789,8 @@ void SaveMetadataDetailsConfiguration(HKEY regKey, CSalamanderRegistryAbstract* 
         return;
 
     const ViewerMetadataDetailsPreferences preferences = GetMetadataDetailsPreferences();
-    SaveRegistryDword(registry, regKey, ConfigExifDialogWidth, static_cast<DWORD>(SanitizeMetadataDetailsDimension(static_cast<DWORD>(preferences.WindowWidth), 520)));
-    SaveRegistryDword(registry, regKey, ConfigExifDialogHeight, static_cast<DWORD>(SanitizeMetadataDetailsDimension(static_cast<DWORD>(preferences.WindowHeight), 440)));
+    SaveRegistryDword(registry, regKey, ConfigExifDialogWidth, static_cast<DWORD>(SanitizeMetadataDetailsDimension(static_cast<DWORD>(preferences.WindowWidth), preferences.DefaultWidth)));
+    SaveRegistryDword(registry, regKey, ConfigExifDialogHeight, static_cast<DWORD>(SanitizeMetadataDetailsDimension(static_cast<DWORD>(preferences.WindowHeight), preferences.DefaultHeight)));
     SaveRegistryBool(registry, regKey, ConfigExifGroupHighlights, preferences.GroupHighlights);
     std::wstring highlights;
     for (const uint32_t tag : preferences.HighlightedTags)

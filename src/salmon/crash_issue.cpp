@@ -80,6 +80,18 @@ std::vector<std::string_view> SplitLines(std::string_view text)
 
 std::string ParseLocation(std::string_view origin)
 {
+    if (StartsWith(origin,"Exception origin: ")) origin.remove_prefix(18);
+    if (const auto plus = origin.rfind(" + 0x"); plus != std::string_view::npos)
+    {
+        auto module = origin.substr(0, plus);
+        const auto slash = module.find_last_of("\\/");
+        if (slash != std::string_view::npos) module.remove_prefix(slash + 1);
+        const auto offset = origin.substr(plus + 3);
+        if (!module.empty() && offset.size() >= 3 && offset.size() <= 18 &&
+            std::all_of(offset.begin() + 2, offset.end(), IsHexDigit))
+            return Restrict(module, "._- ", 64) + "+" + std::string(offset);
+        return {};
+    }
     if (origin.empty() || origin.back() != ')')
         return {};
     const size_t open = origin.rfind(" (");
@@ -280,6 +292,23 @@ std::string ComposeCrashIssueTitle(const CrashSummary& summary)
     if (!summary.Version.empty())
         title += " in " + summary.Version;
     return title;
+}
+
+sally::diagnostics::Report LegacyDiagnosticReport(std::string_view text)
+{
+    const auto summary = SummarizeBugReport(text);
+    sally::diagnostics::Report report;
+    report.id = sally::diagnostics::NewReportId(); report.created = sally::diagnostics::UtcNow();
+    report.version = summary.Version; report.os = summary.Windows; report.architecture = summary.Architecture;
+    report.kind = summary.Manual ? "manual" : summary.Break ? "requested-break" : "crash";
+    report.exception = summary.Exception;
+    report.applicationTrace = summary.Frames;
+    const auto plus = summary.Location.rfind('+');
+    if (plus != std::string::npos) { report.faultModule = summary.Location.substr(0, plus); report.faultOffset = summary.Location.substr(plus + 1); }
+    report.stackStatus = "unavailable"; report.stackReason = "legacy report has no structured fault-context stack";
+    report.dumpReason = "legacy raw diagnostics may be available locally";
+    report.build = "unavailable (legacy report)"; report.frontend = "unavailable (legacy report)";
+    return report;
 }
 
 std::string ComposeCrashIssueBody(const CrashSummary& summary, std::string_view lastAction,

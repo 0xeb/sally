@@ -7,6 +7,7 @@
 
 if(NOT TARGET sally_core_portable)
   add_library(sally_core_portable OBJECT
+    "${SAL_SRC}/common/diagnostics/DiagnosticReport.cpp"
     "${SAL_SRC}/common/lang/LanguageCatalog.cpp"
     "${SAL_SRC}/common/lang/LanguageResources.cpp"
     "${SAL_SRC}/common/lang/LanguageServices.cpp" # exports SalGetLanguageServices() to every module loader
@@ -31,6 +32,20 @@ if(NOT TARGET sally_core_portable)
     "${SAL_SRC}/common"
     "${SAL_SRC}/common/dep"
   )
+  set(_diagnostic_build "${GIT_VERSION}")
+  if(GIT_FOUND)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_CURRENT_SOURCE_DIR}" rev-parse HEAD
+      OUTPUT_VARIABLE _diagnostic_commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_CURRENT_SOURCE_DIR}" diff-index --quiet HEAD --
+      RESULT_VARIABLE _diagnostic_dirty ERROR_QUIET)
+    if(_diagnostic_commit)
+      string(APPEND _diagnostic_build " source ${_diagnostic_commit}")
+      if(_diagnostic_dirty)
+        string(APPEND _diagnostic_build " dirty")
+      endif()
+    endif()
+  endif()
+  target_compile_definitions(sally_core_portable PRIVATE SALLY_DIAGNOSTIC_BUILD="${_diagnostic_build}")
   if(TARGET yyjson)
     target_link_libraries(sally_core_portable PUBLIC yyjson)
   endif()
@@ -42,6 +57,7 @@ if(NOT TARGET sally_core_portable)
       target_compile_options(sally_core_portable PRIVATE /utf-8)
     endif()
   else()
+    target_sources(sally_core_portable PRIVATE "${SAL_SRC}/common/diagnostics/PosixDiagnosticCapture.cpp")
     set_target_properties(sally_core_portable PROPERTIES POSITION_INDEPENDENT_CODE ON)
   endif()
 endif()
@@ -51,6 +67,7 @@ if(WIN32 AND NOT TARGET sally_core_win32)
     "${SAL_SRC}/common/Win32TaskListCore.cpp"
     "${SAL_SRC}/common/Win32CompatibilityMode.cpp"
     "${SAL_SRC}/common/Win32SalmonClient.cpp"
+    "${SAL_SRC}/common/Win32DiagnosticCapture.cpp"
     "${SAL_SRC}/common/CommandShellService.cpp"
     "${SAL_SRC}/common/Win32ShellBackgroundMenu.cpp" # the shell's context menus (native ShellAction, the Qt build's)
     "${SAL_SRC}/common/Win32ShellContextMenu.cpp"
@@ -65,5 +82,5 @@ if(WIN32 AND NOT TARGET sally_core_win32)
   if(MSVC)
     target_compile_options(sally_core_win32 PRIVATE /utf-8)
   endif()
-  target_link_libraries(sally_core_win32 PUBLIC advapi32 ole32 shell32 shlwapi user32)
+  target_link_libraries(sally_core_win32 PUBLIC advapi32 ole32 shell32 shlwapi user32 version)
 endif()

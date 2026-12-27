@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "QtMainFrame.h"
+#include "qt/dialogs/QtDiagnosticReportDialog.h"
 
 #include "../controls/QtControlPainter.h"
 #include "QtBottomToolBar.h"
@@ -11,6 +12,7 @@
 #include "../dialogs/QtSupporterWindow.h"
 #include "../dialogs/QtUpdateWindow.h"
 #include "../dialogs/QtMessageBox.h"
+#include "../update/QtUpdateApply.h"
 #include "../platform/QtPlatformServices.h"
 #include "../platform/QtPluginHost.h"
 #include "common/SallyUrls.h"
@@ -393,6 +395,19 @@ void QtMainFrame::OpenSupporterWindow(bool enterKey, std::function<void()> done,
     });
 }
 
+void QtMainFrame::ReportUpdateResult()
+{
+    QPointer<QtMainFrame> self(this);
+    QTimer::singleShot(300, this, [self] {
+        if (self == nullptr)
+            return;
+        const QtUpdateReport report = QtTakeUpdateReport();
+        if (!report.Text.empty())
+            QtMessageBox::Start(report.Title, report.Text, report.Updated ? QtSystemIcon::Asterisk : QtSystemIcon::Hand,
+                                QtControls(), self);
+    });
+}
+
 void QtMainFrame::StartScheduledUpdateCheck(unsigned mode, std::function<std::uint64_t(const wchar_t*)> read,
                                             std::function<void(const wchar_t*, std::uint64_t)> write)
 {
@@ -431,7 +446,7 @@ void QtMainFrame::OpenUpdateWindow(bool whatsNew, std::function<void(int)> silen
         return;
     auto updater = std::make_shared<CLanguageCatalog>();
     const std::filesystem::path english =
-        std::filesystem::path(QCoreApplication::applicationDirPath().toStdWString()) / "utils" / "lang" / "english.json";
+        std::filesystem::path(QtPlatformDataDirectory().toStdWString()) / "utils" / "lang" / "english.json";
     std::string error;
     if (!updater->LoadFiles(english, english, error))
         updater.reset();
@@ -441,7 +456,6 @@ void QtMainFrame::OpenUpdateWindow(bool whatsNew, std::function<void(int)> silen
     auto* window = new QtUpdateWindow(updater, *catalog, supporter.offerSupport,
                                       mirror.empty() ? std::wstring(Sally::Urls::LatestReleaseFeed) : mirror,
                                       QtControls(), this);
-    window->setAttribute(Qt::WA_DeleteOnClose, true);
     QPointer<QtMainFrame> self(this);
     window->openAddress = [self](const std::wstring& url) {
         if (self != nullptr)
@@ -451,15 +465,25 @@ void QtMainFrame::OpenUpdateWindow(bool whatsNew, std::function<void(int)> silen
         if (self != nullptr)
             QtPlatformOpenWebAddress(reinterpret_cast<std::uintptr_t>(self.data()), Sally::Urls::Support);
     };
+    window->supporterToken = [self] {
+        return self != nullptr && self->supporterState_ ? self->supporterState_().Token : std::string();
+    };
+    window->closeForUpdate = [self] {
+        if (self != nullptr)
+            QTimer::singleShot(0, self, [self] {
+                if (self != nullptr)
+                    self->close();
+            });
+    };
     if (silentDone)
     {
         window->silentDone = std::move(silentDone);
         window->CheckSilently();
         return;
     }
-    window->Open(nullptr);
+    window->Open([window](int) { window->Closed(); });
     if (whatsNew)
-        window->ShowWhatsNew(QCoreApplication::applicationDirPath().toStdWString());
+        window->ShowWhatsNew(QtPlatformDataDirectory().toStdWString());
     else
         window->Check();
 }
@@ -482,8 +506,10 @@ void QtMainFrame::ReportBug()
         }
         const auto path = QtPlatformWriteManualReport(self->spec_.versionText, configuration);
         if (!path.empty())
-            QtMessageBox::Start(Text(strings, IDS_INFOTITLE), Text(strings, IDS_BUGREPORT_WRITTEN) + L"\n\n" + path,
-                                QtSystemIcon::Asterisk, QtControls(), self);
+        {
+            auto base = std::filesystem::path(path); base.replace_extension();
+            QtOpenDiagnosticReports(*strings,self,base);
+        }
         else
             QtMessageBox::Start(Text(strings, IDS_ERRORTITLE), Text(strings, IDS_BUGREPORT_FAILED),
                                 QtSystemIcon::Exclamation, QtControls(), self);

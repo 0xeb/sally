@@ -88,7 +88,7 @@ endfunction()
 function(sal_generate_plugins_ver)
   sal_get_all_plugins(PLUGINS)
 
-  # The number comes from the release (1.0.36 -> 10036), so every release offers its
+  # The number comes from the release plus bundle revision (1.0.55 -> 1005501), so every release offers its
   # plugins to existing profiles again; a profile takes only lines above the number it last
   # processed, and skips plugins already registered or removed by the user. It must match
   # sally::plugins_ver::NumberForVersion() in src/common/PluginsVerPolicy.h. (Version 1 was
@@ -103,6 +103,9 @@ function(sal_generate_plugins_ver)
     set(_plugins_ver_${_part} "${CMAKE_MATCH_1}")
   endforeach()
   math(EXPR PLUGINS_VER_NUMBER "${_plugins_ver_MAJOR} * 10000 + ${_plugins_ver_MINORA} * 100 + ${_plugins_ver_MINORB}")
+  # The low two digits are the bundled-plugin revision within a release. Revision
+  # 1 introduces default WinSCP, including profiles which already saw this release.
+  math(EXPR PLUGINS_VER_NUMBER "${PLUGINS_VER_NUMBER} * 100 + 1")
   set(PLUGINS_VER_CONTENT "${PLUGINS_VER_NUMBER}\n")
 
   foreach(PLUGIN_TARGET ${PLUGINS})
@@ -160,8 +163,8 @@ function(sal_install_resources)
 
   # Character conversion tables
   foreach(CONV_DIR centeuro cyrillic westeuro)
-    if(EXISTS "${SAL_ROOT}/convert/${CONV_DIR}")
-      install(DIRECTORY "${SAL_ROOT}/convert/${CONV_DIR}/"
+    if(EXISTS "${SAL_ROOT}/src/convert/${CONV_DIR}")
+      install(DIRECTORY "${SAL_ROOT}/src/convert/${CONV_DIR}/"
         DESTINATION "convert/${CONV_DIR}"
         FILES_MATCHING PATTERN "*.*"
       )
@@ -217,4 +220,5 @@ function(sal_create_populate_target)
   if(EXTRA_DEPS)
     add_dependencies(populate ${EXTRA_DEPS})
   endif()
+  sal_check_bundled_plugins(populate "${SAL_OUTPUT_BASE}/$<CONFIG>_${SAL_PLATFORM}/plugins" windows --arch ${SAL_PLATFORM})
 endfunction()

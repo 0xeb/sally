@@ -354,7 +354,17 @@ DWORD WINAPI InstallWorker(void* parameter)
                 prepare.Package = package; prepare.Sha256 = Widen(sha256);
                 prepare.Staging = work->Staging; prepare.Version = work->Version; prepare.Arch = accepted.Arch;
                 UpdateResult result;
-                outcome.Prepared = PrepareRelease(prepare, result);
+                int unpacked = -1;
+                outcome.Prepared = PrepareRelease(prepare, result, [&](InstallStage stage, size_t done, size_t total) {
+                    if (stage != InstallStage::Unpacking || total == 0 || total > 0xFFFF)
+                        return;
+                    const int percent = static_cast<int>(done * 100 / total);
+                    if (percent == unpacked)
+                        return;
+                    unpacked = percent;
+                    PostMessageW(work->Window, WM_APP_PROGRESS, kStagePreparing,
+                                 MAKELPARAM(static_cast<WORD>(done), static_cast<WORD>(total)));
+                });
                 if (!outcome.Prepared)
                 {
                     outcome.Error = result.Message;
@@ -501,19 +511,13 @@ void Layout()
     int statusHeight = status ? TextHeight(s.Font, GetText(Control(kIdStatus)), width) + Px(4) : 0;
     const bool support = release;
     const bool active = s.Certificate.State == Sally::Supporter::Status::Active;
-#ifndef SAL_ENABLE_BOOT_UPDATE_COURTESY
     const bool future = s.Certificate.State == Sally::Supporter::Status::NotYetValid;
-#endif
     const int headingHeight = support ? TextHeight(s.Bold, GetText(Control(kIdBenefit)), width) + Px(6) : 0;
     const int invitationHeight = support ? TextHeight(s.Font, GetText(Control(kIdInvitation)), width) + Px(10) : 0;
     const bool install = s.Current == View::Newer && !s.Offline;
     const bool page = release && !active && (install || s.Current == View::CheckFailed);
     std::vector<int> links;
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-    if (support && !active) links.push_back(kIdSupport);
-#else
     if (support && !active && !future) links.push_back(kIdSupport);
-#endif
     if (support && !active) links.push_back(kIdSupporter);
     if (support && s.Certificate.Authentic()) links.push_back(kIdDetails);
     std::vector<RECT> linkBounds;
@@ -653,13 +657,7 @@ void RefreshSupportState()
     auto certificate = Sally::Supporter::VerifyCertificate(preferences.Token, now, Sally::Supporter::BuiltinPublicKeys());
     if (s.Certificate.State != certificate.State) s.LayoutKind = -1;
     s.Certificate = certificate;
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-    const auto access = ResolveUpdateAccess(certificate, now, s.Release.UpdateAvailable, s.Release.CanInstall);
-    if (access.Reason != s.Access.Reason) s.LayoutKind = -1;
-    s.Access = access;
-#else
     s.Access = EvaluateUpdateAccess(certificate, now, s.Release.UpdateAvailable, s.Release.CanInstall);
-#endif
     const bool active = certificate.State == Sally::Supporter::Status::Active;
     UINT heading = active ? IDS_SUP_AUTO_ACTIVE : certificate.State == Sally::Supporter::Status::Expired ? IDS_SUP_AUTO_RENEW_TITLE : IDS_SUP_AUTO_TITLE;
     UINT explanation = certificate.State == Sally::Supporter::Status::Expired ? IDS_SUP_AUTO_EXPIRED_HINT :
@@ -674,21 +672,6 @@ void RefreshSupportState()
     {
         hint = T(IDS_SUP_AUTO_END); hint.replace(hint.find(L"%s"), 2, Sally::Supporter::SupporterUtcDate(certificate.ValidUntil));
     }
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-    if (!active && certificate.State == Sally::Supporter::Status::NotYetValid)
-        title = T(IDS_SUP_SUPPORT_STARTS) + L" " + Sally::Supporter::SupporterUtcDate(certificate.ValidFrom);
-    if (s.Access.Reason == UpdateAccessReason::Courtesy)
-    {
-        title = T(IDS_SUP_BOOT_COURTESY);
-        hint = T(IDS_SUP_BOOT_HINT);
-        if (certificate.State == Sally::Supporter::Status::Expired)
-            hint += L" " + T(IDS_SUP_EXPIRED);
-        else if (certificate.State == Sally::Supporter::Status::NotYetValid)
-            hint += L" " + T(IDS_SUP_SUPPORT_STARTS) + L" " + Sally::Supporter::SupporterUtcDate(certificate.ValidFrom);
-        else if (certificate.State == Sally::Supporter::Status::Invalid)
-            hint += L" " + T(IDS_SUP_INVALID);
-    }
-#endif
     SetText(kIdBenefit, title); SetText(kIdInvitation, hint);
     const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     IAccPropServices* accessibility = nullptr;
@@ -704,11 +687,7 @@ void RefreshSupportState()
         for (size_t at = 0; (at = label.find(L'&', at)) != std::wstring::npos; at += 5) label.replace(at, 1, L"&amp;");
         SetText(id, L"<a>" + label + L"</a>");
     };
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-    link(kIdSupport, certificate.State == Sally::Supporter::Status::Expired ? IDS_SUP_RENEW_SUPPORT : IDS_SUP_SUPPORT);
-#else
     link(kIdSupport, certificate.State == Sally::Supporter::Status::Expired ? IDS_SUP_AUTO_RENEW : IDS_SUP_AUTO_SUPPORT);
-#endif
     link(kIdSupporter, IDS_SUP_ENTER); link(kIdDetails, IDS_SUP_DETAILS);
     SetText(kIdReleasePage, T(IDS_SUP_DOWNLOAD_MANUAL));
     s.NextContentTime = 0;
@@ -962,6 +941,7 @@ void FinishInstall(bool prepared)
     apply.FromVersion = s.InstalledVersion;
     apply.ToVersion = s.Version;
     apply.ResultFile = UpdateResultPath(s.WorkFolder);
+    apply.Progress = true;
     DWORD error = 0;
     if (!StartApply(apply, s.Staging + L"\\salupdate.exe", error))
     {
@@ -1048,12 +1028,6 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     {
         auto info = reinterpret_cast<MINMAXINFO*>(lParam); info->ptMinTrackSize = {Px(420), Px(s.MinimumHeight)}; return 0;
     }
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-    case WM_POWERBROADCAST:
-        if ((wParam == PBT_APMRESUMEAUTOMATIC || wParam == PBT_APMRESUMESUSPEND) && !s.Installing && !s.InstallStopped)
-            RefreshContent();
-        return TRUE;
-#endif
     case WM_TIMER:
         if (!s.Installing && !s.InstallStopped && s.NextContentTime && Sally::Supporter::NowUtc() >= s.NextContentTime)
         { if (s.Current == View::Report) { RefreshSupportState(); s.LayoutKind = -1; Layout(); } else RefreshContent(); }
@@ -1152,7 +1126,15 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
         else if (wParam == kStageVerifying)
             SetStatus(Text(IDS_UPDATER_VERIFYING));
         else
-            SetStatus(Text(IDS_UPDATER_PREPARING, s.Version.c_str()));
+        {
+            std::wstring status = Text(IDS_UPDATER_PREPARING, s.Version.c_str());
+            const unsigned done = LOWORD(lParam);
+            const unsigned total = HIWORD(lParam);
+            if (static_cast<int>(lParam) != -1 && total > 0)
+                status += L" " + std::to_wstring(done) + L"/" + std::to_wstring(total) + L" (" +
+                          std::to_wstring(done * 100 / total) + L" %)";
+            SetStatus(status);
+        }
         return 0;
     case WM_APP_PREPARED:
     {

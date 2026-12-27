@@ -25,6 +25,7 @@ struct PluginDarkModeColors
 };
 
 void PluginDarkMode_SetProfileRoot(const wchar_t* root);
+void PluginDarkMode_SetColorProvider(BOOL (*provider)());
 COLORREF PluginDarkMode_GetLinkColor();
 LRESULT PluginDarkMode_DrawLink(LPARAM notification);
 void PluginDarkMode_Initialize();

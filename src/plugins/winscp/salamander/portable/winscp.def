@@ -1,0 +1,5 @@
+LIBRARY winscp
+EXPORTS
+    SalamanderPluginEntry
+    SalamanderPluginGetReqVer
+    SalamanderPluginGetSDKVer

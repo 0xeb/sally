@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <windows.h>
+#include "SalWinTypes.h"
 
 #include <functional>
 #include <string>
@@ -54,5 +54,9 @@ using DownloadProgress = std::function<void(unsigned long long received, unsigne
 
 bool DownloadReleasePackage(IHttpsClient& client, const ReleaseCheckResult& release, IPackageSink& sink,
                             const DownloadProgress& progress, std::string& sha256, ReleaseFailure& failure);
+
+bool DownloadVerifiedPackage(IHttpsClient& client, const std::string& url, unsigned long long expected,
+                             const std::string& expectedSha256, IPackageSink& sink, const DownloadProgress& progress,
+                             std::string& sha256, ReleaseFailure& failure);
 
 }

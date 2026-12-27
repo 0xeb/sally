@@ -3,7 +3,7 @@
 #
 # Self-contained relocatable Linux bundle for sally-qt (target sally_qt_bundle,
 # cmake/sal_qt_frontend_posix.cmake). Run as a script (cmake -P) with:
-#   SAL_PROGRAM_DIR  the built program's folder (sally-qt, lang/, utils/, convert/, plugins/)
+#   SAL_PROGRAM_DIR  the built program's folder (sally-qt, lang/, utils/, convert/, plugins/, doc/)
 #   SAL_BUNDLE       the bundle directory to create (replaced whole)
 #   SAL_QT_PLUGINS   the Qt build's plugins directory
 #   SAL_QT_LIBS      the Qt build's library directory
@@ -20,13 +20,18 @@ file(REMOVE_RECURSE "${SAL_BUNDLE}")
 file(MAKE_DIRECTORY "${SAL_BUNDLE}/bin" "${SAL_BUNDLE}/lib" "${SAL_BUNDLE}/Qt6/plugins")
 
 file(COPY "${SAL_PROGRAM_DIR}/sally-qt" DESTINATION "${SAL_BUNDLE}/bin")
-foreach(_dir lang utils convert plugins)
+foreach(_dir lang utils convert plugins doc)
   if(EXISTS "${SAL_PROGRAM_DIR}/${_dir}")
     file(COPY "${SAL_PROGRAM_DIR}/${_dir}" DESTINATION "${SAL_BUNDLE}/bin")
   endif()
 endforeach()
 
-foreach(_kind platforms styles imageformats iconengines platformthemes xcbglintegrations
+# Fail before dependency collection if the default plugin payload is incomplete.
+set(SAL_PACKAGE_PLUGINS "${SAL_BUNDLE}/bin/plugins")
+set(SAL_PACKAGE_PLATFORM linux)
+include("${CMAKE_CURRENT_LIST_DIR}/scripts/check-package-plugins.cmake")
+
+foreach(_kind platforms styles imageformats iconengines platformthemes printsupport xcbglintegrations
               wayland-decoration-client wayland-graphics-integration-client wayland-shell-integration)
   file(GLOB _found "${SAL_QT_PLUGINS}/${_kind}/*.so")
   list(FILTER _found EXCLUDE REGEX "/libq(minimal|offscreen|linuxfb|vnc)\\.so$")

@@ -679,6 +679,16 @@
 #define IDC_SALMON_FOLDER               6137
 #define IDC_SALMON_RESTART              6139
 #define IDC_SALMON_PROGRESS             6140
+#define IDC_SALMON_UNKNOWN              6141
+#define IDC_SALMON_REPEAT               6142
+#define IDC_SALMON_REPEAT_LABEL         6143
+#define IDC_SALMON_COPY                 6144
+#define IDC_SALMON_SUBMITTED            6145
+#define IDC_SALMON_DISCARD              6146
+#define IDC_SALMON_SELECT               6147
+#define IDC_SALMON_SELECT_LABEL         6148
+#define IDD_SALMON_PREVIEW              6150
+#define IDC_SALMON_PREVIEW_TEXT         6151
 #define IDD_CONFIRMLINKTGTCOPY          6208
 #define IDS_DETAILS                     6209
 #define IDC_DELETEARCHIVEFILES          6210
@@ -776,6 +786,11 @@
 #define IDC_TAB_COLOR_PURPLE 8717
 #define IDC_TAB_COLOR_PINK 8718
 #define IDC_TAB_COLOR_LAST 8718
+
+// The share to open on a server typed without one (the Linux build).
+#define IDD_SELECT_SHARE 8940
+#define IDC_SELECT_SHARE_LABEL 8941
+#define IDC_SELECT_SHARE_LIST 8942
 
 // Folder tree configuration and live retry control.
 #define IDC_TREE_SELECTNEW 8800

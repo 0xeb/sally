@@ -3,6 +3,7 @@
 
 #include "QtMenuBar.h"
 #include "../platform/QtDpiImage.h"
+#include "../dialogs/QtModality.h"
 
 #include "../platform/QtShellIcons.h"
 
@@ -18,8 +19,10 @@
 #include <QMouseEvent>
 #include <QTimer>
 #include <QPainter>
+#include <QPointer>
 
 #include <cstring>
+#include <utility>
 
 namespace sally::qt
 {
@@ -52,13 +55,13 @@ QtMenuBar::QtMenuBar(const std::vector<std::wstring>& labels, const QtMenuFontSp
         QtMenuTrace(QString("application state %1 (loop %2, popup %3)").arg(state).arg(loop_).arg(popup_ != nullptr));
         if (!window()->isVisible())
             return;
-        if (state != Qt::ApplicationActive && (loop_ || popup_ != nullptr))
+        if (state != Qt::ApplicationActive && !foreignWindow_ && (loop_ || popup_ != nullptr))
             ExitLoop();
     });
     menuEndingWatch_ = QtWatchMenuEndingMessages([this](const char* message, unsigned long long wParam) {
         QtMenuTrace(QString("%1 %2").arg(message).arg(wParam));
         const bool cancel = std::strcmp(message, "WM_CANCELMODE") == 0 ||
-                            (std::strcmp(message, "WM_ACTIVATEAPP") == 0 && wParam == 0);
+                            (!foreignWindow_ && std::strcmp(message, "WM_ACTIVATEAPP") == 0 && wParam == 0);
         if (cancel && (loop_ || popup_ != nullptr))
             QTimer::singleShot(0, this, [this] {
                 if ((loop_ || popup_ != nullptr) && window()->isVisible())
@@ -69,7 +72,7 @@ QtMenuBar::QtMenuBar(const std::vector<std::wstring>& labels, const QtMenuFontSp
         QtMenuTrace(QString("focus window %1").arg(focus != nullptr ? focus->objectName() + " " + focus->title() : "none"));
         if (!window()->isVisible())
             return;
-        if (focus == nullptr && (loop_ || popup_ != nullptr))
+        if (focus == nullptr && !foreignWindow_ && (loop_ || popup_ != nullptr))
             ExitLoop();
     });
     for (const std::wstring& label : labels)
@@ -87,6 +90,23 @@ QtMenuBar::~QtMenuBar() = default;
 int QtMenuBar::NeededHeight() const
 {
     return MenuBarHeight(text_.Metrics().height);
+}
+
+int QtMenuBar::NeededHeight(const QtMenuFontSpec& font) { return MenuBarHeight(QtGdiText(font).Metrics().height); }
+
+std::vector<QRect> QtMenuBar::ItemRects(const QtMenuFontSpec& font, const std::vector<std::wstring>& labels)
+{
+    const QtGdiText text(font);
+    const int height = MenuBarHeight(text.Metrics().height);
+    std::vector<QRect> rects;
+    int x = 0;
+    for (const std::wstring& label : labels)
+    {
+        const int w = MenuBarItemWidth(text.TextWidth(label.substr(0, label.find(L'\t'))));
+        rects.emplace_back(x, 1, w, height - 2);
+        x += w;
+    }
+    return rects;
 }
 
 SalAccessibleNode QtMenuBar::AccessibleSelf() const
@@ -153,12 +173,33 @@ void QtMenuBar::SetPopups(const std::vector<std::vector<QtMenuPopupRow>>& popups
 
 void QtMenuBar::OpenPopup(int index, bool selectFirst)
 {
-    if (index < 0 || index >= static_cast<int>(items_.size()) || index >= static_cast<int>(popups_.size()))
+    if (opening_ || index < 0 || index >= static_cast<int>(items_.size()) || index >= static_cast<int>(popups_.size()))
         return;
+    std::vector<QtMenuPopupRow> rows;
+    if (popupSource_)
+    {
+        const QPointer<QtMenuBar> self(this);
+        opening_ = true, openingEnded_ = false;
+        auto asked = popupSource_(index);
+        if (self.isNull())
+            return;
+        opening_ = false;
+        if (!whenOpened_.empty())
+            QTimer::singleShot(0, this, [this] {
+                for (auto& call : std::exchange(whenOpened_, {}))
+                    WhenOpened(std::move(call));
+            });
+        if (!asked)
+            ExitLoop();
+        if (!asked || openingEnded_)
+            return;
+        rows = std::move(*asked);
+    }
+    else
+        rows = popups_[static_cast<size_t>(index)];
     if (popup_ != nullptr)
         popup_->CloseFor("another label opened");
     const QRect r = ItemRects()[static_cast<size_t>(index)];
-    auto rows = popupSource_ ? popupSource_(index) : popups_[static_cast<size_t>(index)];
     if (preparePopups_)
         preparePopups_(rows);
     if (commandEnabled_)
@@ -214,6 +255,14 @@ void QtMenuBar::OpenPopup(int index, bool selectFirst)
         popup_->SelectFirst();
     popup_->SetExclude(QRect(mapToGlobal(r.topLeft()), r.size()));
     popup_->show();
+}
+
+void QtMenuBar::WhenOpened(std::function<void()> call)
+{
+    if (opening_)
+        whenOpened_.push_back(std::move(call));
+    else
+        call();
 }
 
 void QtMenuBar::mousePressEvent(QMouseEvent* event)
@@ -356,6 +405,7 @@ void QtMenuBar::ForceCues(bool force)
 
 void QtMenuBar::ExitLoop()
 {
+    openingEnded_ = true;
     if (popup_ != nullptr)
         popup_->CloseFor("the menu loop ended");
     ForceCues(false);
@@ -380,7 +430,16 @@ int QtMenuBar::MnemonicIndex(int key) const
 
 bool QtMenuBar::eventFilter(QObject* watched, QEvent* event)
 {
-    (void)watched;
+    if (event->type() == QEvent::Leave && (watched == this || watched == windowHandle()) && !loop_ && popup_ == nullptr)
+    {
+        pointer_ = QPoint(-1, -1);
+        if (hot_ != -1)
+        {
+            hot_ = -1;
+            update();
+        }
+        return false;
+    }
     if (event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonPress)
     {
         const QPoint previous = pointer_;
@@ -434,7 +493,7 @@ bool QtMenuBar::eventFilter(QObject* watched, QEvent* event)
             !(top->windowType() == Qt::Popup && ours(top)))
             return false;
     }
-    if (QApplication::activeModalWidget() != nullptr)
+    if (!foreignWindow_ && QtModalOver(window()) != nullptr)
     {
         altPending_ = false;
         return false;

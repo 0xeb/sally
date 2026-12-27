@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "QtDialogControls.h"
+#include "QtActionKeys.h"
 #include <QTextBoundaryFinder>
 #include "QtMonthCalendarPopup.h"
 #include "common/ui/EditLineWrap.h"
@@ -446,7 +447,7 @@ void QtDialogPushButton::PaintSally(QImage& client, bool focused) const
     if ((sallyFlags_ & SallyMore) != 0)
         faceRight -= static_cast<int>(ButtonSprite(":/sally/arrow-more", enabled).width() * 1.3);
     const int faceWidth = faceRight - r.left();
-    if ((sallyFlags_ & SallyColorArrow) != 0)
+    if ((sallyFlags_ & (SallyColorArrow | SallyColor)) != 0)
     {
         static std::map<std::pair<bool, bool>, QImage> arrowSprites;
         QImage& arrowSprite = arrowSprites[{enabled, c.dark}];
@@ -459,7 +460,8 @@ void QtDialogPushButton::PaintSally(QImage& client, bool focused) const
                 arrowSprite = QtSalSvg::RasterizeHeight(file.readAll(), ink, 16 * 10 / 25);
         }
         const int faceLeft = r.left(), faceTop = r.top(), faceEnd = r.left() + r.width(), faceBottom = r.top() + r.height();
-        const int sampleRight = faceEnd - static_cast<int>(arrowSprite.width() * 2.5);
+        const bool arrow = (sallyFlags_ & SallyColorArrow) != 0;
+        const int sampleRight = arrow ? faceEnd - static_cast<int>(arrowSprite.width() * 2.5) : faceEnd;
         const QRect sample(faceLeft, faceTop, std::max(0, sampleRight - faceLeft), r.height());
         Fill(client, sample, c.windowFrame);
         Fill(client, sample.adjusted(1, 1, -1, -1), sampleBack_);
@@ -473,8 +475,9 @@ void QtDialogPushButton::PaintSally(QImage& client, bool focused) const
         DrawClipped(client, sample, [&](QImage& cell, int ox, int oy) {
             sampleFont_->Draw(cell, ox + (sample.width() - w) / 2, oy + (sample.height() - h) / 2, L"ABC", Color(sampleText_), false);
         });
-        QtSalSvg::Blend(client, sampleRight + (faceEnd - sampleRight - static_cast<int>(arrowSprite.width() * 0.6)) / 2,
-                        faceTop + (faceBottom - faceTop - arrowSprite.height()) / 2, arrowSprite);
+        if (arrow)
+            QtSalSvg::Blend(client, sampleRight + (faceEnd - sampleRight - static_cast<int>(arrowSprite.width() * 0.6)) / 2,
+                            faceTop + (faceBottom - faceTop - arrowSprite.height()) / 2, arrowSprite);
         if (focused)
             host_.Painter().FocusRect(client, rect_.adjusted(3, 3, -3, -3), rect_.topLeft());
         return;
@@ -1203,6 +1206,132 @@ SalAccessibleNode QtDialogDateTime::Accessible(bool focused) const
     return node;
 }
 
+namespace
+{
+constexpr std::uint16_t HotKeyShift = 0x0100, HotKeyControl = 0x0200, HotKeyAlt = 0x0400, HotKeyExtended = 0x0800;
+std::uint16_t HotKeyModifiers(Qt::KeyboardModifiers m)
+{
+    return static_cast<std::uint16_t>((m & Qt::ShiftModifier ? HotKeyShift : 0) | (m & Qt::ControlModifier ? HotKeyControl : 0) |
+                                      (m & Qt::AltModifier ? HotKeyAlt : 0));
+}
+std::uint16_t HotKeyModifier(int key)
+{
+    return key == Qt::Key_Shift ? HotKeyShift : key == Qt::Key_Control ? HotKeyControl : key == Qt::Key_Alt ? HotKeyAlt : std::uint16_t{0};
+}
+}
+
+std::wstring QtDialogHotKey::Text() const
+{
+    const std::uint16_t key = hotKey_ != 0 ? hotKey_ : held_;
+    std::wstring text;
+    if ((key & HotKeyControl) != 0)
+        text += L"Ctrl + ";
+    if ((key & HotKeyShift) != 0)
+        text += L"Shift + ";
+    if ((key & HotKeyAlt) != 0)
+        text += L"Alt + ";
+    commands::Chord chord{static_cast<uint16_t>(key & 0xFF), static_cast<uint16_t>((key & HotKeyExtended) != 0 ? commands::Extended : 0)};
+    if (chord.Key != 0)
+        text += QtActionChordText(chord);
+    return text.empty() ? empty_ : text;
+}
+
+void QtDialogHotKey::SetHotKey(std::uint16_t hotKey)
+{
+    hotKey_ = hotKey;
+    held_ = 0;
+    host_.Repaint();
+}
+
+void QtDialogHotKey::Take(std::uint16_t hotKey)
+{
+    const bool changed = hotKey_ != hotKey;
+    hotKey_ = hotKey;
+    host_.Repaint();
+    if (changed)
+        host_.EditUpdated(id_);
+}
+
+bool QtDialogHotKey::FirstKey(const QKeyEvent& event)
+{
+    switch (event.key())
+    {
+    case Qt::Key_Tab:
+    case Qt::Key_Backtab:
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+    case Qt::Key_Escape:
+        return false;
+    case Qt::Key_Backspace:
+    case Qt::Key_Delete:
+    case Qt::Key_Space:
+        Take(0);
+        return true;
+    default:
+        break;
+    }
+    held_ = HotKeyModifiers(event.modifiers()) | HotKeyModifier(event.key());
+    if (HotKeyModifier(event.key()) != 0)
+    {
+        Take(0);
+        return true;
+    }
+    commands::Chord chord = QtActionChord(event);
+#ifndef _WIN32
+    if ((event.modifiers() & Qt::KeypadModifier) == 0)
+        if (const unsigned key = QtSignKey(event.key()); key != 0)
+            chord.Key = static_cast<std::uint16_t>(key);
+#endif
+    if (chord.Key == 0)
+        return false;
+    Take(static_cast<std::uint16_t>(chord.Key | held_ | ((chord.Modifiers & commands::Extended) != 0 ? HotKeyExtended : 0)));
+    return true;
+}
+
+void QtDialogHotKey::KeyUp(const QKeyEvent& event)
+{
+    held_ = static_cast<std::uint16_t>(held_ & ~HotKeyModifier(event.key()));
+    host_.Repaint();
+}
+
+void QtDialogHotKey::FocusChanged(bool)
+{
+    held_ = 0;
+    host_.Repaint();
+}
+
+void QtDialogHotKey::MousePress(const QPoint&, Qt::MouseButton button)
+{
+    if (button == Qt::LeftButton && Enabled())
+        host_.SetFocusToId(id_);
+}
+
+void QtDialogHotKey::Paint(QImage& client, bool focused) const
+{
+    const QtControlPainter& painter = host_.Painter();
+    const QtControlColors& c = painter.Colors();
+    painter.EditFrame(client, rect_, Enabled(), focused);
+    const QRect inner = rect_.adjusted(2, 2, -2, -2);
+    Fill(client, inner, !Enabled() && !c.dark ? c.face : c.window);
+    const QtGdiText& font = TextFont();
+    const std::wstring text = Text();
+    DrawClipped(client, inner, [&](QImage& cell, int ox, int oy) {
+        font.Draw(cell, ox + 1, oy + 1, text, Color(Enabled() ? c.windowText : c.systemGrayText), true);
+        if (focused)
+            Fill(cell, QRect(ox + 1 + font.PlainWidth(text), oy + 1, 1, font.Metrics().height), c.windowText);
+    });
+}
+
+SalAccessibleNode QtDialogHotKey::Accessible(bool focused) const
+{
+    SalAccessibleNode node = QtDialogControl::Accessible(focused);
+    node.role = SalAccessibleRole::HotKeyField;
+    node.name.clear();
+    node.value = Text();
+    node.state.focusable = true;
+    return node;
+}
+
 void QtDialogTrackBar::SetRange(int minimum, int maximum)
 {
     minimum_ = minimum;
@@ -1470,7 +1599,8 @@ void QtDialogGroupBox::Paint(QImage& client, bool) const
     {
         SalRgb named;
         const bool hasColor = painter.GroupBoxTextColor(Enabled(), named);
-        Fill(client, caption, painter.Colors().face);
+        const QtControlColors& c = painter.Colors();
+        Fill(client, caption, host_.ThemedTabPage() && !c.dark ? c.window : c.face);
         DrawClipped(client, caption, [&](QImage& cell, int ox, int oy) {
             text.Draw(cell, ox, oy, text_, Color(ThemedTextColor(hasColor, named, painter.Colors(), Enabled())),
                       !host_.KeyboardCues());
@@ -2627,6 +2757,28 @@ void QtDialogListView::SetItemCount(int count)
     host_.Repaint();
 }
 
+void QtDialogListView::InsertItem(int item)
+{
+    item = std::clamp(item, 0, itemCount_);
+    const auto at = static_cast<std::ptrdiff_t>(item);
+    selected_.insert(selected_.begin() + at, false);
+    checked_.insert(checked_.begin() + at, false);
+    if (focused_ >= item)
+        ++focused_;
+    if (anchor_ >= item)
+        ++anchor_;
+    ++itemCount_;
+    host_.Repaint();
+}
+
+void QtDialogListView::ShowItem(int item)
+{
+    if (item < 0 || item >= itemCount_)
+        return;
+    EnsureVisible(item);
+    host_.Repaint();
+}
+
 void QtDialogListView::SetDisplayInfo(std::function<std::wstring(int, int)> text, std::function<int(int)> image)
 {
     text_ = std::move(text);
@@ -3526,11 +3678,29 @@ SalAccessibleNode QtDialogToolbarHeader::AccessibleItem(int index) const
 
 namespace sally::qt
 {
+namespace
+{
+int ScriptWidth(const QtGdiText& font, const std::wstring& text)
+{
+    const std::vector<int> widths = font.CumulativeWidths(text);
+    return widths.empty() ? 0 : widths.back();
+}
+}
+
 QtDialogMultiEdit::QtDialogMultiEdit(QtDialogHost& host, const DialogControlLayout& item)
     : QtDialogControl(host, item), readOnly_((item.style & 0x0800) != 0),
       wantReturn_((item.style & 0x1000) != 0)
 {
     model_.SetText(item.control->Text);
+}
+
+void QtDialogMultiEdit::Rewrap() const
+{
+    if ((style_ & 0x0080) != 0)
+        return;
+    const int width = std::max(1, FormatRect().width());
+    if (width != model_.Wrap())
+        model_.SetWrap(width, [this](const std::wstring& s) { return ScriptWidth(TextFont(), s); });
 }
 
 int QtDialogMultiEdit::Margin() const
@@ -3540,7 +3710,7 @@ int QtDialogMultiEdit::Margin() const
 
 QRect QtDialogMultiEdit::ClientRect() const
 {
-    QRect r = (style_ & 0x00800000) != 0 ? rect_.adjusted(1, 1, -1, -1) : rect_;
+    QRect r = (style_ & 0x00800000) != 0 ? rect_.adjusted(2, 2, -2, -2) : rect_;
     if ((style_ & 0x00200000) != 0)
         r.setRight(r.right() - ListScrollWidth);
     if ((style_ & 0x00100000) != 0)
@@ -3550,9 +3720,14 @@ QRect QtDialogMultiEdit::ClientRect() const
 
 QRect QtDialogMultiEdit::FormatRect() const
 {
-    const QRect client = ClientRect();
-    return QRect(client.left() + Margin(), client.top() + ((style_ & 0x00800000) != 0 ? 1 : 0),
-                 std::max(0, client.width() - 2 * Margin()), client.height());
+    QRect format = ClientRect();
+    if ((style_ & 0x00800000) != 0)
+    {
+        format.adjust(1, 0, -1, 0);
+        if (format.height() >= TextFont().Metrics().height + 2)
+            format.adjust(0, 1, 0, -1);
+    }
+    return QRect(format.left() + Margin(), format.top(), std::max(0, format.width() - 2 * Margin()), format.height());
 }
 
 int QtDialogMultiEdit::VisibleLines() const
@@ -3562,12 +3737,14 @@ int QtDialogMultiEdit::VisibleLines() const
 
 void QtDialogMultiEdit::ShowCaret()
 {
+    Rewrap();
     const QtGdiText& font = TextFont();
-    model_.ScrollCaret(VisibleLines(), FormatRect().width(), [&font](const std::wstring& s) { return font.PlainWidth(s); });
+    model_.ScrollCaret(VisibleLines(), FormatRect().width(), [&font](const std::wstring& s) { return ScriptWidth(font, s); });
 }
 
 void QtDialogMultiEdit::SetText(const std::wstring& text)
 {
+    Rewrap();
     model_.SetText(text);
     host_.Repaint();
 }
@@ -3594,21 +3771,25 @@ void QtDialogMultiEdit::Changed()
 
 void QtDialogMultiEdit::Paint(QImage& client, bool focused) const
 {
+    Rewrap();
     const QtControlPainter& painter = host_.Painter();
     const QtControlColors& c = painter.Colors();
     const bool still = readOnly_ || !Enabled();
     if ((style_ & 0x00800000) != 0)
         painter.EditFrame(client, rect_, Enabled(), readOnly_);
     const QRect inner = ClientRect();
-    Fill(client, inner, still && !c.dark ? c.face : c.window);
-    const QRect format = FormatRect();
+    const bool onFace = still && !c.dark && !host_.ThemedTabPage();
+    Fill(client, (style_ & 0x00800000) != 0 ? rect_.adjusted(1, 1, -1, -1) : rect_, still && !c.dark ? c.face : c.window);
+    Fill(client, inner, onFace ? c.face : c.window);
+    const QRect format = FormatRect().intersected(inner);
     const QtGdiText& font = TextFont();
     const int lineHeight = std::max(1, font.Metrics().height);
     const QColor ink = Color(Enabled() ? c.windowText : c.systemGrayText);
     if (format.width() > 0 && format.height() > 0)
     {
         QImage view = MakePaintImage(format.size(), client.devicePixelRatio());
-        view.fill(Color(still && !c.dark ? c.face : c.window));
+        const QColor ground = Color(onFace ? c.face : c.window);
+        view.fill(ground);
         const int start = model_.SelectionStart(), end = model_.SelectionEnd();
         const int last = std::min(model_.LineCount(), model_.FirstVisible() + VisibleLines() + 1);
         for (int line = model_.FirstVisible(); line < last; line++)
@@ -3616,25 +3797,25 @@ void QtDialogMultiEdit::Paint(QImage& client, bool focused) const
             const int y = (line - model_.FirstVisible()) * lineHeight;
             const std::wstring text = model_.Line(line);
             const int from = model_.LineStart(line);
-            font.DrawPlain(view, -model_.XOffset(), y, text, ink);
+            font.DrawScript(view, -model_.XOffset(), y, text, ink, ground);
             const int a = std::clamp(start - from, 0, static_cast<int>(text.size()));
             const int b = std::clamp(end - from, 0, static_cast<int>(text.size()));
             if (focused && b > a)
             {
-                const int x0 = font.PlainWidth(text.substr(0, static_cast<size_t>(a))) - model_.XOffset();
+                const int x0 = ScriptWidth(font, text.substr(0, static_cast<size_t>(a))) - model_.XOffset();
                 const std::wstring part = text.substr(static_cast<size_t>(a), static_cast<size_t>(b - a));
-                Fill(view, QRect(x0, y, font.PlainWidth(part), lineHeight), c.highlight);
-                font.DrawPlain(view, x0, y, part, Color(c.highlightText));
+                Fill(view, QRect(x0, y, ScriptWidth(font, part), lineHeight), c.highlight);
+                font.DrawScript(view, x0, y, part, Color(c.highlightText), Color(c.highlight));
             }
         }
         if (focused && Enabled())
         {
-            const int line = model_.LineOf(model_.Caret());
+            const int line = model_.CaretLine();
             if (line >= model_.FirstVisible() && line < last)
             {
                 const std::wstring before =
                     model_.Line(line).substr(0, static_cast<size_t>(model_.Caret() - model_.LineStart(line)));
-                Fill(view, QRect(font.PlainWidth(before) - model_.XOffset(), (line - model_.FirstVisible()) * lineHeight, 1, lineHeight),
+                Fill(view, QRect(ScriptWidth(font, before) - model_.XOffset(), (line - model_.FirstVisible()) * lineHeight, 1, lineHeight),
                      c.windowText);
             }
         }
@@ -3648,7 +3829,7 @@ void QtDialogMultiEdit::Paint(QImage& client, bool focused) const
         look.window = true;
         look.dragging = thumbDrag_ == 1;
         const ScrollBarInfo info = VerticalInfo();
-        look.enabled = info.page < info.max - info.min + 1;
+        look.enabled = Enabled();
         const QRect bar = VerticalBar();
         look.parts = ScrollBarLayoutFor(bar.height(), ListScrollWidth, ScrollBarMinThumb96, info);
         painter.ScrollBar(client, bar, look);
@@ -3660,7 +3841,7 @@ void QtDialogMultiEdit::Paint(QImage& client, bool focused) const
         look.window = true;
         look.dragging = thumbDrag_ == 2;
         const ScrollBarInfo info = HorizontalInfo();
-        look.enabled = info.page < info.max - info.min + 1;
+        look.enabled = Enabled();
         const QRect bar = HorizontalBar();
         look.parts = ScrollBarLayoutFor(bar.width(), ListScrollWidth, ScrollBarMinThumb96, info);
         painter.ScrollBar(client, bar, look);
@@ -3678,9 +3859,10 @@ void QtDialogMultiEdit::KeyWishes(DialogKeyControl& key) const
 
 bool QtDialogMultiEdit::KeyPress(int key, Qt::KeyboardModifiers modifiers, const std::wstring& text)
 {
+    Rewrap();
     const bool shift = (modifiers & Qt::ShiftModifier) != 0, ctrl = (modifiers & Qt::ControlModifier) != 0;
     const QtGdiText& font = TextFont();
-    const auto width = [&font](const std::wstring& s) { return font.PlainWidth(s); };
+    const auto width = [&font](const std::wstring& s) { return ScriptWidth(font, s); };
     bool edited = false;
     switch (key)
     {
@@ -3743,7 +3925,7 @@ QRect QtDialogMultiEdit::HorizontalBar() const
 
 ScrollBarInfo QtDialogMultiEdit::VerticalInfo() const
 {
-    return ScrollBarNormalized(0, model_.LineCount() - 1, VisibleLines(), model_.FirstVisible(), false);
+    return ScrollBarNormalized(0, model_.LineCount() - 1, VisibleLines(), model_.FirstVisible(), true);
 }
 
 ScrollBarInfo QtDialogMultiEdit::HorizontalInfo() const
@@ -3751,8 +3933,8 @@ ScrollBarInfo QtDialogMultiEdit::HorizontalInfo() const
     const QtGdiText& font = TextFont();
     int widest = 0;
     for (int line = 0; line < model_.LineCount(); line++)
-        widest = std::max(widest, font.PlainWidth(model_.Line(line)));
-    return ScrollBarNormalized(0, std::max(0, widest - 1), FormatRect().width(), model_.XOffset(), false);
+        widest = std::max(widest, ScriptWidth(font, model_.Line(line)));
+    return ScrollBarNormalized(0, std::max(0, widest - 1), FormatRect().width(), model_.XOffset(), true);
 }
 
 void QtDialogMultiEdit::ScrollToLine(int first)
@@ -3815,6 +3997,7 @@ bool QtDialogMultiEdit::Wheel(const QPoint&, const QPoint& angleDelta)
 
 void QtDialogMultiEdit::MousePress(const QPoint& p, Qt::MouseButton button)
 {
+    Rewrap();
     if (button != Qt::LeftButton || !Enabled())
         return;
     const QRect vertical = VerticalBar(), horizontal = HorizontalBar();
@@ -3863,8 +4046,8 @@ void QtDialogMultiEdit::MousePress(const QPoint& p, Qt::MouseButton button)
     const int line = std::clamp(model_.FirstVisible() + (p.y() - format.top()) / std::max(1, font.Metrics().height), 0,
                                 model_.LineCount() - 1);
     const int column = model_.ColumnAt(line, p.x() - format.left() + model_.XOffset(),
-                                       [&font](const std::wstring& s) { return font.PlainWidth(s); });
-    model_.MoveTo(model_.LineStart(line) + column, (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) != 0);
+                                       [&font](const std::wstring& s) { return ScriptWidth(font, s); });
+    model_.MoveToLine(line, column, (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) != 0);
     host_.Repaint();
 }
 

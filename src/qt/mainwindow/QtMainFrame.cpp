@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "../dialogs/QtDialogHost.h"
+#include "common/diagnostics/DiagnosticReport.h"
 #include "../dialogs/QtDialogControls.h"
 #include "web_help_url.h"
 #include <QPointer>
@@ -406,6 +407,7 @@ bool QtMainFrame::FinalizeBeforeShow(QtPlatformBootstrap& bootstrap)
             self->OpenManual(static_cast<int>(WebHelpRequest::Topic), helpId, false);
     });
     dispatchMenu_ = [this, client](unsigned id) {
+        sally::diagnostics::RecordActivity(sally::diagnostics::Activity::Command, static_cast<std::uint16_t>(id));
         if (!client->TreeAllowsCommand(id))
             return;
         if (client->SwitchingTabs() && id != CM_EXIT && id != CM_SAVECONFIG)
@@ -773,9 +775,11 @@ bool QtMainFrame::FinalizeBeforeShow(QtPlatformBootstrap& bootstrap)
             const MenuBarPaletteColors barPalette = bootstrap.MenuBarPalette(spec_.theme);
             const QImage arrow = QtMenuPopup::ArrowGlyph(menuFont, spec_.menuBar.arrowFile);
             const std::wstring action = spec_.menuBar.executeAction;
+            const auto names = spec_.client.accessible;
             mainClient_->SetMenuBarMaker([=](const std::vector<std::wstring>& labels,
                                              const std::vector<std::vector<QtMenuPopupRow>>& rows, QWidget* parent) {
                 auto* bar = new QtMenuBar(labels, menuFont, cues, barPalette, parent);
+                bar->SetAccessibleNames(names.menuBar, names.open);
                 bar->SetPopups(rows, popupColors, images, arrow, action);
                 return bar;
             });
@@ -940,6 +944,7 @@ bool QtMainFrame::FinalizeBeforeShow(QtPlatformBootstrap& bootstrap)
     images_ = images;
     SetupPanelToolBars();
     envFont_ = bootstrap.EnvFont();
+    menuFont_ = bootstrap.MenuFont();
     dark_ = dark;
     setProperty("themeDark", dark);
     bars_ = spec_.bars;

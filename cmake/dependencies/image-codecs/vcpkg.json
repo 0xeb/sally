@@ -1,0 +1,14 @@
+{
+  "name": "sally-qt-image-codecs",
+  "version-string": "0.1.0",
+  "builtin-baseline": "0d9d4684352ba8de70bdf251c6fc9a3c464fa12b",
+  "dependencies": [
+    { "name": "libjpeg-turbo", "default-features": false },
+    { "name": "libpng", "default-features": false },
+    { "name": "giflib", "default-features": false },
+    { "name": "tiff", "default-features": false, "features": ["jpeg", "zip"] },
+    { "name": "libwebp", "default-features": false },
+    { "name": "jxrlib", "default-features": false },
+    { "name": "zlib", "default-features": false }
+  ]
+}

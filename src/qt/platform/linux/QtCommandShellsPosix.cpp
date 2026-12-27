@@ -178,6 +178,10 @@ private:
             return false;
         }
         const std::string text = SalUtf8FromWide(sally::usermenu::ShellScript(runs, keepOpen));
+#ifdef __APPLE__
+        if (window)
+            ::fchmod(fd, S_IRWXU);
+#endif
         const bool written = ::write(fd, text.data(), text.size()) == static_cast<ssize_t>(text.size());
         const int writeError = errno;
         ::close(fd);

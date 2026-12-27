@@ -69,10 +69,61 @@ def locales(value, maximum, tags=None, publication=False):
         text(record["markdown"], maximum)
 
 
+PACKAGE_FIELDS = {"line", "os", "arch", "channel", "name", "size", "sha256", "root", "entry"}
+PACKAGE_LINES = {"native": {"windows"}, "qt": {"windows", "linux", "macos"}}
+SHA256 = re.compile(r"[0-9a-f]{64}")
+CHANNEL = re.compile(r"[a-z]{0,16}")
+RELATIVE = re.compile(r"(?:\.|[A-Za-z0-9._ -]+(?:/[A-Za-z0-9._ -]+)*)")
+
+
+def validate_packages(model):
+    """kind sally-packages: the release's packages, each with its SHA-256, for an updater to verify a download
+    against (Sally Qt from 1.0.55; signed with the content key like the release metadata)"""
+    if set(model) != {"schema_version", "kind", "release_version", "packages"}:
+        fail("invalid package manifest fields")
+    version = model.get("release_version")
+    if not isinstance(version, str) or not VERSION.fullmatch(version):
+        fail("invalid release version")
+    packages = model.get("packages")
+    if not isinstance(packages, list) or not 1 <= len(packages) <= 64:
+        fail("invalid package array")
+    seen = set()
+    for package in packages:
+        if not isinstance(package, dict) or set(package) != PACKAGE_FIELDS:
+            fail("invalid package entry fields")
+        line, system, arch = package["line"], package["os"], package["arch"]
+        if line not in PACKAGE_LINES or system not in PACKAGE_LINES[line] or arch not in {"x64", "x86", "arm64"}:
+            fail("invalid package line, system or architecture")
+        if not isinstance(package["channel"], str) or not CHANNEL.fullmatch(package["channel"]):
+            fail("invalid package channel")
+        name = package["name"]
+        if not isinstance(name, str) or not name.endswith(".zip") or "/" in name or "\\" in name or not 5 <= len(name) <= 128:
+            fail("invalid package name")
+        if type(package["size"]) is not int or not 0 < package["size"] <= 1 << 31:
+            fail("invalid package size")
+        if not isinstance(package["sha256"], str) or not SHA256.fullmatch(package["sha256"]):
+            fail("invalid package SHA-256")
+        for key in ("root", "entry"):
+            value = package[key]
+            if not isinstance(value, str) or not RELATIVE.fullmatch(value) or ".." in value.split("/"):
+                fail("invalid package " + key)
+        identity = (line, system, arch, package["channel"])
+        if identity in seen:
+            fail("duplicate package")
+        seen.add(identity)
+    if len({p["name"] for p in packages}) != len(packages):
+        fail("duplicate package name")
+    if len(encoded(model)) > 512 * 1024:
+        fail("metadata exceeds 512 KiB")
+    return model
+
+
 def validate_runtime(model, tags=None, publication=False):
     if not isinstance(model, dict) or type(model.get("schema_version")) is not int or model["schema_version"] != 1:
         fail("unsupported metadata schema")
     kind = model.get("kind")
+    if kind == "sally-packages":
+        return validate_packages(model)
     if kind == "sally-release-metadata":
         if not isinstance(model.get("release_version"), str) or not VERSION.fullmatch(model["release_version"]):
             fail("invalid release version")

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <windows.h>
+#include "SalWinTypes.h"
 
 #include <string>
 #include <cstdint>
@@ -39,6 +39,9 @@ struct UpdaterCommand
     bool Relaunch = true;
     bool Elevated = false;
     bool Notify = false;
+    bool Progress = false;
+    std::wstring Root;
+    std::wstring Entry;
     bool Yes = false;
     bool Auto = false;
     uint64_t AppearanceOwner = 0;
@@ -46,6 +49,7 @@ struct UpdaterCommand
 };
 
 bool ParseUpdaterCommand(const std::vector<std::wstring>& args, UpdaterCommand& command, std::wstring& error);
+bool IsInsideRelativePath(const std::wstring& path);
 std::wstring FormatUpdaterCommand(const UpdaterCommand& command);
 std::wstring QuoteCommandLineArgument(const std::wstring& argument);
 

@@ -35,6 +35,7 @@ enum class SalAccessibleRole : int
     CheckButton = 0x2C,
     Grouping = 0x14,
     ProgressBar = 0x30,
+    HotKeyField = 0x32,
     Slider = 0x33,
     SpinButton = 0x34,
     Outline = 0x23,

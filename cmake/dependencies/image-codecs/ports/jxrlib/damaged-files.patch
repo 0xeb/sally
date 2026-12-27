@@ -1,0 +1,399 @@
+diff --git a/image/decode/segdec.c b/image/decode/segdec.c
+index fb83f2b..80f8e4e 100644
+--- a/image/decode/segdec.c
++++ b/image/decode/segdec.c
+@@ -529,6 +529,8 @@ static _FORCEINLINE Int DecodeBlockHighpass (const Bool bChroma, struct CAdaptiv
+     while (iSRn != 0) {
+         iSR = iSRn & 1;
+         if (iSR == 0) {
++            if (iLoc == 0) /* a damaged stream went past the last coefficient */
++                return 16;
+             iLoc += DecodeSignificantRun (15 - iLoc, pAHexpt[0], pIO);
+             if (iLoc >= 16)
+                 return 16;
+diff --git a/image/decode/strdec.c b/image/decode/strdec.c
+index 83ef03a..45da3d1 100644
+--- a/image/decode/strdec.c
++++ b/image/decode/strdec.c
+@@ -287,18 +287,21 @@ Int readPackets(CWMImageStrCodec * pSC)
+     if(pSC->m_bCtxLeft && pSC->m_bCtxTop && pSC->m_bSecondary == FALSE){
+         CCodingContext *pContext = &pSC->m_pCodingContext[pSC->cTileColumn];
+         
+-        readTileHeaderDC(pSC, pContext->m_pIODC);
+-        if(pSC->m_pNextSC != NULL)
+-            readTileHeaderDC(pSC->m_pNextSC, pContext->m_pIODC);
++        if(readTileHeaderDC(pSC, pContext->m_pIODC) != ICERR_OK)
++            return ICERR_ERROR;
++        if(pSC->m_pNextSC != NULL && readTileHeaderDC(pSC->m_pNextSC, pContext->m_pIODC) != ICERR_OK)
++            return ICERR_ERROR;
+         if(pSC->cSB > 1){
+-            readTileHeaderLP(pSC, pContext->m_pIOLP);
+-            if(pSC->m_pNextSC != NULL)
+-                readTileHeaderLP(pSC->m_pNextSC, pContext->m_pIOLP);
++            if(readTileHeaderLP(pSC, pContext->m_pIOLP) != ICERR_OK)
++                return ICERR_ERROR;
++            if(pSC->m_pNextSC != NULL && readTileHeaderLP(pSC->m_pNextSC, pContext->m_pIOLP) != ICERR_OK)
++                return ICERR_ERROR;
+         }
+         if(pSC->cSB > 2){
+-            readTileHeaderHP(pSC, pContext->m_pIOAC);
+-            if(pSC->m_pNextSC != NULL)
+-                readTileHeaderHP(pSC->m_pNextSC, pContext->m_pIOAC);
++            if(readTileHeaderHP(pSC, pContext->m_pIOAC) != ICERR_OK)
++                return ICERR_ERROR;
++            if(pSC->m_pNextSC != NULL && readTileHeaderHP(pSC->m_pNextSC, pContext->m_pIOAC) != ICERR_OK)
++                return ICERR_ERROR;
+         }
+     }
+ 
+@@ -2496,7 +2499,8 @@ Int StrIODecInit(CWMImageStrCodec* pSC)
+     
+     attachISRead(pSC->pIOHeader, pSC->WMISCP.pWStream, pSC);
+ 
+-    readIndexTable(pSC);
++    if(readIndexTable(pSC) != ICERR_OK)
++        return ICERR_ERROR;
+ 
+     if(pSC->WMISCP.bVerbose){
+         U32 i, j;
+@@ -2840,6 +2844,7 @@ Int ReadImagePlaneHeader(CWMImageInfo* pII, CWMIStrCodecParam *pSCP,
+ 
+     // subbands
+     pSCP->sbSubband = getBit32_SB(pSB, 4);
++    FailIf(pSCP->sbSubband > SB_ISOLATED, WMP_errUnsupportedFormat);
+ 
+ // color parameters
+     switch (pSC->cfColorFormat) {
+@@ -2871,8 +2876,8 @@ Int ReadImagePlaneHeader(CWMImageInfo* pII, CWMIStrCodecParam *pSCP,
+         case CMYK:
+             pSC->cNumChannels = 4;
+             break;
+-        default:
+-            break;
++        default: /* no channels at all */
++            FailIf(TRUE, WMP_errUnsupportedFormat);
+     }
+ 
+ // float and 32s additional parameters
+@@ -2962,7 +2967,7 @@ Int ReadWMIHeader(
+ // 0
+     /** signature **/
+     Call(pWS->Read(pWS, szMS, sizeof(szMS)));
+-    FailIf(szMS != (U8 *) strstr((char *) szMS, "WMPHOTO"), WMP_errUnsupportedFormat);
++    FailIf(memcmp(szMS, "WMPHOTO", 8) != 0, WMP_errUnsupportedFormat); /* with its ending NUL */
+     //================================
+     Call(attach_SB(pSB, pWS));
+ 
+@@ -3040,6 +3045,14 @@ pSCP->bdBitDepth = BD_LONG; // remove when optimization is done
+     for(i = 0; i < pSCP->cNumOfSliceMinus1H; i ++){ // width in MB of vertical slices, not needed for last slice!
+         pSCP->uiTileY[i + 1] = (U32) getBit32_SB(pSB, bAbbreviatedHeader ? 8 : 16) + pSCP->uiTileY[i];
+     }
++    {   /* every tile has a width and a height, and starts inside the picture */
++        const size_t cmbX = (pII->cWidth + (size_t)15) / 16, cmbY = (pII->cHeight + (size_t)15) / 16;
++        /* a window adds up to 63 pixels on each side, which is checked when the rows are laid out */
++        for(i = 1; i <= pSCP->cNumOfSliceMinus1V; i ++)
++            FailIf(pSCP->uiTileX[i] <= pSCP->uiTileX[i - 1] || pSCP->uiTileX[i] >= cmbX + (bInscribed ? 8 : 0), WMP_errInvalidParameter);
++        for(i = 1; i <= pSCP->cNumOfSliceMinus1H; i ++)
++            FailIf(pSCP->uiTileY[i] <= pSCP->uiTileY[i - 1] || pSCP->uiTileY[i] >= cmbY + (bInscribed ? 8 : 0), WMP_errInvalidParameter);
++    }
+     if (bTileStretch) {  // no handling of tile stretching enabled as of now
+         for (i = 0; i < (pSCP->cNumOfSliceMinus1V + 1) * (pSCP->cNumOfSliceMinus1H + 1); i++)
+             getBit32_SB(pSB, 8);
+@@ -3337,8 +3350,7 @@ Int ImageStrDecInit(
+         cb = sizeof(*pNextSC) + (128 - 1) + cbMacBlockStride * cMacBlock * 2;
+         // if primary image is safe to allocate, alpha channel is certainly safe
+         pb = malloc(cb);
+-        if(pb == NULL)
+-            return WMP_errOutOfMemory;
++        FailIf(pb == NULL, WMP_errOutOfMemory);
+         memset(pb, 0, cb);
+         //================================================
+         pNextSC = (CWMImageStrCodec*)pb; pb += sizeof(*pNextSC);
+@@ -3346,7 +3358,9 @@ Int ImageStrDecInit(
+         // read plane header of second image plane
+         Call(attach_SB(&SB, pSCP->pWStream));
+         InitializeStrDec(pNextSC, &SC.m_param, &SC);
+-        ReadImagePlaneHeader(&pNextSC->WMII, &pNextSC->WMISCP, &pNextSC->m_param, &SB);
++        FailIf(ICERR_OK != ReadImagePlaneHeader(&pNextSC->WMII, &pNextSC->WMISCP, &pNextSC->m_param, &SB), WMP_errUnsupportedFormat);
++        /* the alpha plane is one channel and has the bands of the picture */
++        FailIf(pNextSC->m_param.cfColorFormat != Y_ONLY || pNextSC->WMISCP.sbSubband != pSC->WMISCP.sbSubband, WMP_errUnsupportedFormat);
+         detach_SB(&SB);
+ 
+         // 2. initialize pNextSC
+@@ -3402,6 +3416,13 @@ Int ImageStrDecInit(
+     PERFTIMER_STOP(pSC->m_fMeasurePerf, pSC->m_ptEncDecPerf);
+ 
+ Cleanup:
++    if (WMP_errSuccess != err && pSC != NULL) {
++        /* give back whatever was set up before the failure */
++        pSC->m_pNextSC = pNextSC;
++        StrDecTerm(pSC);
++        free(pNextSC);
++        free(pSC);
++    }
+     return WMP_errSuccess == err ? ICERR_OK : ICERR_ERROR;
+ }
+ 
+@@ -3621,6 +3642,7 @@ Int ImageStrDecTerm(
+     PERFTIMER_DELETE(pSC->m_fMeasurePerf, pSC->m_ptEncDecPerf);
+     PERFTIMER_DELETE(pSC->m_fMeasurePerf, pSC->m_ptEndToEndPerf);
+ 
++    free(pSC->m_pNextSC);
+     free(pSC);
+ 
+     return ICERR_OK;
+diff --git a/image/sys/strcodec.c b/image/sys/strcodec.c
+index c746d6f..eb9a369 100644
+--- a/image/sys/strcodec.c
++++ b/image/sys/strcodec.c
+@@ -812,6 +812,9 @@ Void freeTileInfo(CWMImageStrCodec * pSC)
+ {
+     size_t iTile;
+ 
++    if(pSC->pTile == NULL)
++        return;
++
+     if((pSC->m_param.uQPMode & 1) != 0) // not DC uniform
+         for(iTile = 0; iTile <= pSC->WMISCP.cNumOfSliceMinus1V; iTile ++)
+             freeQuantizer(pSC->pTile[iTile].pQuantizerDC);
+@@ -1123,6 +1126,9 @@ ERR detachISRead(CWMImageStrCodec* pSC, BitIOInfo* pIO)
+     struct WMPStream* pWS = pIO->pWS;
+     size_t cbRemain = 0;
+ 
++    if (NULL == pWS) /* never attached */
++        return err;
++
+     // we can ONLY detach IStream at byte boundary
+     flushToByte(pIO);
+     assert(0 == (pIO->cBitsUsed % 8));
+diff --git a/jxrgluelib/JXRGlueJxr.c b/jxrgluelib/JXRGlueJxr.c
+index 1745acf..4dfedd9 100644
+--- a/jxrgluelib/JXRGlueJxr.c
++++ b/jxrgluelib/JXRGlueJxr.c
+@@ -1558,7 +1558,7 @@ ERR ParsePFDEntry(
+             Call(pWS->Read(pWS, pGuid + 8, 8));
+                 
+             PI.pGUIDPixFmt = &pID->guidPixFormat;
+-            PixelFormatLookup(&PI, LOOKUP_FORWARD);
++            Call(PixelFormatLookup(&PI, LOOKUP_FORWARD));
+ 
+             pID->WMP.bHasAlpha = !!(PI.grBit & PK_pixfmtHasAlpha);
+             pID->WMP.wmiI.cBitsPerUnit = PI.cbitUnit;
+@@ -1569,7 +1569,7 @@ ERR ParsePFDEntry(
+ 
+         case WMP_tagTransformation:
+             FailIf(1 != uCount, WMP_errUnsupportedFormat);
+-            assert(uValue < O_MAX);
++            FailIf(uValue >= O_MAX, WMP_errUnsupportedFormat);
+             pID->WMP.fOrientationFromContainer = TRUE;
+             pID->WMP.oOrientationFromContainer = uValue;
+             break;
+@@ -1650,102 +1650,22 @@ ERR ParsePFDEntry(
+         case WMP_tagAlphaDataDiscard:
+             break;
+ 
+-        // Descriptive Metadata
++        // Descriptive Metadata: the caller reads the container's own tags
+         case WMP_tagImageDescription:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarImageDescription));
+-            assert(DPKVT_LPSTR == pID->WMP.sDescMetadata.pvarImageDescription.vt);
+-            break;
+-
+         case WMP_tagCameraMake:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarCameraMake));
+-            assert(DPKVT_LPSTR == pID->WMP.sDescMetadata.pvarCameraMake.vt);
+-            break;
+-
+         case WMP_tagCameraModel:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarCameraModel));
+-            assert(DPKVT_LPSTR == pID->WMP.sDescMetadata.pvarCameraModel.vt);
+-            break;
+-
+         case WMP_tagSoftware:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarSoftware));
+-            assert(DPKVT_LPSTR == pID->WMP.sDescMetadata.pvarSoftware.vt);
+-            break;
+-
+         case WMP_tagDateTime:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarDateTime));
+-            assert(DPKVT_LPSTR == pID->WMP.sDescMetadata.pvarDateTime.vt);
+-            break;
+-
+         case WMP_tagArtist:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarArtist));
+-            assert(DPKVT_LPSTR == pID->WMP.sDescMetadata.pvarArtist.vt);
+-            break;
+-
+         case WMP_tagCopyright:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarCopyright));
+-            assert(DPKVT_LPSTR == pID->WMP.sDescMetadata.pvarCopyright.vt);
+-            break;
+-
+         case WMP_tagRatingStars:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarRatingStars));
+-            assert(DPKVT_UI2 == pID->WMP.sDescMetadata.pvarRatingStars.vt);
+-            break;
+-
+         case WMP_tagRatingValue:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarRatingValue));
+-            assert(DPKVT_UI2 == pID->WMP.sDescMetadata.pvarRatingValue.vt);
+-            break;
+-
+         case WMP_tagCaption:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarCaption));
+-            assert((DPKVT_BYREF | DPKVT_UI1) == pID->WMP.sDescMetadata.pvarCaption.vt);
+-
+-            // Change type from C-style byte array to LPWSTR
+-            assert((U8*)pID->WMP.sDescMetadata.pvarCaption.VT.pwszVal ==
+-                pID->WMP.sDescMetadata.pvarCaption.VT.pbVal);
+-            assert(0 == pID->WMP.sDescMetadata.pvarCaption.VT.pwszVal[uCount/sizeof(U16) - 1]); // Confirm null-term
+-            //  make sure null term (ReadPropvar allocated enough space for this)
+-            pID->WMP.sDescMetadata.pvarCaption.VT.pwszVal[uCount/sizeof(U16)] = 0;
+-            pID->WMP.sDescMetadata.pvarCaption.vt = DPKVT_LPWSTR;
+-            break;
+-
+         case WMP_tagDocumentName:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarDocumentName));
+-            assert(DPKVT_LPSTR == pID->WMP.sDescMetadata.pvarDocumentName.vt);
+-            break;
+-
+         case WMP_tagPageName:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarPageName));
+-            assert(DPKVT_LPSTR == pID->WMP.sDescMetadata.pvarPageName.vt);
+-            break;
+-
+         case WMP_tagPageNumber:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarPageNumber));
+-            assert(DPKVT_UI4 == pID->WMP.sDescMetadata.pvarPageNumber.vt);
+-            break;
+-
+         case WMP_tagHostComputer:
+-            CallIgnoreError(errTmp, ReadPropvar(pWS, uType, uCount, uValue,
+-                &pID->WMP.sDescMetadata.pvarHostComputer));
+-            assert(DPKVT_LPSTR == pID->WMP.sDescMetadata.pvarHostComputer.vt);
+-            break;
+-
+         default:
+-            fprintf(stderr, "Unrecognized WMPTag: %d(%#x), %d, %d, %#x" CRLF,
+-                (int)uTag, (int)uTag, (int)uType, (int)uCount, (int)uValue);
+             break;
+     }
+ 
+@@ -1804,7 +1724,7 @@ ERR ReadContainer(
+     //================================
+     // Header
+     Call(pWS->Read(pWS, szSig, sizeof(szSig))); offPos += 2;
+-    FailIf(szSig != strstr(szSig, "II"), WMP_errUnsupportedFormat);
++    FailIf(szSig[0] != 'I' || szSig[1] != 'I', WMP_errUnsupportedFormat);
+ 
+     Call(GetUShort(pWS, offPos, &uWmpID)); offPos += 2;
+     FailIf(WMP_valWMPhotoID != (0x00FF & uWmpID), WMP_errUnsupportedFormat);
+@@ -1853,7 +1773,14 @@ ERR PKImageDecode_Initialize_WMP(
+     pID->WMP.fFirstNonZeroDecode = FALSE;
+ 
+     FailIf(ICERR_OK != ImageStrDecGetInfo(&pID->WMP.wmiI, &pID->WMP.wmiSCP), WMP_errFail);
+-    assert(Y_ONLY <= pID->WMP.wmiSCP.cfColorFormat && pID->WMP.wmiSCP.cfColorFormat < CFT_MAX);
++    FailIf(pID->WMP.wmiSCP.cfColorFormat < Y_ONLY || pID->WMP.wmiSCP.cfColorFormat >= CFT_MAX, WMP_errUnsupportedFormat);
++    {
++        /* the pixels are written as the container's format says: the stream must hold the same kind */
++        PKPixelInfo PI;
++        PI.pGUIDPixFmt = &pID->guidPixFormat;
++        Call(PixelFormatLookup(&PI, LOOKUP_FORWARD));
++        FailIf(PI.bdBitDepth != pID->WMP.wmiI.bdBitDepth, WMP_errUnsupportedFormat);
++    }
+     assert(BD_SHORT == pID->WMP.wmiSCP.bdBitDepth || BD_LONG == pID->WMP.wmiSCP.bdBitDepth);
+ 
+     // If HD Photo container provided an orientation, this should override bitstream orientation
+@@ -1995,7 +1922,8 @@ ERR PKImageDecode_Copy_WMP(
+             pID->WMP.cLinesDecoded = 0;
+             pID->WMP.cLinesCropped = 0;
+             pID->WMP.fFirstNonZeroDecode = FALSE;
+-            FailIf(ICERR_OK != ImageStrDecTerm(pID->WMP.ctxSC), WMP_errFail);   
++            FailIf(ICERR_OK != ImageStrDecTerm(pID->WMP.ctxSC), WMP_errFail);
++            pID->WMP.ctxSC = NULL;
+             Call(pID->WMP.wmiSCP.pWStream->SetPos(pID->WMP.wmiSCP.pWStream, pID->WMP.cMarker));
+             FailIf(ICERR_OK != ImageStrDecInit(&pID->WMP.wmiI, &pID->WMP.wmiSCP, &pID->WMP.ctxSC), WMP_errFail);
+         }
+@@ -2046,7 +1974,8 @@ ERR PKImageDecode_Copy_WMP(
+ 
+         // If we're past the top of the image, then we're done, so terminate.
+         if (linesperMBRow * (cMBRow - 1) >= (U32) pID->WMP.cLinesCropped + pID->WMP.wmiI.cROIHeight) {
+-            FailIf(ICERR_OK != ImageStrDecTerm(pID->WMP.ctxSC), WMP_errFail);        
++            FailIf(ICERR_OK != ImageStrDecTerm(pID->WMP.ctxSC), WMP_errFail);
++            pID->WMP.ctxSC = NULL;
+         }
+         pID->WMP.DecoderCurrMBRow = cMBRow; // Set to next possible MBRow that is decodable
+ 
+@@ -2054,6 +1983,7 @@ ERR PKImageDecode_Copy_WMP(
+         FailIf(ICERR_OK != ImageStrDecInit(&pID->WMP.wmiI, &pID->WMP.wmiSCP, &pID->WMP.ctxSC), WMP_errFail);
+         FailIf(ICERR_OK != ImageStrDecDecode(pID->WMP.ctxSC, &wmiBI), WMP_errFail);
+         FailIf(ICERR_OK != ImageStrDecTerm(pID->WMP.ctxSC), WMP_errFail);
++        pID->WMP.ctxSC = NULL;
+ #endif //REENTRANT_MODE
+ 
+         if(pID->WMP.bHasAlpha)//planar alpha
+@@ -2099,6 +2029,14 @@ ERR PKImageDecode_Copy_WMP(
+ 
+         pID->WMP.wmiSCP_Alpha.fMeasurePerf = TRUE;
+         Call(pWS->SetPos(pWS, pID->WMP.wmiDEMisc.uAlphaOffset));
++        {
++            /* the alpha plane is a picture of its own: one gray channel of the same size and depth */
++            CWMImageInfo alphaInfo = pID->WMP.wmiI_Alpha;
++            CWMIStrCodecParam alphaParam = pID->WMP.wmiSCP_Alpha;
++            FailIf(ICERR_OK != ImageStrDecGetInfo(&alphaInfo, &alphaParam), WMP_errFail);
++            FailIf(alphaInfo.bdBitDepth != pID->WMP.wmiI.bdBitDepth || alphaInfo.cWidth != pID->uWidth ||
++                   alphaInfo.cHeight != pID->uHeight || alphaParam.cfColorFormat != Y_ONLY, WMP_errUnsupportedFormat);
++        }
+ #ifdef REENTRANT_MODE
+         if (0 == pID->WMP.DecoderCurrAlphaMBRow) // add this to WMP struct!
+         {
+@@ -2115,6 +2053,7 @@ ERR PKImageDecode_Copy_WMP(
+         {
+             pID->WMP.DecoderCurrAlphaMBRow = 0;
+             FailIf(ICERR_OK != ImageStrDecTerm(pID->WMP.ctxSC_Alpha), WMP_errFail);
++            pID->WMP.ctxSC_Alpha = NULL;
+             FailIf(ICERR_OK != ImageStrDecInit(&pID->WMP.wmiI_Alpha, &pID->WMP.wmiSCP_Alpha, &pID->WMP.ctxSC_Alpha), WMP_errFail);
+         }
+ 
+@@ -2129,6 +2068,7 @@ ERR PKImageDecode_Copy_WMP(
+         // If we're past the top of the image, then we're done, so terminate
+         if (linesperMBRow * (cMBRow - 1) >= (U32) pID->WMP.cLinesCropped + pID->WMP.wmiI.cROIHeight) {
+             FailIf(ICERR_OK != ImageStrDecTerm(pID->WMP.ctxSC_Alpha), WMP_errFail);
++            pID->WMP.ctxSC_Alpha = NULL;
+         }
+         pID->WMP.DecoderCurrAlphaMBRow = cMBRow; // Set to next possible MBRow that is decodable
+         wmiBI.pv = pb;
+@@ -2136,6 +2076,7 @@ ERR PKImageDecode_Copy_WMP(
+         FailIf(ICERR_OK != ImageStrDecInit(&pID->WMP.wmiI_Alpha, &pID->WMP.wmiSCP_Alpha, &pID->WMP.ctxSC_Alpha), WMP_errFail);
+         FailIf(ICERR_OK != ImageStrDecDecode(pID->WMP.ctxSC_Alpha, &wmiBI), WMP_errFail);
+         FailIf(ICERR_OK != ImageStrDecTerm(pID->WMP.ctxSC_Alpha), WMP_errFail);
++        pID->WMP.ctxSC_Alpha = NULL;
+ #endif //REENTRANT_MODE
+     }
+ 
+@@ -2233,6 +2174,12 @@ ERR PKImageDecode_Release_WMP(PKImageDecode** ppID)
+ 
+     pID = *ppID;
+ 
++    /* a decoder that stopped half way still holds its rows */
++    if (NULL != pID->WMP.ctxSC)
++        ImageStrDecTerm(pID->WMP.ctxSC);
++    if (NULL != pID->WMP.ctxSC_Alpha)
++        ImageStrDecTerm(pID->WMP.ctxSC_Alpha);
++
+     // Free descriptive metadata
+     FreeDescMetadata(&pID->WMP.sDescMetadata.pvarImageDescription);
+     FreeDescMetadata(&pID->WMP.sDescMetadata.pvarCameraMake);

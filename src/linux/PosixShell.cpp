@@ -194,7 +194,7 @@ public:
     {
         if (opener == nullptr || opener[0] == 0)
 #ifdef __APPLE__
-            opener = L"/usr/bin/open";
+            opener = L"open";
 #else
             opener = L"xdg-open";
 #endif
@@ -469,7 +469,7 @@ private:
 };
 
 #ifdef __APPLE__
-PosixShell g_posixShell(L"/usr/bin/open");
+PosixShell g_posixShell(L"open");
 #else
 PosixShell g_posixShell(L"xdg-open");
 #endif

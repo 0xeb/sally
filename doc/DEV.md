@@ -75,20 +75,20 @@ The old Portables plugin Visual Studio project was removed without a separate de
 
 ## Translations
 
-Every UI text, dialog and menu lives in one language catalog per module: `lang/<module>/english.json`
-defines them (ids, layout, styles) and `lang/<module>/<language>.json` holds each translation (the
+Every UI text, dialog and menu lives in one language catalog per module: `src/lang/<module>/english.json`
+defines them (ids, layout, styles) and `src/lang/<module>/<language>.json` holds each translation (the
 texts it changes, and a size or position where a longer text needs more room). The build copies
 them beside each module as `lang/<language>.json`; native Sally, its plugins and the Qt frontend
 read the same files, with English for anything a translation lacks. Sally uses the language chosen
 in Configuration, or the Windows display language, when it starts.
 
-To fix a translation, edit its text in `lang/<module>/<language>.json`. If a longer text needs more
+To fix a translation, edit its text in `src/lang/<module>/<language>.json`. If a longer text needs more
 room, give the control a `rect` (or the dialog a `size`); keep every name identical to English. A
 name English does not have makes the whole translation fail to load.
 
 If you spot a problem but do not want to fix it yourself, open a GitHub issue that names
 the language and the dialog, menu or message.
 
-To add a language, create `lang/<module>/<language>.json` for Sally and for every plugin that is
+To add a language, create `src/lang/<module>/<language>.json` for Sally and for every plugin that is
 already translated, and add an entry to the table in `src/common/BuiltinLanguages.h` (its LANGID,
 BCP-47 tag and the persisted name `<language>.slg`).

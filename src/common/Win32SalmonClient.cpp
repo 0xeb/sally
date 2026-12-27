@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/Win32SalmonClient.h"
+#include "common/diagnostics/WindowsDiagnosticCapture.h"
 
 #include "common/Win32TaskListCore.h"
 #include "plugins/shared/spl_vers.h"
@@ -215,6 +216,7 @@ Win32SalmonClient::~Win32SalmonClient()
 
 bool Win32SalmonClient::Init(const wchar_t* initialSlgName, bool installExceptionFilter)
 {
+    diagnostics::InitializeWindowsDiagnostics(installExceptionFilter);
     if (sharedMemory_ != nullptr)
         return true;
 
@@ -267,6 +269,14 @@ bool Win32SalmonClient::Init(const wchar_t* initialSlgName, bool installExceptio
         if (len > 0 && sharedMemory_->BugPath[len - 1] == L'\\')
             sharedMemory_->BugPath[len - 1] = L'\0';
         wcscat_s(sharedMemory_->BugPath, L"\\Open Salamander");
+    }
+    const auto explicitLength = GetEnvironmentVariableW(L"SALLY_DIAGNOSTIC_DIRECTORY", nullptr, 0);
+    if (explicitLength > 0 && explicitLength <= sizeof(sharedMemory_->BugPath) / sizeof(wchar_t))
+    {
+        std::wstring explicitDirectory(explicitLength, L'\0');
+        const auto copied = GetEnvironmentVariableW(L"SALLY_DIAGNOSTIC_DIRECTORY", explicitDirectory.data(), explicitLength);
+        if (copied > 0 && copied < explicitDirectory.size())
+            wcscpy_s(sharedMemory_->BugPath, explicitDirectory.c_str());
     }
 
     wcscpy_s(sharedMemory_->BugName, L"AS" VERSINFO_SAL_SHORT_VERSION);
@@ -457,6 +467,16 @@ std::wstring Win32SalmonClient::FireAndWait(const EXCEPTION_POINTERS* exceptionI
     return path;
 }
 
+void Win32SalmonClient::OfferReports()
+{
+    if (sharedMemory_ && IsSalmonRunning()) SetEvent(sharedMemory_->CheckBugs);
+}
+
+std::wstring Win32SalmonClient::ReportDirectory() const
+{
+    return sharedMemory_ ? std::wstring(sharedMemory_->BugPath) : std::wstring();
+}
+
 bool Win32SalmonClient::WriteTextReport(const std::wstring& path, const EXCEPTION_POINTERS* exceptionInfo)
 {
     if (path.empty() || exceptionInfo == nullptr || exceptionInfo->ExceptionRecord == nullptr)
@@ -505,7 +525,8 @@ bool Win32SalmonClient::WriteTextReport(const std::wstring& path, const EXCEPTIO
     else if (si.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_INTEL)
         arch = "x86";
     out << "System Version:\r\n";
-    out << "  SalGetVersionEx Version 10.0 (Build 19045)\r\n";
+    const auto realVersion = diagnostics::RealWindowsVersion();
+    out << "  SalGetVersionEx Version " << (realVersion.rfind("Windows ", 0) == 0 ? realVersion.substr(8) : realVersion) << "\r\n";
     out << "  GetNativeSystemInfo architecture " << arch << "\r\n\r\n";
 
     out << "Call Stacks:\r\n";
@@ -533,17 +554,7 @@ bool Win32SalmonClient::WriteTextReport(const std::wstring& path, const EXCEPTIO
 #endif
     }
 
-    out << "Stack Back Trace:\r\n";
-    void* frames[32]{};
-    const USHORT captured = CaptureStackBackTrace(0, 32, frames, nullptr);
-    for (USHORT i = 0; i < captured; i++)
-    {
-        std::snprintf(line, sizeof(line), "  0x%016llX (%s)\r\n",
-                      static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(frames[i])),
-                      ModuleLocationForAddress(frames[i]).c_str());
-        out << line;
-    }
-    out << "\r\n";
+    out << "Stack Back Trace:\r\n  Fault-context frames are captured out of process in the PUBLIC diagnostic report.\r\n\r\n";
 
     out << "Drives:\r\n";
     const DWORD drives = GetLogicalDrives();

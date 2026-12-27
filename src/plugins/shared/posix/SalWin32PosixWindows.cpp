@@ -129,8 +129,8 @@ namespace
 {
 std::mutex& SetFontsLock()
 {
-    static std::mutex lock;
-    return lock;
+    static sal_sync_detail::Undestroyed<std::mutex> lock;
+    return lock.Value;
 }
 std::map<HWND, HFONT>& SetFonts()
 {
@@ -144,6 +144,10 @@ LRESULT SendMessageW(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
     const SalWindowServices* s = Services();
     if (s == nullptr || window == nullptr)
         return 0;
+    if (message == STM_SETICON || (message == STM_SETIMAGE && wParam == IMAGE_ICON))
+        return SendMessageW(window, SAL_WM_SETICONSURFACE, 0,
+                            reinterpret_cast<LPARAM>(SalPosixIconSurface(
+                                reinterpret_cast<HICON>(message == STM_SETICON ? static_cast<LPARAM>(wParam) : lParam))));
     if (message == WM_SETFONT || message == WM_GETFONT)
     {
         if (message == WM_GETFONT)
@@ -196,7 +200,7 @@ DWORD MsgWaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL waitAll
     {
         if (s != nullptr && s->isUiThread() != 0)
             DeliverSentMessages(s);
-        const DWORD result = SalWaitForMultipleObjects(count, handles, waitAll != FALSE, 0);
+        const DWORD result = count == 0 ? WAIT_TIMEOUT : SalWaitForMultipleObjects(count, handles, waitAll != FALSE, 0);
         if (result != WAIT_TIMEOUT)
             return result;
         if (milliseconds != INFINITE &&
@@ -377,8 +381,22 @@ BOOL MoveWindow(HWND window, int x, int y, int cx, int cy, BOOL)
 {
     return SetWindowPos(window, nullptr, x, y, cx, cy, SWP_NOZORDER | SWP_NOACTIVATE);
 }
-BOOL ClientToScreen(HWND, LPPOINT point) { return point != nullptr; }
-BOOL ScreenToClient(HWND, LPPOINT point) { return point != nullptr; }
+BOOL ClientToScreen(HWND window, LPPOINT point)
+{
+    RECT client{};
+    if (point == nullptr || !Rect(window, 2, &client))
+        return FALSE;
+    point->x += client.left, point->y += client.top;
+    return TRUE;
+}
+BOOL ScreenToClient(HWND window, LPPOINT point)
+{
+    RECT client{};
+    if (point == nullptr || !Rect(window, 2, &client))
+        return FALSE;
+    point->x -= client.left, point->y -= client.top;
+    return TRUE;
+}
 BOOL EnumChildWindows(HWND parent, WNDENUMPROC proc, LPARAM param)
 {
     const SalWindowServices* s = Services();

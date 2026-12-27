@@ -31,6 +31,11 @@ namespace sally::qt
         setWindowFlag(Qt::WindowDoesNotAcceptFocus);
         setWindowTitle(QStringLiteral("Sally"));
         setObjectName(QStringLiteral("waitWindow"));
+        SetText(text);
+    }
+
+    void QtWaitWindow::SetText(const std::wstring& text)
+    {
         setProperty("text", QString::fromStdWString(text));
         wholeText_ = text;
         const auto width = [this](const std::wstring& s)
@@ -45,7 +50,7 @@ namespace sally::qt
             return size;
         };
         const std::vector<std::wstring> oneLine = WrapTextLines(text, 1 << 30, width);
-        QScreen* screen = centreOn != nullptr && centreOn->screen() != nullptr ? centreOn->screen() : QGuiApplication::primaryScreen();
+        QScreen* screen = centreOn_ != nullptr && centreOn_->screen() != nullptr ? centreOn_->screen() : QGuiApplication::primaryScreen();
         const QRect work = screen != nullptr ? screen->availableGeometry() : QRect(0, 0, 1280, 1024);
         std::vector<std::wstring> wrapped;
         const WaitWindowLayout layout = WaitWindowLayoutFor(measure(oneLine), work.width(), [&](int wrapWidth)
@@ -63,9 +68,9 @@ namespace sally::qt
         textLeft_ = layout.textLeft;
         textTop_ = layout.textTop;
         setFixedSize(layout.clientWidth, layout.clientHeight);
-        if (centreOn != nullptr)
+        if (centreOn_ != nullptr)
         {
-            const QWidget* top = centreOn->window();
+            const QWidget* top = centreOn_->window();
             const QRect by = top->frameGeometry();
             const int frameW = top->frameGeometry().width() - top->geometry().width();
             const int frameH = top->frameGeometry().height() - top->geometry().height();
@@ -74,6 +79,7 @@ namespace sally::qt
                                                   {by.left(), by.top(), by.right() + 1, by.bottom() + 1});
             move(r.left, r.top);
         }
+        update();
     }
 
     void QtWaitWindow::SetProgress(const std::wstring& detail, int completed)

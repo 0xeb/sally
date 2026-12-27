@@ -9,6 +9,9 @@
 #include "common/lang/LanguageCatalog.h"
 #include "common/PathNameComparison.h"
 #include "common/ManualBugReport.h"
+#include "common/diagnostics/WindowsDiagnosticCapture.h"
+#include "common/Win32SalmonClient.h"
+#include <filesystem>
 #include "common/commands/UserMenuComparison.h"
 #include "panel_item_commands.h"
 #include "command_actions_native.h"
@@ -2479,6 +2482,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
     case WM_COMMAND:
     {
+        sally::diagnostics::RecordActivity(sally::diagnostics::Activity::Command, LOWORD(wParam));
         if (sally::commands::RouteMainActionCommand(*this, wParam, lParam))
             return 0;
         if (HelpMode && (HWND)lParam == NULL && LOWORD(wParam) != CM_HELP_CONTEXT)
@@ -3055,6 +3059,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 return 0;
             }
             reportPath = sally::diagnostics::ManualReportPath(PathFlavor::Windows, reportPath);
+            const auto reporterDirectory = sally::salmon::Win32SalmonClient::Instance().ReportDirectory();
+            if (!reporterDirectory.empty())
+                reportPath = (std::filesystem::path(reporterDirectory) / std::filesystem::path(reportPath).filename()).wstring();
             const auto directory = PathParent(PathFlavor::Windows, reportPath);
             if (directory && gFileSystem && !gFileSystem->DirectoryExists(directory->c_str()))
                 gFileSystem->CreateDirectory(directory->c_str());
@@ -3063,8 +3070,12 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             // profile-directory source to the crash-safe file creation boundary.
             if (CCallStack::CreateBugReportFile(NULL, SalGetCurrentThreadId(), -1, reportPath.c_str()))
             {
-                std::wstring message = FormatStrW(L"%s\n\n%s", LoadStrW(IDS_BUGREPORT_WRITTEN), reportPath.c_str());
-                gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE), message.c_str());
+                auto base = std::filesystem::path(reportPath); base.replace_extension();
+                const auto report = sally::diagnostics::CaptureWindowsManualReport();
+                if (sally::diagnostics::SaveReport(base, report))
+                    sally::salmon::Win32SalmonClient::Instance().OfferReports();
+                else
+                    gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_BUGREPORT_FAILED));
             }
             else
             {

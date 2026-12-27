@@ -6,6 +6,34 @@
 
 #include "crash_issue.h"
 #include "salmon_unicode.h"
+#include "common/Win32TextCodec.h"
+#include <filesystem>
+#include <algorithm>
+
+namespace diag = sally::diagnostics;
+namespace {
+std::wstring ReportWide(const std::string& text)
+{
+    std::wstring result;
+    Win32DecodeText(CP_UTF8, text.data(), text.size(), result);
+    return result;
+}
+class CPublicReportPreview : public CDialog
+{
+    std::wstring Text;
+public:
+    CPublicReportPreview(HWND owner, const std::string& text) : CDialog(HLanguage, IDD_SALMON_PREVIEW, owner, ooStatic), Text(ReportWide(text)) {}
+    INT_PTR DialogProc(UINT message, WPARAM wParam, LPARAM lParam) override
+    {
+        if (message == WM_INITDIALOG) {
+            SendDlgItemMessageW(HWindow, IDC_SALMON_PREVIEW_TEXT, EM_SETLIMITTEXT, 0x7ffffffe, 0);
+            SetDlgItemTextW(HWindow, IDC_SALMON_PREVIEW_TEXT, Text.c_str());
+        }
+        return CDialog::DialogProc(message, wParam, lParam);
+    }
+};
+}
+
 
 //*****************************************************************************
 //
@@ -222,6 +250,9 @@ void CMainDialog::ShowChilds(CDialogTaskEnum task, BOOL show)
                  IDC_SALMON_ACTION_LABEL,
                  IDC_SALMON_ACTION,
                  IDC_SALMON_RESTART,
+                 IDC_SALMON_UNKNOWN, IDC_SALMON_REPEAT, IDC_SALMON_REPEAT_LABEL,
+                 IDC_SALMON_COPY, IDC_SALMON_SUBMITTED, IDC_SALMON_DISCARD,
+                 IDC_SALMON_SELECT, IDC_SALMON_SELECT_LABEL,
                  IDOK,
                  IDC_SALMON_FOLDER,
                  IDCANCEL,
@@ -283,49 +314,114 @@ void CMainDialog::Transfer(CTransferInfo& ti)
     ti.EditLineW(IDC_SALMON_ACTION, Config.Description);
 }
 
-// The new-issue address for the newest report: a summary of the crash that holds no private data,
-// and the user's own description of what they were doing.
-static std::wstring ComposeIssueAddress()
+void CMainDialog::RefreshReportSelection()
 {
-    std::string report;
-    if (!BugReports.empty())
-        ReadBugReportText(BugReports[0], report);
-    const sally::salmon::CrashSummary summary = sally::salmon::SummarizeBugReport(report);
-    std::string lastAction;
-    if (!sally::salmon::EncodeUtf8(Config.Description, lastAction))
-        lastAction.clear();
-    const std::string address = sally::salmon::BuildCrashIssueAddress(summary, lastAction,
-                                                                      GetUniqueBugReportCount() - 1);
-    return std::wstring(address.begin(), address.end()); // percent-encoded, so ASCII only
+    SendDlgItemMessageW(HWindow, IDC_SALMON_SELECT, CB_RESETCONTENT, 0, 0);
+    for (const auto& item : BugReports)
+        SendDlgItemMessageW(HWindow, IDC_SALMON_SELECT, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(item.Name.c_str()));
+    SelectedReport = BugReports.empty() ? -1 : (std::min)((std::max)(SelectedReport, 0), static_cast<int>(BugReports.size()) - 1);
+    SendDlgItemMessageW(HWindow, IDC_SALMON_SELECT, CB_SETCURSEL, SelectedReport, 0);
+    if (SelectedReport >= 0) LoadSelectedReport();
+}
+
+void CMainDialog::LoadSelectedReport()
+{
+    if (SelectedReport < 0 || SelectedReport >= static_cast<int>(BugReports.size())) return;
+    ReportBase = std::filesystem::path(BugReportPath) / BugReports[SelectedReport].Name;
+    ReportReadable = false;
+    CurrentContext = diag::ReadContext(ReportBase);
+    if (!diag::ReadReport(ReportBase, CurrentReport, &CurrentContext))
+    {
+        std::error_code ec;
+        if (std::filesystem::exists(diag::WithSuffix(ReportBase,".PUBLIC.json"),ec))
+        {
+            ShowMinidumpProblem(LoadStrW(IDS_REPORT_UNREADABLE,HLanguage));
+            return;
+        }
+        std::string raw;
+        ReadBugReportText(BugReports[SelectedReport], raw);
+        CurrentReport = sally::salmon::LegacyDiagnosticReport(raw);
+        CurrentContext = diag::ReadContext(ReportBase);
+        std::string error;
+        if (!diag::SaveReport(ReportBase, CurrentReport, CurrentContext, &error))
+            ShowMinidumpProblem(ReportWide(error));
+    }
+    ReportReadable = true;
+    Config.Description = ReportWide(CurrentContext.description);
+    SetDlgItemTextW(HWindow, IDC_SALMON_ACTION, Config.Description.c_str());
+    CheckDlgButton(HWindow, IDC_SALMON_UNKNOWN, CurrentContext.unknownAction ? BST_CHECKED : BST_UNCHECKED);
+    SendDlgItemMessageW(HWindow, IDC_SALMON_REPEAT, CB_SETCURSEL, static_cast<int>(CurrentContext.repeatability), 0);
+}
+
+bool CMainDialog::SaveReportContext(bool requireComplete)
+{
+    if (!ReportReadable || ReportBase.empty() || !TransferData(ttDataFromWindow)) return false;
+    std::string description;
+    if (!sally::salmon::EncodeUtf8(Config.Description, description)) return false;
+    if (description!=CurrentContext.description) CurrentContext.disposition=diag::Disposition::Pending;
+    CurrentContext.description=std::move(description);
+    CurrentContext.unknownAction = IsDlgButtonChecked(HWindow, IDC_SALMON_UNKNOWN) == BST_CHECKED;
+    const auto answer = SendDlgItemMessageW(HWindow, IDC_SALMON_REPEAT, CB_GETCURSEL, 0, 0);
+    CurrentContext.repeatability = answer >= 0 && answer <= 3 ? static_cast<diag::Repeatability>(answer) : diag::Repeatability::Unanswered;
+    if (requireComplete && !diag::ContextComplete(CurrentContext))
+    {
+        MessageBoxW(HWindow, LoadStrW(IDS_REPORT_REQUIRED, HLanguage).c_str(), LoadStrW(IDS_SALMON_TITLE, HLanguage).c_str(), MB_OK | MB_ICONEXCLAMATION);
+        return false;
+    }
+    if (requireComplete) CurrentContext.disposition = diag::Disposition::Prepared;
+    std::string error;
+    if (!diag::SaveReport(ReportBase, CurrentReport, CurrentContext, &error))
+    {
+        ShowMinidumpProblem(ReportWide(error));
+        return false;
+    }
+    return true;
+}
+
+bool CMainDialog::CopyCompleteReport()
+{
+    if (!SaveReportContext(true)) return false;
+    const auto text = ReportWide(diag::PublicText(CurrentReport, CurrentContext));
+    const auto bytes = (text.size() + 1) * sizeof(wchar_t);
+    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
+    if (!memory) { ShowMinidumpProblem(LoadStrW(IDS_REPORT_ERROR, HLanguage)); return false; }
+    void* target = GlobalLock(memory);
+    if (!target) { GlobalFree(memory); ShowMinidumpProblem(LoadStrW(IDS_REPORT_ERROR, HLanguage)); return false; }
+    memcpy(target, text.c_str(), bytes); GlobalUnlock(memory);
+    if (!OpenClipboard(HWindow)) { GlobalFree(memory); ShowMinidumpProblem(LoadStrW(IDS_REPORT_ERROR, HLanguage)); return false; }
+    bool copied = EmptyClipboard() && SetClipboardData(CF_UNICODETEXT, memory) != nullptr;
+    CloseClipboard();
+    if (!copied) { GlobalFree(memory); ShowMinidumpProblem(LoadStrW(IDS_REPORT_ERROR, HLanguage)); }
+    return copied;
 }
 
 void CMainDialog::FinishReport(BOOL packed)
 {
     ShowChilds(dteDialog, TRUE);
+    if (!packed)
+    {
+        const auto message = FormatText(LoadStrW(IDS_SALMON_COMPRESSFAILED, HLanguage).c_str(), CompressParams.ErrorMessage.c_str());
+        ShowMinidumpProblem(message);
+        return; // Original files and the complete public draft remain available.
+    }
+    if (!CopyCompleteReport()) return;
+    if (!OpenBrowserAfterPacking)
+    {
+        MessageBoxW(HWindow, LoadStrW(IDS_REPORT_COPIED, HLanguage).c_str(), LoadStrW(IDS_SALMON_TITLE, HLanguage).c_str(), MB_OK);
+        return;
+    }
+    const auto address = diag::GitHubAddress(CurrentReport);
+    IssueAddress.assign(address.begin(), address.end());
     const BOOL opened = OpenWithShell(HWindow, IssueAddress.c_str());
-    if (packed)
+    if (opened)
     {
-        // The archives hold the reports from now on; the reporter does not offer them again.
-        CleanBugReportsDirectory(TRUE);
-        const std::wstring msg = FormatText(LoadStrW(opened ? IDS_SALMON_GITHUB_OPENED : IDS_SALMON_GITHUB_FAILED, HLanguage).c_str(),
-                                            BugReportPath.c_str());
-        MessageBoxW(HWindow, msg.c_str(), LoadStrW(IDS_SALMON_TITLE, HLanguage).c_str(),
-                    MB_OK | (opened ? MB_ICONINFORMATION : MB_ICONEXCLAMATION) | MB_SETFOREGROUND);
+        CurrentContext.disposition = diag::Disposition::BrowserOpened;
+        std::string error;
+        if (!diag::SaveContext(ReportBase, CurrentContext, &error)) ShowMinidumpProblem(ReportWide(error));
     }
-    else
-    {
-        if (!opened)
-        {
-            const std::wstring msg = FormatText(LoadStrW(IDS_SALMON_GITHUB_FAILED, HLanguage).c_str(), BugReportPath.c_str());
-            MessageBoxW(HWindow, msg.c_str(), LoadStrW(IDS_SALMON_TITLE, HLanguage).c_str(), MB_OK | MB_ICONEXCLAMATION | MB_SETFOREGROUND);
-        }
-        const std::wstring msg = FormatText(LoadStrW(IDS_SALMON_COMPRESSFAILED, HLanguage).c_str(), CompressParams.ErrorMessage.c_str());
-        MessageBoxW(HWindow, msg.c_str(), LoadStrW(IDS_SALMON_TITLE, HLanguage).c_str(), MB_OK | MB_ICONEXCLAMATION | MB_SETFOREGROUND);
-        OpenFolder(NULL, BugReportPath.c_str());
-    }
-    if (IsDlgButtonChecked(HWindow, IDC_SALMON_RESTART) == BST_CHECKED)
-        RestartSalamander(HWindow);
-    PostQuitMessage(0);
+    const auto message = FormatText(LoadStrW(opened ? IDS_SALMON_GITHUB_OPENED : IDS_SALMON_GITHUB_FAILED, HLanguage).c_str(), BugReportPath.c_str());
+    MessageBoxW(HWindow, message.c_str(), LoadStrW(IDS_SALMON_TITLE, HLanguage).c_str(), MB_OK | (opened ? MB_ICONINFORMATION : MB_ICONEXCLAMATION));
+    // Opening a browser does not submit an issue, close this window, delete files or restart Sally.
 }
 
 INT_PTR
@@ -360,7 +456,14 @@ CMainDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (MinidumpOnOpen)
             CheckDlgButton(HWindow, IDC_SALMON_RESTART, BST_CHECKED);
 
+        for (const auto id : {IDS_REPORT_REPEAT_PROMPT, IDS_REPORT_REPEAT_YES, IDS_REPORT_REPEAT_NO, IDS_REPORT_REPEAT_UNKNOWN})
+        {
+            const auto text = LoadStrW(id, HLanguage);
+            SendDlgItemMessageW(HWindow, IDC_SALMON_REPEAT, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text.c_str()));
+        }
+        SendDlgItemMessageW(HWindow, IDC_SALMON_ACTION, EM_SETLIMITTEXT, 1024 * 1024, 0);
         SetTimer(HWindow, 666, 250, NULL);
+        if (!MinidumpOnOpen) RefreshReportSelection();
 
         if (MinidumpOnOpen)
         {
@@ -387,6 +490,7 @@ CMainDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_CLOSE:
     {
+        SendMessageW(HWindow, WM_COMMAND, IDCANCEL, 0);
         return 0;
     }
 
@@ -410,13 +514,14 @@ CMainDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 MinidumpPending = FALSE;
 
                 // if minidump generation failed, just report the error but continue (some data may have been saved)
-                if (!MinidumpParams.Result)
+                if (!MinidumpParams.Result || !MinidumpParams.ErrorMessage.empty())
                 {
                     const std::wstring msg = FormatText(LoadStrW(IDS_SALMON_BUGREPORT_PROBLEM, HLanguage).c_str(), MinidumpParams.ErrorMessage.c_str());
                     ShowMinidumpProblem(msg);
                 }
 
                 GetBugReportNames();
+                RefreshReportSelection();
                 ShowChilds(dteDialog, TRUE);
             }
 
@@ -433,56 +538,69 @@ CMainDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         switch (LOWORD(wParam))
         {
+        case IDC_SALMON_SELECT:
+            if (HIWORD(wParam) == CBN_SELCHANGE)
+            {
+                const auto next=static_cast<int>(SendDlgItemMessageW(HWindow, IDC_SALMON_SELECT, CB_GETCURSEL, 0, 0));
+                if (ReportReadable && !SaveReportContext(false)) {
+                    SendDlgItemMessageW(HWindow, IDC_SALMON_SELECT, CB_SETCURSEL, SelectedReport, 0); return 0;
+                }
+                SelectedReport = next;
+                LoadSelectedReport();
+            }
+            return 0;
         case IDOK:
+        case IDC_SALMON_COPY:
         {
-            if (Compressing || MinidumpPending || !TransferData(ttDataFromWindow))
-                return TRUE;
-            SaveDescription();
-            IssueAddress = ComposeIssueAddress();
-
-            // pack the reports so they can be shared privately if a maintainer asks for them
+            if (Compressing || MinidumpPending || !SaveReportContext(true)) return TRUE;
+            OpenBrowserAfterPacking = LOWORD(wParam) == IDOK;
             CompressParams = {};
+            CompressParams.ReportName = BugReports[SelectedReport].Name;
             Compressing = StartCompressThread(&CompressParams);
-            if (Compressing)
-                ShowChilds(dteCompress, FALSE);
-            else
-                FinishReport(FALSE);
+            if (Compressing) ShowChilds(dteCompress, FALSE);
+            else FinishReport(FALSE);
             return 0;
         }
-
+        case IDC_SALMON_SUBMITTED:
+        {
+            if (Compressing || MinidumpPending || !SaveReportContext(true)) return TRUE;
+            CurrentContext.disposition = diag::Disposition::Submitted;
+            std::string error;
+            if (!diag::SaveReport(ReportBase, CurrentReport, CurrentContext, &error)) { ShowMinidumpProblem(ReportWide(error)); return 0; }
+            BugReports.erase(BugReports.begin() + SelectedReport);
+            if (BugReports.empty()) { if (IsDlgButtonChecked(HWindow, IDC_SALMON_RESTART) == BST_CHECKED) RestartSalamander(HWindow); PostQuitMessage(0); }
+            else RefreshReportSelection();
+            return 0;
+        }
+        case IDC_SALMON_DISCARD:
+        {
+            if (Compressing || MinidumpPending) return TRUE;
+            if (MessageBoxW(HWindow, LoadStrW(IDS_REPORT_DISCARD_CONFIRM, HLanguage).c_str(), LoadStrW(IDS_SALMON_TITLE, HLanguage).c_str(), MB_OKCANCEL | MB_ICONQUESTION) != IDOK) return 0;
+            std::string error;
+            if (!diag::DiscardReport(ReportBase, &error)) { ShowMinidumpProblem(ReportWide(error)); return 0; }
+            BugReports.erase(BugReports.begin() + SelectedReport);
+            if (BugReports.empty()) { if (IsDlgButtonChecked(HWindow, IDC_SALMON_RESTART) == BST_CHECKED) RestartSalamander(HWindow); PostQuitMessage(0); }
+            else RefreshReportSelection();
+            return 0;
+        }
         case IDCANCEL:
         {
-            if (Compressing || MinidumpPending)
+            if (Compressing || MinidumpPending) { ShowMinidumpProblem(LoadStrW(IDS_SALMON_WAIT, HLanguage)); return 0; }
+            if (!ReportBase.empty() && ReportReadable)
             {
-                MessageBoxW(HWindow, LoadStrW(IDS_SALMON_WAIT, HLanguage).c_str(), LoadStrW(IDS_SALMON_TITLE, HLanguage).c_str(), MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
-                return 0;
+                if (!SaveReportContext(false)) return 0;
+                CurrentContext.deferred = true;
+                std::string error;
+                if (!diag::SaveContext(ReportBase, CurrentContext, &error)) { ShowMinidumpProblem(ReportWide(error)); return 0; }
             }
-            int ret = MessageBoxW(HWindow, LoadStrW(IDS_SALMON_CONFIRMEXIT, HLanguage).c_str(), LoadStrW(IDS_SALMON_TITLE, HLanguage).c_str(), MB_OKCANCEL | MB_ICONQUESTION | MB_SETFOREGROUND);
-            if (ret == IDCANCEL)
-                return 0;
-
-            CleanBugReportsDirectory(FALSE);
-
-            if (IsDlgButtonChecked(HWindow, IDC_SALMON_RESTART) == BST_CHECKED)
-                RestartSalamander(HWindow);
-
+            if (IsDlgButtonChecked(HWindow, IDC_SALMON_RESTART) == BST_CHECKED) RestartSalamander(HWindow);
             PostQuitMessage(0);
-            break;
+            return 0;
         }
-
         case IDC_SALMON_VIEW:
         {
-            // the text report of the newest crash, or the folder when there is none
-            std::wstring report;
-            if (!BugReports.empty())
-            {
-                report = BugReportPath + BugReports[0].Name + L".TXT";
-                if (GetFileAttributesW(report.c_str()) == INVALID_FILE_ATTRIBUTES)
-                    report.clear();
-            }
-            if (report.empty() || !OpenWithShell(HWindow, report.c_str()))
-                OpenFolder(HWindow, BugReportPath.c_str());
-            break;
+            if (SaveReportContext(false)) CPublicReportPreview(HWindow, diag::PublicText(CurrentReport, CurrentContext)).Execute();
+            return 0;
         }
 
         case IDC_SALMON_FOLDER:

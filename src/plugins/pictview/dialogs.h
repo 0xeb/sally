@@ -11,7 +11,7 @@
 #include <vector>
 
 #include "viewer.h"
-#include "engine/wic_engine.h"
+#include "engine/image_engine.h"
 #include "print_layout.h"
 
 class CSalamanderGeneralAbstract;
@@ -43,7 +43,7 @@ struct ImagePropertiesInfo
     bool Animation = false;
     uint32_t Width = 0;
     uint32_t Height = 0;
-    GUID PixelFormat = GUID_NULL;
+    ImagePixelFormat PixelFormat = ImagePixelFormat::Unknown;
     uint32_t BitsPerPixel = 0;
     uint32_t ChannelCount = 0;
     uint64_t MemoryBytes = 0;

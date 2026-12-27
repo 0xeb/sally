@@ -68,11 +68,7 @@ struct QtMainSettings
     RunPolicies runPolicies;
     ConfigDrivesValues drivesPage;
     std::vector<std::wstring> workingDirectories;
-    ConfigGeneralValues generalPage = [] {
-        ConfigGeneralValues values;
-        values.updateCheckMode = 0;
-        return values;
-    }();
+    ConfigGeneralValues generalPage;
     ConfigPanelsValues panelsPage;
     QtConfigurationMemory configuration;
     bool alwaysOnTop = false;

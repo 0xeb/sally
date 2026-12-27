@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
-#include "engine/wic_engine.h"
+#include "engine/image_engine.h"
 #include <string_view>
 
 namespace pictview

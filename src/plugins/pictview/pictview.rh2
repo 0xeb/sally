@@ -580,6 +580,9 @@
 #define IDS_PV_ERR_SAVE                          3218
 #define IDS_PV_SAVEAS_FILTER                     3219
 #define IDS_PV_LOADING_PERCENT                   3220
+#define IDS_PV_CONFIRM_TRASH                     3221
+#define IDS_PV_CONFIRM_PERMANENT_DELETE          3222
+#define IDS_PV_MOVED_TO_TRASH                    3223
 
 // EXIF tag titles and decoded values (exif_text_table.inc)
 #define IDS_EXIF_TAG_0001                            4000

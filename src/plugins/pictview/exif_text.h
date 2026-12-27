@@ -5,7 +5,7 @@
 
 #include <string>
 
-#include "engine/wic_engine.h"
+#include "engine/image_engine.h"
 
 namespace pictview
 {

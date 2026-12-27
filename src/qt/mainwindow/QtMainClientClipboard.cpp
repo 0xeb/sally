@@ -404,7 +404,17 @@ void QtMainClient::ClipboardPaste(int panel, const std::wstring& folder)
     std::wstring path = clipboard->text().toStdWString();
     if (path.empty())
         return;
+#if defined(_WIN32)
     const ChangeDirPrepared prepared = ChangeDirPrepareText(path, PathTextServices());
+#else
+    SmbLocation share;
+    const ChangeDirPrepared prepared = ChangeDirPrepareText(path, PathTextServices(), &share);
+    if (prepared == ChangeDirPrepared::Share)
+    {
+        OpenNetworkShare(panel, share, path, false);
+        return;
+    }
+#endif
     if (prepared == ChangeDirPrepared::InvalidUrl)
     {
         ShowError(IDS_ERRORCHANGINGDIR, Text(IDS_THEPATHISINVALID), {});
@@ -991,7 +1001,17 @@ bool QtMainClient::DirectoryLineDrop(int panel, const QMimeData* data, bool drop
     workDirectories_.Worked(panel);
     if (typed)
     {
+#if defined(_WIN32)
         const ChangeDirPrepared prepared = ChangeDirPrepareText(path, PathTextServices());
+#else
+        SmbLocation share;
+        const ChangeDirPrepared prepared = ChangeDirPrepareText(path, PathTextServices(), &share);
+        if (prepared == ChangeDirPrepared::Share)
+        {
+            QTimer::singleShot(0, this, [this, panel, share, path] { OpenNetworkShare(panel, share, path, false); });
+            return true;
+        }
+#endif
         if (prepared == ChangeDirPrepared::InvalidUrl)
         {
             ShowError(IDS_ERRORCHANGINGDIR, Text(IDS_THEPATHISINVALID), {});

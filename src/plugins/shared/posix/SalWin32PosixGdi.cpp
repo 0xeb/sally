@@ -77,23 +77,23 @@ struct OwnWindow
 };
 std::mutex& WindowLock()
 {
-    static std::mutex& lock = *new std::mutex;
-    return lock;
+    static sal_sync_detail::Undestroyed<std::mutex> lock;
+    return lock.Value;
 }
 std::map<HWND, OwnWindow>& OwnWindows()
 {
-    static auto& windows = *new std::map<HWND, OwnWindow>;
-    return windows;
+    static sal_sync_detail::Undestroyed<std::map<HWND, OwnWindow>> windows;
+    return windows.Value;
 }
 std::set<std::thread::id>& QuitThreads()
 {
-    static auto& threads = *new std::set<std::thread::id>;
-    return threads;
+    static sal_sync_detail::Undestroyed<std::set<std::thread::id>> threads;
+    return threads.Value;
 }
 std::set<std::thread::id>& LoopThreads()
 {
-    static auto& threads = *new std::set<std::thread::id>;
-    return threads;
+    static sal_sync_detail::Undestroyed<std::set<std::thread::id>> threads;
+    return threads.Value;
 }
 void RegisterLoopThread()
 {
@@ -277,9 +277,14 @@ void CreateOnUiThread(void* arg)
         }
         cls = it->second;
     }
-    const int32_t rect[4] = {c->x, c->y, c->cx, c->cy};
+    if (key == L"scrollbar")
+        c->style = (c->style & ~(WS_HSCROLL | WS_VSCROLL)) | ((c->style & SBS_VERT) != 0 ? WS_VSCROLL : WS_HSCROLL);
     const intptr_t id = (c->style & WS_CHILD) != 0 ? reinterpret_cast<intptr_t>(c->menu) : 0;
-    void* window = s->createWindow(c->parent, control < 0 ? 0 : control, c->style, c->exStyle, rect,
+    const HWND place = c->parent;
+    if (c->parent == HWND_MESSAGE)
+        c->parent = nullptr, c->style = (c->style & ~(WS_VISIBLE | WS_CHILD)) | WS_POPUP;
+    const int32_t rect[4] = {c->x, c->y, c->cx, c->cy};
+    void* window = s->createWindow(place, control < 0 ? 0 : control, c->style, c->exStyle, rect,
                                    c->name != nullptr ? c->name : L"",
                                    control < 0 ? reinterpret_cast<SalWindowProc>(cls.proc) : nullptr, id);
     if (window == nullptr)
@@ -298,7 +303,7 @@ void CreateOnUiThread(void* arg)
         std::lock_guard<std::mutex> lock(WindowLock());
         OwnWindows()[hwnd] = OwnWindow{key, std::this_thread::get_id(), (c->style & WS_CHILD) == 0 ? c->parent : nullptr};
     }
-    if ((c->style & WS_CHILD) == 0 && c->menu != nullptr)
+    if ((c->style & WS_CHILD) == 0 && id == 0 && c->menu != nullptr)
         s->setMenu(hwnd, c->menu);
     CREATESTRUCTW cs{};
     cs.lpCreateParams = c->param;
@@ -342,6 +347,7 @@ HWND CreateWindowExW(DWORD exStyle, LPCWSTR className, LPCWSTR name, DWORD style
         SetLastError(ERROR_NOT_SUPPORTED);
         return nullptr;
     }
+    SalPosixRegisterControls();
     CreateCall c{exStyle, className, name, style, x, y, cx, cy, parent, menu, param, module};
     s->runOnUiThread(&CreateOnUiThread, &c);
     if (c.result == nullptr)
@@ -460,8 +466,8 @@ namespace
 {
 std::map<HWND, std::thread::id>& ThreadDialogs()
 {
-    static auto& dialogs = *new std::map<HWND, std::thread::id>;
-    return dialogs;
+    static sal_sync_detail::Undestroyed<std::map<HWND, std::thread::id>> dialogs;
+    return dialogs.Value;
 }
 struct DialogCall
 {
@@ -608,6 +614,7 @@ LRESULT DefWindowProcW(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
         return c != nullptr && c->cursor != nullptr ? TRUE : FALSE;
     }
     case WM_MOUSEWHEEL:
+    case WM_MOUSEHWHEEL:
     {
         HWND parent = GetParent(window);
         return parent != nullptr ? SendMessageW(parent, message, wParam, lParam) : 0;
@@ -665,12 +672,7 @@ BOOL ReleaseCapture()
 HWND GetCapture()
 {
     const SalWindowServices* s = Services();
-    if (s == nullptr)
-        return nullptr;
-    HWND had = static_cast<HWND>(s->setCapture(nullptr));
-    if (had != nullptr)
-        s->setCapture(had);
-    return had;
+    return s != nullptr ? static_cast<HWND>(s->getCapture()) : nullptr;
 }
 BOOL GetCursorPos(LPPOINT point)
 {
@@ -729,6 +731,12 @@ namespace
 int ScrollBarCall(HWND window, int bar, int set, UINT mask, int32_t info[5], int show)
 {
     const SalWindowServices* s = Services();
+    if (bar == SB_CTL)
+    {
+        bar = (GetWindowLongW(window, GWL_STYLE) & SBS_VERT) != 0 ? SB_VERT : SB_HORZ;
+        if (set != 0)
+            mask |= SIF_DISABLENOSCROLL;
+    }
     return s != nullptr && window != nullptr ? s->scrollBar(window, bar, set, mask, info, show) : 0;
 }
 }
@@ -771,6 +779,11 @@ int GetScrollPos(HWND window, int bar)
 }
 BOOL ShowScrollBar(HWND window, int bar, BOOL show)
 {
+    if (bar == SB_CTL)
+    {
+        ShowWindow(window, show ? SW_SHOW : SW_HIDE);
+        return TRUE;
+    }
     int32_t v[5] = {};
     if (bar == SB_BOTH)
     {
@@ -868,6 +881,7 @@ HWND ChildWindowFromPoint(HWND parent, POINT point)
         HWND found;
         const SalWindowServices* s;
     } find{point, parent, s};
+    ClientToScreen(parent, &find.p);
     s->enumChildren(parent, [](void* child, intptr_t param) -> int {
         auto* f = reinterpret_cast<Find*>(param);
         int32_t r[4];
@@ -949,14 +963,40 @@ int MapWindowPoints(HWND from, HWND to, LPPOINT points, UINT count)
     }
     return 0;
 }
-void DragAcceptFiles(HWND, BOOL) {}
-UINT DragQueryFileW(HDROP, UINT, LPWSTR file, UINT size)
+void DragAcceptFiles(HWND window, BOOL accept)
 {
-    if (file != nullptr && size > 0)
-        file[0] = 0;
-    return 0;
+    const SalWindowServices* s = Services();
+    if (s != nullptr && window != nullptr)
+        s->acceptDrops(window, accept);
 }
-BOOL DragQueryPoint(HDROP, LPPOINT) { return FALSE; }
+UINT DragQueryFileW(HDROP drop, UINT index, LPWSTR file, UINT size)
+{
+    const auto* files = reinterpret_cast<const SalDroppedFiles*>(drop);
+    if (files == nullptr)
+        return 0;
+    if (index == 0xFFFFFFFFu)
+        return static_cast<UINT>(files->count);
+    if (index >= static_cast<UINT>(files->count))
+        return 0;
+    const wchar_t* path = files->paths[index];
+    const size_t length = wcslen(path);
+    if (file == nullptr)
+        return static_cast<UINT>(length);
+    if (size == 0)
+        return 0;
+    const size_t copied = std::min<size_t>(length, size - 1);
+    wmemcpy(file, path, copied);
+    file[copied] = 0;
+    return static_cast<UINT>(copied);
+}
+BOOL DragQueryPoint(HDROP drop, LPPOINT point)
+{
+    const auto* files = reinterpret_cast<const SalDroppedFiles*>(drop);
+    if (files == nullptr || point == nullptr)
+        return FALSE;
+    *point = POINT{files->x, files->y};
+    return TRUE;
+}
 void DragFinish(HDROP) {}
 
 int GetSystemMetrics(int index)
@@ -966,6 +1006,8 @@ int GetSystemMetrics(int index)
     case SM_CXVSCROLL:
     case SM_CYHSCROLL: return 17;
     case SM_CYCAPTION: return 23;
+    case SM_CXSIZE:
+    case SM_CYSIZE: return 25;
     case SM_CXBORDER:
     case SM_CYBORDER: return 1;
     case SM_CXEDGE:
@@ -978,24 +1020,74 @@ int GetSystemMetrics(int index)
     case SM_CYICON: return 32;
     case SM_CXDOUBLECLK:
     case SM_CYDOUBLECLK: return 4;
-    case SM_CXSCREEN: return 1920;
-    case SM_CYSCREEN: return 1080;
+    case SM_CXSCREEN:
+    case SM_CYSCREEN:
+    {
+        int32_t whole[4] = {}, free[4] = {};
+        const SalWindowServices* s = Services();
+        if (s == nullptr || s->screens(0, whole, free) <= 0)
+            return index == SM_CXSCREEN ? 1920 : 1080;
+        return index == SM_CXSCREEN ? whole[2] - whole[0] : whole[3] - whole[1];
+    }
+    case SM_CMONITORS:
+    {
+        int32_t whole[4] = {}, free[4] = {};
+        const SalWindowServices* s = Services();
+        return s != nullptr ? std::max(1, s->screens(0, whole, free)) : 1;
+    }
     default: return 0;
     }
 }
+HMONITOR MonitorFromRect(const RECT* rect, DWORD flags)
+{
+    const SalWindowServices* s = Services();
+    if (rect == nullptr)
+        return nullptr;
+    int32_t whole[4] = {}, free[4] = {};
+    const int count = s != nullptr ? s->screens(0, whole, free) : 0;
+    int best = -1, nearest = 0;
+    long long most = 0, least = -1;
+    for (int i = 0; i < count; ++i)
+    {
+        if (s->screens(i, whole, free) <= i)
+            break;
+        const long long cx = std::min<long long>(std::max(rect->right, rect->left + 1), whole[2]) - std::max(rect->left, whole[0]);
+        const long long cy = std::min<long long>(std::max(rect->bottom, rect->top + 1), whole[3]) - std::max(rect->top, whole[1]);
+        if (cx > 0 && cy > 0 && cx * cy > most)
+            most = cx * cy, best = i;
+        const long long dx = cx > 0 ? 0 : 1 - cx, dy = cy > 0 ? 0 : 1 - cy;
+        if (least < 0 || dx * dx + dy * dy < least)
+            least = dx * dx + dy * dy, nearest = i;
+    }
+    if (best < 0 && flags == MONITOR_DEFAULTTONULL)
+        return nullptr;
+    const int chosen = best >= 0 ? best : flags == MONITOR_DEFAULTTONEAREST ? nearest : 0;
+    return reinterpret_cast<HMONITOR>(static_cast<uintptr_t>(chosen) + 1);
+}
 HMONITOR MonitorFromPoint(POINT point, DWORD flags)
 {
-    const bool on = point.x >= 0 && point.y >= 0 && point.x < GetSystemMetrics(SM_CXSCREEN) && point.y < GetSystemMetrics(SM_CYSCREEN);
-    return on || flags != MONITOR_DEFAULTTONULL ? reinterpret_cast<HMONITOR>(static_cast<uintptr_t>(1)) : nullptr;
+    const RECT r{point.x, point.y, point.x, point.y};
+    return MonitorFromRect(&r, flags);
 }
-HMONITOR MonitorFromWindow(HWND, DWORD) { return reinterpret_cast<HMONITOR>(static_cast<uintptr_t>(1)); }
+HMONITOR MonitorFromWindow(HWND window, DWORD flags)
+{
+    RECT r{};
+    if (window == nullptr || !GetWindowRect(window, &r))
+        return flags == MONITOR_DEFAULTTONULL ? nullptr : reinterpret_cast<HMONITOR>(static_cast<uintptr_t>(1));
+    return MonitorFromRect(&r, flags);
+}
 BOOL GetMonitorInfoW(HMONITOR monitor, LPMONITORINFO info)
 {
     if (monitor == nullptr || info == nullptr || info->cbSize < sizeof(MONITORINFO))
         return FALSE;
-    info->rcMonitor = {0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
-    info->rcWork = info->rcMonitor;
-    info->dwFlags = MONITORINFOF_PRIMARY;
+    const int index = static_cast<int>(reinterpret_cast<uintptr_t>(monitor)) - 1;
+    const SalWindowServices* s = Services();
+    int32_t whole[4] = {}, free[4] = {};
+    if (s == nullptr || s->screens(index, whole, free) <= index)
+        return FALSE;
+    info->rcMonitor = {whole[0], whole[1], whole[2], whole[3]};
+    info->rcWork = {free[0], free[1], free[2], free[3]};
+    info->dwFlags = index == 0 ? MONITORINFOF_PRIMARY : 0;
     return TRUE;
 }
 BOOL SystemParametersInfoW(UINT action, UINT, PVOID value, UINT)
@@ -1008,9 +1100,9 @@ BOOL SystemParametersInfoW(UINT action, UINT, PVOID value, UINT)
         m->cbSize = size;
         m->iBorderWidth = 1, m->iScrollWidth = 17, m->iScrollHeight = 17, m->iCaptionHeight = 23, m->iMenuHeight = 19;
         LOGFONTW font{};
-        font.lfHeight = -12;
+        font.lfHeight = -11;
         font.lfWeight = 400;
-        wcscpy(font.lfFaceName, L"Segoe UI");
+        wcscpy(font.lfFaceName, L"Tahoma");
         m->lfCaptionFont = m->lfSmCaptionFont = m->lfMenuFont = m->lfStatusFont = m->lfMessageFont = font;
         return TRUE;
     }
@@ -1045,6 +1137,17 @@ BOOL OffsetRect(LPRECT rect, int dx, int dy)
         return FALSE;
     rect->left += dx, rect->right += dx, rect->top += dy, rect->bottom += dy;
     return TRUE;
+}
+BOOL InflateRect(LPRECT rect, int dx, int dy)
+{
+    if (rect == nullptr)
+        return FALSE;
+    rect->left -= dx, rect->right += dx, rect->top -= dy, rect->bottom += dy;
+    return TRUE;
+}
+BOOL EqualRect(const RECT* a, const RECT* b)
+{
+    return a != nullptr && b != nullptr && a->left == b->left && a->top == b->top && a->right == b->right && a->bottom == b->bottom;
 }
 BOOL IsRectEmpty(const RECT* rect) { return rect == nullptr || rect->left >= rect->right || rect->top >= rect->bottom; }
 BOOL IntersectRect(LPRECT out, const RECT* a, const RECT* b)
@@ -1102,6 +1205,8 @@ struct Brush : GdiObject
 {
     bool hollow = false;
     bool pattern = false;
+    bool hatched = false;
+    std::uint8_t rows[8] = {};
     COLORREF color = 0;
     Brush() : GdiObject(Kind::Brush) {}
 };
@@ -1117,6 +1222,7 @@ struct Bitmap : GdiObject
     std::vector<std::uint8_t> dib;
     int stride = 0;
     bool bottomUp = false;
+    std::vector<std::uint8_t> rows;
     Bitmap() : GdiObject(Kind::Bitmap) {}
     ~Bitmap() override;
 };
@@ -1245,6 +1351,9 @@ struct DcState
     int mode = OPAQUE;
     UINT align = 0;
     POINT position{};
+    POINT origin{};
+    POINT brushOrigin{};
+    int stretch = BLACKONWHITE;
     RECT clip{-0x40000000, -0x40000000, 0x40000000, 0x40000000};
 };
 struct Dc
@@ -1252,6 +1361,7 @@ struct Dc
     HWND window = nullptr;
     void* surface = nullptr;
     bool memory = false;
+    int printer = 0;
     DcState state;
     std::vector<DcState> saved;
     void* Target() const { return memory ? (state.bitmap != nullptr ? state.bitmap->surface : nullptr) : surface; }
@@ -1328,6 +1438,11 @@ SalFontSpec SpecOf(const Font* f)
     return SalFontSpec{l.lfFaceName, static_cast<int>(l.lfHeight), static_cast<int>(l.lfWeight), l.lfItalic != 0,
                        l.lfUnderline != 0, l.lfPitchAndFamily};
 }
+RECT OnSurface(const Dc* d, const RECT& r)
+{
+    const POINT& o = d->state.origin;
+    return RECT{r.left + o.x, r.top + o.y, r.right + o.x, r.bottom + o.y};
+}
 const int32_t* ClipOf(const Dc* d, int32_t out[4])
 {
     ToInts(d->state.clip, out);
@@ -1397,8 +1512,27 @@ BOOL RestoreDC(HDC dc, int saved)
     d->saved.resize(index);
     return TRUE;
 }
-int GetDeviceCaps(HDC, int index)
+HDC SalPosixPrinterDc(int printer)
 {
+    Dc* d = NewDc();
+    d->printer = printer;
+    return reinterpret_cast<HDC>(d);
+}
+int SalPosixPrinterOf(HDC dc)
+{
+    const Dc* d = DcOf(dc);
+    return d != nullptr ? d->printer : 0;
+}
+int GetDeviceCaps(HDC dc, int index)
+{
+    if (const int printer = SalPosixPrinterOf(dc); printer != 0)
+    {
+        static const int order[] = {LOGPIXELSX, LOGPIXELSY, HORZRES, VERTRES, PHYSICALWIDTH, PHYSICALHEIGHT, PHYSICALOFFSETX, PHYSICALOFFSETY};
+        const SalWindowServices* s = Services();
+        int32_t caps[8] = {};
+        const auto* found = std::find(std::begin(order), std::end(order), index);
+        return found != std::end(order) && s != nullptr && s->printerCaps(printer, caps) != 0 ? caps[found - order] : 0;
+    }
     switch (index)
     {
     case LOGPIXELSX:
@@ -1527,10 +1661,15 @@ BOOL TrackMouseEvent(LPTRACKMOUSEEVENT track)
 }
 LONG GetMessageTime() { return static_cast<LONG>(GetTickCount()); }
 HBRUSH GetSysColorBrush(int index) { return reinterpret_cast<HBRUSH>(static_cast<uintptr_t>(index + 1)); }
-HBRUSH CreatePatternBrush(HBITMAP)
+HBRUSH CreatePatternBrush(HBITMAP bitmap)
 {
     auto* b = Track(new Brush);
     b->pattern = true;
+    if (GdiObject* o = ObjectOf(bitmap); o != nullptr && o->kind == Kind::Bitmap && static_cast<Bitmap*>(o)->rows.size() == 8)
+    {
+        std::copy_n(static_cast<Bitmap*>(o)->rows.begin(), 8, b->rows);
+        b->hatched = true;
+    }
     b->color = RGB(128, 128, 128);
     return reinterpret_cast<HBRUSH>(static_cast<GdiObject*>(b));
 }
@@ -1572,10 +1711,13 @@ HBITMAP CreateDIBSection(HDC, const BITMAPINFO* info, UINT, void** bits, HANDLE,
         *bits = b->dib.data();
     return reinterpret_cast<HBITMAP>(static_cast<GdiObject*>(b));
 }
-HBITMAP CreateBitmap(int cx, int cy, UINT, UINT, const void*)
+HBITMAP CreateBitmap(int cx, int cy, UINT planes, UINT bitsPerPixel, const void* bits)
 {
     auto* b = Track(new Bitmap);
     b->cx = cx, b->cy = cy;
+    if (cx == 8 && cy == 8 && planes == 1 && bitsPerPixel == 1 && bits != nullptr)
+        for (int row = 0; row < 8; ++row)
+            b->rows.push_back(static_cast<const std::uint8_t*>(bits)[row * 2]);
     return reinterpret_cast<HBITMAP>(static_cast<GdiObject*>(b));
 }
 HPALETTE CreatePalette(const LOGPALETTE* logical)
@@ -1767,12 +1909,50 @@ UINT SetTextAlign(HDC dc, UINT align)
     d->state.align = align;
     return before;
 }
-int SetStretchBltMode(HDC, int mode) { return mode; }
+int SetStretchBltMode(HDC dc, int mode)
+{
+    Dc* d = DcOf(dc);
+    if (d == nullptr)
+        return 0;
+    const int before = d->state.stretch;
+    d->state.stretch = mode;
+    return before;
+}
+BOOL SetViewportOrgEx(HDC dc, int x, int y, LPPOINT previous)
+{
+    Dc* d = DcOf(dc);
+    if (d == nullptr)
+        return FALSE;
+    if (previous != nullptr)
+        *previous = d->state.origin;
+    d->state.origin = POINT{x, y};
+    return TRUE;
+}
+BOOL GetViewportOrgEx(HDC dc, LPPOINT origin)
+{
+    Dc* d = DcOf(dc);
+    if (d == nullptr || origin == nullptr)
+        return FALSE;
+    *origin = d->state.origin;
+    return TRUE;
+}
+BOOL SetBrushOrgEx(HDC dc, int x, int y, LPPOINT previous)
+{
+    Dc* d = DcOf(dc);
+    if (d == nullptr)
+        return FALSE;
+    if (previous != nullptr)
+        *previous = d->state.brushOrigin;
+    d->state.brushOrigin = POINT{x, y};
+    return TRUE;
+}
 int ExcludeClipRect(HDC dc, int left, int top, int right, int bottom)
 {
     Dc* d = DcOf(dc);
     if (d == nullptr)
         return ERROR;
+    const POINT& o = d->state.origin;
+    left += o.x, right += o.x, top += o.y, bottom += o.y;
     RECT& c = d->state.clip;
     if (left <= c.left && right >= c.right)
     {
@@ -1795,7 +1975,7 @@ int IntersectClipRect(HDC dc, int left, int top, int right, int bottom)
     Dc* d = DcOf(dc);
     if (d == nullptr)
         return ERROR;
-    const RECT r{left, top, right, bottom};
+    const RECT r = OnSurface(d, RECT{left, top, right, bottom});
     if (!IntersectRect(&d->state.clip, &d->state.clip, &r))
         return NULLREGION;
     return SIMPLEREGION;
@@ -1831,6 +2011,7 @@ int GetClipBox(HDC dc, LPRECT rect)
         const RECT all{0, 0, d->state.bitmap->cx, d->state.bitmap->cy};
         IntersectRect(rect, rect, &all);
     }
+    OffsetRect(rect, -d->state.origin.x, -d->state.origin.y);
     return IsRectEmpty(rect) ? NULLREGION : SIMPLEREGION;
 }
 
@@ -1854,7 +2035,9 @@ BOOL LineTo(HDC dc, int x, int y)
     if (p != nullptr && p->style != PS_NULL && d->Target() != nullptr)
     {
         int32_t clip[4];
-        s->line(d->Target(), ClipOf(d, clip), d->state.position.x, d->state.position.y, x, y, p->color, p->width, p->style);
+        const POINT& o = d->state.origin;
+        s->line(d->Target(), ClipOf(d, clip), d->state.position.x + o.x, d->state.position.y + o.y, x + o.x, y + o.y, p->color,
+                p->width, p->style);
     }
     d->state.position = POINT{x, y};
     return TRUE;
@@ -1870,7 +2053,11 @@ int FillRect(HDC dc, const RECT* rect, HBRUSH brush)
     if (!BrushColor(brush, color, &pattern))
         return 0;
     int32_t r[4], clip[4];
-    ToInts(*rect, r);
+    ToInts(OnSurface(d, *rect), r);
+    if (pattern)
+        if (const auto* b = static_cast<Brush*>(ObjectOf(brush)); b != nullptr && b->hatched)
+            return s->fillPattern(d->Target(), ClipOf(d, clip), r, b->rows, d->state.brushOrigin.x, d->state.brushOrigin.y,
+                                  d->state.text, d->state.background, 0);
     return s->fill(d->Target(), ClipOf(d, clip), r, color, 0);
 }
 int FrameRect(HDC dc, const RECT* rect, HBRUSH brush)
@@ -1892,8 +2079,54 @@ BOOL InvertRect(HDC dc, const RECT* rect)
     if (d == nullptr || s == nullptr || rect == nullptr || d->Target() == nullptr)
         return FALSE;
     int32_t r[4], clip[4];
-    ToInts(*rect, r);
+    ToInts(OnSurface(d, *rect), r);
     return s->fill(d->Target(), ClipOf(d, clip), r, 0, 1) != 0 ? TRUE : FALSE;
+}
+BOOL DrawFocusRect(HDC dc, const RECT* rect)
+{
+    Dc* d = DcOf(dc);
+    const SalWindowServices* s = Services();
+    if (d == nullptr || s == nullptr || rect == nullptr || d->Target() == nullptr || IsRectEmpty(rect))
+        return FALSE;
+    static const uint8_t dots[8] = {0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55};
+    const RECT r = OnSurface(d, *rect);
+    int32_t clip[4];
+    ClipOf(d, clip);
+    const int32_t edges[4][4] = {{r.left, r.top, r.right, r.top + 1},
+                                 {r.left, r.bottom - 1, r.right, r.bottom},
+                                 {r.left, r.top + 1, r.left + 1, r.bottom - 1},
+                                 {r.right - 1, r.top + 1, r.right, r.bottom - 1}};
+    for (const auto& edge : edges)
+        s->fillPattern(d->Target(), clip, edge, dots, 0, 0, 0, 0, 1);
+    return TRUE;
+}
+int StretchDIBits(HDC dc, int x, int y, int cx, int cy, int sx, int sy, int scx, int scy, const void* bits,
+                  const BITMAPINFO* info, UINT, DWORD rop)
+{
+    Dc* d = DcOf(dc);
+    const SalWindowServices* s = Services();
+    if (d == nullptr || s == nullptr || (d->Target() == nullptr && d->printer == 0) || bits == nullptr || info == nullptr || rop != SRCCOPY ||
+        info->bmiHeader.biBitCount != 32 || info->bmiHeader.biCompression != BI_RGB || info->bmiHeader.biHeight == 0)
+        return 0;
+    const int width = info->bmiHeader.biWidth;
+    const bool bottomUp = info->bmiHeader.biHeight > 0;
+    const int height = bottomUp ? info->bmiHeader.biHeight : -info->bmiHeader.biHeight;
+    const int stride = width * 4;
+    const auto* first = static_cast<const std::uint8_t*>(bits);
+    if (bottomUp)
+    {
+        first += static_cast<size_t>(stride) * static_cast<size_t>(height - 1);
+        sy = height - sy - scy;
+    }
+    const int32_t target[4] = {x + d->state.origin.x, y + d->state.origin.y, cx, cy};
+    const int32_t source[4] = {sx, sy, scx, scy};
+    if (d->printer != 0)
+        return !bottomUp && s->printPixels(d->printer, target, first, stride, width, height, source) != 0 ? height : GDI_ERROR;
+    int32_t clip[4];
+    return s->drawPixels(d->Target(), ClipOf(d, clip), target, first, bottomUp ? -stride : stride, width, height, source,
+                         d->state.stretch == HALFTONE ? 1 : 0) != 0
+               ? height
+               : 0;
 }
 BOOL PatBlt(HDC dc, int x, int y, int cx, int cy, DWORD rop)
 {
@@ -1901,8 +2134,8 @@ BOOL PatBlt(HDC dc, int x, int y, int cx, int cy, DWORD rop)
     const SalWindowServices* s = Services();
     if (d == nullptr || s == nullptr || d->Target() == nullptr)
         return FALSE;
-    const int32_t r[4] = {x, y, x + cx, y + cy};
-    int32_t clip[4];
+    int32_t r[4], clip[4];
+    ToInts(OnSurface(d, RECT{x, y, x + cx, y + cy}), r);
     if (rop == PATINVERT || rop == DSTINVERT)
         return s->fill(d->Target(), ClipOf(d, clip), r, 0, 1) != 0 ? TRUE : FALSE;
     const Brush* b = d->state.brush;
@@ -1918,6 +2151,8 @@ BOOL Rectangle(HDC dc, int left, int top, int right, int bottom)
         return FALSE;
     int32_t clip[4];
     ClipOf(d, clip);
+    const POINT& o = d->state.origin;
+    left += o.x, right += o.x, top += o.y, bottom += o.y;
     const Brush* b = d->state.brush;
     if (b != nullptr && !b->hollow)
     {
@@ -1945,6 +2180,7 @@ BOOL StretchBlt(HDC dc, int x, int y, int cx, int cy, HDC source, int sx, int sy
     if (d == nullptr || s == nullptr || d->Target() == nullptr)
         return FALSE;
     int32_t clip[4];
+    x += d->state.origin.x, y += d->state.origin.y;
     if (rop == BLACKNESS || rop == WHITENESS)
     {
         const int32_t r[4] = {x, y, x + cx, y + cy};
@@ -1960,6 +2196,7 @@ BOOL StretchBlt(HDC dc, int x, int y, int cx, int cy, HDC source, int sx, int sy
         return FALSE;
     if (Bitmap* b = from->memory ? from->state.bitmap : nullptr; b != nullptr && !b->dib.empty())
         s->writeSurface(b->surface, b->dib.data(), b->stride, b->cx, b->cy, b->bottomUp ? 1 : 0);
+    sx += from->state.origin.x, sy += from->state.origin.y;
     return s->blit(d->Target(), ClipOf(d, clip), x, y, cx, cy, from->Target(), sx, sy, scx, scy) != 0 ? TRUE : FALSE;
 }
 
@@ -2066,6 +2303,13 @@ BOOL ExtTextOutW(HDC dc, int x, int y, UINT options, const RECT* rect, LPCWSTR t
         return FALSE;
     int32_t clip[4];
     ClipOf(d, clip);
+    RECT placed{};
+    if (rect != nullptr)
+    {
+        placed = OnSurface(d, *rect);
+        rect = &placed;
+    }
+    x += d->state.origin.x, y += d->state.origin.y;
     if ((options & ETO_CLIPPED) != 0 && rect != nullptr)
     {
         RECT c = d->state.clip;
@@ -2099,7 +2343,7 @@ BOOL ExtTextOutW(HDC dc, int x, int y, UINT options, const RECT* rect, LPCWSTR t
     {
         std::vector<int32_t> w;
         Measure(d, text, static_cast<int>(length), &w, nullptr);
-        d->state.position.x = x + (w.empty() ? 0 : w.back());
+        d->state.position.x = x - d->state.origin.x + (w.empty() ? 0 : w.back());
     }
     return TRUE;
 }
@@ -2135,7 +2379,7 @@ int DrawTextExW(HDC dc, LPWSTR text, int length, LPRECT rect, UINT format, LPDRA
     if (d->state.font == nullptr && !IsOwnWindow(d->window))
     {
         int32_t r[4];
-        ToInts(*rect, r);
+        ToInts(OnSurface(d, *rect), r);
         return s->drawText(d->surface, text, length, r, format, d->state.text, d->state.mode == TRANSPARENT ? 1 : 0,
                            d->state.background);
     }
@@ -2188,7 +2432,7 @@ int DrawTextExW(HDC dc, LPWSTR text, int length, LPRECT rect, UINT format, LPDRA
     }
     const int x = (format & DT_RIGHT) != 0 ? rect->right - width : (format & DT_CENTER) != 0 ? rect->left + (rect->right - rect->left - width) / 2
                                                                                              : rect->left;
-    const int y = (format & DT_BOTTOM) != 0 ? rect->bottom - m[0] : (format & DT_VCENTER) != 0 ? rect->top + (rect->bottom - rect->top - m[0]) / 2
+    const int y = (format & DT_BOTTOM) != 0 ? rect->bottom - m[0] : (format & DT_VCENTER) != 0 ? rect->top + (rect->bottom - rect->top) / 2 - m[0] / 2
                                                                                               : rect->top;
     ExtTextOutW(dc, x, y, (format & DT_NOCLIP) != 0 ? 0 : ETO_CLIPPED, rect, line.c_str(), static_cast<UINT>(line.size()), nullptr);
     return m[0];
@@ -2311,6 +2555,84 @@ int ImageList_AddMasked(HIMAGELIST handle, HBITMAP bitmap, COLORREF mask)
     return first;
 }
 
+BOOL SalPosixGrayscaleAndMaskBitmaps(HBITMAP source, COLORREF transparent, HBITMAP& gray, HBITMAP& mask)
+{
+    gray = mask = nullptr;
+    const SalWindowServices* s = Services();
+    GdiObject* o = ObjectOf(source);
+    if (s == nullptr || o == nullptr || o->kind != Kind::Bitmap)
+        return FALSE;
+    auto* from = static_cast<Bitmap*>(o);
+    if (from->surface == nullptr)
+        return FALSE;
+    if (!from->dib.empty())
+        s->writeSurface(from->surface, from->dib.data(), from->stride, from->cx, from->cy, from->bottomUp ? 1 : 0);
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(info.bmiHeader);
+    info.bmiHeader.biWidth = from->cx;
+    info.bmiHeader.biHeight = -from->cy;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void *grayBits = nullptr, *maskBits = nullptr;
+    gray = CreateDIBSection(nullptr, &info, DIB_RGB_COLORS, &grayBits, nullptr, 0);
+    mask = CreateDIBSection(nullptr, &info, DIB_RGB_COLORS, &maskBits, nullptr, 0);
+    if (gray == nullptr || mask == nullptr || s->readSurface(from->surface, grayBits, from->cx * 4, from->cx, from->cy) == 0)
+    {
+        DeleteObject(gray);
+        DeleteObject(mask);
+        gray = mask = nullptr;
+        return FALSE;
+    }
+    auto* pixels = static_cast<std::uint32_t*>(grayBits);
+    auto* holes = static_cast<std::uint32_t*>(maskBits);
+    for (size_t i = 0; i < static_cast<size_t>(from->cx) * static_cast<size_t>(from->cy); ++i)
+    {
+        const std::uint32_t r = (pixels[i] >> 16) & 0xFF, g = (pixels[i] >> 8) & 0xFF, b = pixels[i] & 0xFF;
+        const bool hole = RGB(r, g, b) == transparent;
+        holes[i] = hole ? 0xFFFFFFFFu : 0xFF000000u;
+        const std::uint32_t level = std::min<std::uint32_t>(255, (55 * r + 183 * g + 19 * b) / 255);
+        pixels[i] = 0xFF000000u | (hole ? pixels[i] & 0xFFFFFF : level * 0x010101u);
+    }
+    return TRUE;
+}
+int ImageList_Add(HIMAGELIST handle, HBITMAP bitmap, HBITMAP mask)
+{
+    auto* list = reinterpret_cast<SalImageList*>(handle);
+    const SalWindowServices* s = Services();
+    GdiObject* o = ObjectOf(bitmap);
+    if (list == nullptr || s == nullptr || o == nullptr || o->kind != Kind::Bitmap || list->cx <= 0 || list->cy <= 0)
+        return -1;
+    auto pixelsOf = [s](Bitmap* b, std::vector<std::uint32_t>& pixels) {
+        if (!b->dib.empty())
+            s->writeSurface(b->surface, b->dib.data(), b->stride, b->cx, b->cy, b->bottomUp ? 1 : 0);
+        pixels.assign(static_cast<size_t>(b->cx) * static_cast<size_t>(b->cy), 0);
+        return b->surface != nullptr && s->readSurface(b->surface, pixels.data(), b->cx * 4, b->cx, b->cy) != 0;
+    };
+    auto* image = static_cast<Bitmap*>(o);
+    std::vector<std::uint32_t> pixels, holes;
+    if (!pixelsOf(image, pixels))
+        return -1;
+    GdiObject* m = ObjectOf(mask);
+    auto* cover = m != nullptr && m->kind == Kind::Bitmap ? static_cast<Bitmap*>(m) : nullptr;
+    const bool masked = cover != nullptr && cover->cx == image->cx && cover->cy == image->cy && pixelsOf(cover, holes);
+    for (size_t i = 0; i < pixels.size(); ++i)
+        pixels[i] = masked && (holes[i] & 0xFFFFFF) != 0 ? 0 : pixels[i] | 0xFF000000u;
+    const int count = std::max(1, image->cx / list->cx);
+    const int first = list->count;
+    void* grown = s->alphaSurface((list->count + count) * list->cx, list->cy);
+    if (list->surface != nullptr)
+    {
+        s->blit(grown, nullptr, 0, 0, list->count * list->cx, list->cy, list->surface, 0, 0, list->count * list->cx, list->cy);
+        s->destroySurface(list->surface);
+    }
+    s->writeAlpha(grown, first * list->cx, 0, pixels.data(), image->cx * 4, image->cx, std::min(image->cy, list->cy));
+    list->surface = grown;
+    list->count += count;
+    list->alpha = 1;
+    return first;
+}
+
 namespace
 {
 std::wstring ResourceFile(HINSTANCE module, const wchar_t* type, LPCWSTR name, const wchar_t* extension)
@@ -2331,13 +2653,13 @@ constexpr uintptr_t CursorTag = uintptr_t(1) << 41;
 }
 namespace
 {
-HICON LoadIconSized(HINSTANCE module, LPCWSTR name, int size);
+HICON LoadIconSized(HINSTANCE module, LPCWSTR name, int size, bool shared);
 }
-HANDLE LoadImageW(HINSTANCE module, LPCWSTR name, UINT type, int cx, int, UINT)
+HANDLE LoadImageW(HINSTANCE module, LPCWSTR name, UINT type, int cx, int, UINT flags)
 {
     const SalWindowServices* s = Services();
     if (s != nullptr && type == IMAGE_ICON)
-        return reinterpret_cast<HANDLE>(LoadIconSized(module, name, cx > 0 ? cx : GetSystemMetrics(SM_CXICON)));
+        return reinterpret_cast<HANDLE>(LoadIconSized(module, name, cx > 0 ? cx : GetSystemMetrics(SM_CXICON), (flags & LR_SHARED) != 0));
     if (s == nullptr || type != IMAGE_BITMAP)
         return nullptr;
     const std::wstring file = ResourceFile(module, L"bitmap", name, L".bmp");
@@ -2373,6 +2695,8 @@ HCURSOR SetCursor(HCURSOR cursor)
     const auto value = reinterpret_cast<uintptr_t>(cursor);
     if (s != nullptr && (value & ~uintptr_t(0xFFFF)) == CursorTag)
         s->setCursor(nullptr, static_cast<int16_t>(value & 0xFFFF));
+    else if (s != nullptr && cursor == nullptr)
+        s->setCursor(nullptr, 0);
     return before;
 }
 
@@ -2429,6 +2753,14 @@ const DLGTEMPLATE* SalDialogTemplate(HINSTANCE module, int id)
     if (!ref)
         ref.reset(new TemplateRef{TemplateMagic, module, id});
     return reinterpret_cast<const DLGTEMPLATE*>(ref.get());
+}
+bool SalPosixTemplateOf(const void* templ, HINSTANCE& module, int& id)
+{
+    const auto* ref = static_cast<const TemplateRef*>(templ);
+    if (ref == nullptr || ref->magic != TemplateMagic)
+        return false;
+    module = ref->module, id = ref->id;
+    return true;
 }
 HPROPSHEETPAGE CreatePropertySheetPageW(LPCPROPSHEETPAGEW page)
 {
@@ -2525,7 +2857,30 @@ Icon* IconObject(HICON handle)
     GdiObject* o = ObjectOf(reinterpret_cast<HGDIOBJ>(handle));
     return o != nullptr && o->kind == Kind::Icon ? static_cast<Icon*>(o) : nullptr;
 }
-HICON LoadIconSized(HINSTANCE module, LPCWSTR name, int size)
+std::mutex& SharedIconLock()
+{
+    static sal_sync_detail::Undestroyed<std::mutex> lock;
+    return lock.Value;
+}
+std::map<std::pair<std::wstring, int>, HICON>& SharedIcons()
+{
+    static std::map<std::pair<std::wstring, int>, HICON> icons;
+    return icons;
+}
+template <class Load>
+HICON SharedIcon(const std::wstring& from, int size, Load load)
+{
+    std::lock_guard<std::mutex> hold(SharedIconLock());
+    HICON& icon = SharedIcons()[{from, size}];
+    if (icon == nullptr)
+    {
+        icon = load();
+        if (icon != nullptr)
+            IconObject(icon)->stock = true;
+    }
+    return icon;
+}
+HICON LoadIconSized(HINSTANCE module, LPCWSTR name, int size, bool shared)
 {
     const SalWindowServices* s = Services();
     if (s == nullptr)
@@ -2536,23 +2891,39 @@ HICON LoadIconSized(HINSTANCE module, LPCWSTR name, int size)
         if (!IS_INTRESOURCE(name))
             return nullptr;
         const int id = static_cast<int>(reinterpret_cast<ULONG_PTR>(name));
-        static std::mutex lock;
-        static std::map<std::pair<int, int>, HICON> shared;
-        std::lock_guard<std::mutex> hold(lock);
-        HICON& icon = shared[{id, size}];
-        if (icon == nullptr)
-        {
-            icon = IconOf(s->systemIcon(id, size, got), got);
-            if (icon != nullptr)
-                IconObject(icon)->stock = true;
-        }
-        return icon;
+        return SharedIcon(std::to_wstring(id), size, [&] { return IconOf(s->systemIcon(id, size, got), got); });
     }
     const std::wstring file = ResourceFile(module, L"icon", name, L".ico");
-    return file.empty() ? nullptr : IconOf(s->iconFile(file.c_str(), size, got), got);
+    if (file.empty())
+        return nullptr;
+    const auto load = [&] { return IconOf(s->iconFile(file.c_str(), size, got), got); };
+    return shared ? SharedIcon(file, size, load) : load();
 }
 }
-HICON LoadIconW(HINSTANCE module, LPCWSTR name) { return LoadIconSized(module, name, GetSystemMetrics(SM_CXICON)); }
+extern "C" __attribute__((visibility("default"))) void SalPosixModuleUnloading()
+{
+    if (SalPosixModulePinned)
+        return;
+    {
+        std::lock_guard<std::mutex> hold(SharedIconLock());
+        SharedIcons().clear();
+    }
+    std::vector<GdiObject*> pictures;
+    {
+        std::lock_guard<std::mutex> lock(ObjectLock());
+        auto& objects = LiveObjects();
+        for (auto it = objects.begin(); it != objects.end();)
+        {
+            const bool picture = (*it)->kind == Kind::Icon || ((*it)->kind == Kind::Bitmap && !(*it)->stock);
+            if (picture)
+                pictures.push_back(*it);
+            it = picture ? objects.erase(it) : std::next(it);
+        }
+    }
+    for (GdiObject* picture : pictures)
+        delete picture;
+}
+HICON LoadIconW(HINSTANCE module, LPCWSTR name) { return LoadIconSized(module, name, GetSystemMetrics(SM_CXICON), true); }
 UINT ExtractIconExW(LPCWSTR, int, HICON*, HICON*, UINT) { return 0; }
 BOOL DrawIconEx(HDC dc, int x, int y, HICON handle, int cx, int cy, UINT, HBRUSH, UINT)
 {
@@ -2562,7 +2933,7 @@ BOOL DrawIconEx(HDC dc, int x, int y, HICON handle, int cx, int cy, UINT, HBRUSH
     if (d == nullptr || icon == nullptr || s == nullptr || d->Target() == nullptr)
         return FALSE;
     int32_t clip[4];
-    return s->blit(d->Target(), ClipOf(d, clip), x, y, cx > 0 ? cx : icon->cx, cy > 0 ? cy : icon->cy, icon->surface, 0, 0, icon->cx,
+    return s->blit(d->Target(), ClipOf(d, clip), x + d->state.origin.x, y + d->state.origin.y, cx > 0 ? cx : icon->cx, cy > 0 ? cy : icon->cy, icon->surface, 0, 0, icon->cx,
                    icon->cy) != 0
                ? TRUE
                : FALSE;
@@ -2641,6 +3012,16 @@ void SalPluginSleep(DWORD milliseconds)
     std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
 }
 
+void* SalPosixBitmapSurface(HBITMAP handle)
+{
+    GdiObject* object = ObjectOf(handle);
+    return object != nullptr && object->kind == Kind::Bitmap ? static_cast<Bitmap*>(object)->surface : nullptr;
+}
+void* SalPosixIconSurface(HICON handle)
+{
+    const Icon* icon = IconObject(handle);
+    return icon != nullptr ? icon->surface : nullptr;
+}
 bool SalPosixFontSpecOf(HFONT font, SalFontSpec& spec)
 {
     GdiObject* object = ObjectOf(font);

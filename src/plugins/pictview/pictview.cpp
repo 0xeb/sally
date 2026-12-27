@@ -32,7 +32,7 @@
 #include "adapter_actions.h"
 #include "configuration.h"
 #include "configuration_dialog.h"
-#include "engine/wic_engine.h"
+#include "engine/image_engine.h"
 #include "pictview.rh2"
 #include "lang/lang.rh"
 #include "thumbnail.h"
@@ -132,7 +132,7 @@ std::vector<std::wstring> SourcePanelFiles()
         return files;
     auto add = [&files, &panelPath](const CFileData* file) {
         std::wstring path = panelPath;
-        SPLSalPathAppendOwned(path, file->Name);
+        SPLSalDiskPathAppendOwned(path, file->Name);
         files.push_back(path);
     };
     int selectedFiles = 0;
@@ -928,7 +928,9 @@ public:
             updated.insert(updated.end(), fresh.begin(), fresh.end());
             pictview::SetOfferedCodecExtensions(updated);
         }
+#ifdef _WIN32
         if (pictview::LoadedConfigurationVersion() < 24)
+#endif
         {
             for (const std::wstring& masks : pictview::MaskChunksFromExtensions(codecExtensions, maxViewerMasksLength))
                 salamander->AddViewer(masks.c_str(), TRUE);

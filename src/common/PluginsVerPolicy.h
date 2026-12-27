@@ -12,7 +12,7 @@ namespace sally::plugins_ver
 
 inline int NumberForVersion(int major, int minorA, int minorB)
 {
-    return major * 10000 + minorA * 100 + minorB;
+    return (major * 10000 + minorA * 100 + minorB) * 100 + 1;
 }
 
 inline bool EqualsIgnoreCase(const wchar_t* a, size_t aLen, const std::wstring& b)

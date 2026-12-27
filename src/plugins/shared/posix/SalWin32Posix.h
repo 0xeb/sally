@@ -217,6 +217,7 @@ typedef struct _NETRESOURCEW
     DWORD dwScope, dwType, dwDisplayType, dwUsage;
     LPWSTR lpLocalName, lpRemoteName, lpComment, lpProvider;
 } NETRESOURCEW, *LPNETRESOURCEW, NETRESOURCE, *LPNETRESOURCE;
+typedef UINT_PTR(CALLBACK* LPOFNHOOKPROC)(HWND, UINT, WPARAM, LPARAM);
 typedef struct tagOFNW
 {
     DWORD lStructSize;
@@ -234,7 +235,7 @@ typedef struct tagOFNW
     WORD nFileOffset, nFileExtension;
     LPCWSTR lpstrDefExt;
     LPARAM lCustData;
-    void* lpfnHook;
+    LPOFNHOOKPROC lpfnHook;
     LPCWSTR lpTemplateName;
     void* pvReserved;
     DWORD dwReserved, FlagsEx;
@@ -369,6 +370,14 @@ HRESULT CoCreateGuid(GUID* guid);
 #define E_INVALIDARG ((HRESULT)0x80070057L)
 #define SUCCEEDED(hr) (((HRESULT)(hr)) >= 0)
 #define FAILED(hr) (((HRESULT)(hr)) < 0)
+#define HRESULT_CODE(hr) ((hr) & 0xFFFF)
+#define HRESULT_FACILITY(hr) (((hr) >> 16) & 0x1FFF)
+#ifndef HRESULT_FROM_WIN32
+constexpr HRESULT HRESULT_FROM_WIN32(HRESULT code)
+{
+    return code <= 0 ? code : static_cast<HRESULT>((code & 0xFFFF) | (FACILITY_WIN32 << 16) | 0x80000000u);
+}
+#endif
 #define CLSCTX_INPROC_SERVER 0x1
 #define _TRUNCATE ((size_t)-1)
 #define DLL_PROCESS_DETACH 0
@@ -702,6 +711,7 @@ BOOL CreateDirectoryW(LPCWSTR path, LPSECURITY_ATTRIBUTES security);
 BOOL RemoveDirectoryW(LPCWSTR path);
 BOOL DeleteFileW(LPCWSTR path);
 BOOL MoveFileW(LPCWSTR source, LPCWSTR target);
+BOOL CopyFileW(LPCWSTR source, LPCWSTR target, BOOL failIfExists);
 HANDLE FindFirstFileW(LPCWSTR pattern, LPWIN32_FIND_DATAW data);
 BOOL FindNextFileW(HANDLE find, LPWIN32_FIND_DATAW data);
 BOOL FindClose(HANDLE find);

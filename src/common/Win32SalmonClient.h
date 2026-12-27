@@ -33,6 +33,8 @@ public:
 
     void SetLanguage(const std::wstring& slgName, const std::wstring& missingTitle, const std::wstring& missingText);
     void CheckBugs(const std::wstring& missingTitle, const std::wstring& missingText);
+    void OfferReports(); // user-requested report center; leaves the application responsive
+    std::wstring ReportDirectory() const;
 
     // Trigger salmon to write the minidump and wait for Done; returns "<BugPath>\<BaseName>.TXT" or empty.
     std::wstring FireAndWait(const EXCEPTION_POINTERS* exceptionInfo);

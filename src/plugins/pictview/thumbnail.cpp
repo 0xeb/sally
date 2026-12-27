@@ -3,7 +3,7 @@
 
 #include "thumbnail.h"
 
-#include "engine/wic_engine.h"
+#include "engine/image_engine.h"
 
 #include <algorithm>
 #include <limits>
@@ -115,7 +115,7 @@ BOOL LoadThumbnailFromPath(const wchar_t* path, int thumbWidth, int thumbHeight,
             return TRUE;
 
         DecodeOptions options;
-        const uint64_t megapixels = (std::max)(static_cast<uint64_t>(thumbnailOptions.MaxSourceMegapixels), 90ull);
+        const uint64_t megapixels = (std::max)(static_cast<uint64_t>(thumbnailOptions.MaxSourceMegapixels), uint64_t{90});
         options.Limits.MaxPixels = megapixels * 1024ull * 1024ull;
         options.Limits.MaxBytes = options.Limits.MaxPixels * 4ull + 64ull * 1024ull * 1024ull;
         options.ApplyOrientation = thumbnailOptions.ApplyExifOrientation;

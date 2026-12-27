@@ -5,6 +5,7 @@
 #include "plugins/shared/plugindarkmode.h"
 
 void PluginDarkMode_Initialize() {}
+void PluginDarkMode_SetColorProvider(BOOL (*)()) {}
 BOOL PluginDarkMode_ShouldUseDark() { return FALSE; }
 BOOL PluginDarkMode_GetColors(PluginDarkModeColors* colors)
 {

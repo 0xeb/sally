@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "common/diagnostics/DiagnosticReport.h"
 
 namespace sally::salmon
 {
@@ -30,6 +31,7 @@ struct CrashSummary
 };
 
 CrashSummary SummarizeBugReport(std::string_view report);
+sally::diagnostics::Report LegacyDiagnosticReport(std::string_view report);
 
 inline constexpr std::string_view kNewIssueAddress = Sally::Urls::NewIssueUtf8;
 

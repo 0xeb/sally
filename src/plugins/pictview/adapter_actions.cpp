@@ -56,6 +56,17 @@ RenameOverwriteDecision PromptRenameOverwrite(void* context, HWND parent, const 
 int RunShellFileOperation(void* context, SHFILEOPSTRUCTW& operation)
 {
     (void)context;
+#ifndef _WIN32
+    if (operation.wFunc == FO_COPY && GetFileAttributesW(operation.pTo) != INVALID_FILE_ATTRIBUTES)
+    {
+        if (PromptRenameOverwrite(nullptr, operation.hwnd, operation.pFrom, operation.pTo) != RenameOverwriteDecision::Yes)
+        {
+            operation.fAnyOperationsAborted = TRUE;
+            return ERROR_CANCELLED;
+        }
+        operation.fFlags |= FOF_NOCONFIRMATION;
+    }
+#endif
     return SHFileOperationW(&operation);
 }
 

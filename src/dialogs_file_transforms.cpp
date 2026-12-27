@@ -10,6 +10,8 @@
 #include "common/PaneFilterSetting.h"
 #include "common/IFileSystem.h"
 #include "common/SalPathWide.h"
+#include "common/SmbLocation.h"
+#include "common/ConnectionPathPrivacy.h"
 #include "common/unicode/helpers.h"
 #include "common/unicode/ComboSyncPolicy.h"
 #include "common/IEnvironment.h"
@@ -1327,7 +1329,7 @@ void CChangeDirDlg::Transfer(CTransferInfo& ti)
         else
         {
             Path = GetWindowTextStringW(hWnd);
-            AddValueToStdHistoryValues(history, CHANGEDIR_HISTORY_SIZE, Path.c_str(), FALSE);
+            AddValueToStdHistoryValues(history, CHANGEDIR_HISTORY_SIZE, ConnectionPathWithoutPassword(Path).c_str(), FALSE);
         }
     }
     if (SendDirectlyToPlugin != NULL)

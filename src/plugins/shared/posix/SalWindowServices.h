@@ -116,6 +116,59 @@ struct SalWindowServices
     int (*trackLeave)(void* window);
     void* (*dibSurface)(void* pixels, int cx, int cy, int stride);
     int (*drainUiCalls)();
+    int (*screens)(int index, int32_t monitor[4], int32_t work[4]);
+    int (*fillPattern)(void* surface, const int32_t clip[4], const int32_t rect[4], const uint8_t rows[8], int originX,
+                       int originY, uint32_t color, uint32_t background, int rop);
+    int (*drawPixels)(void* surface, const int32_t clip[4], const int32_t target[4], const void* pixels, int stride, int cx,
+                      int cy, const int32_t source[4], int smooth);
+    int (*readSurface)(void* surface, void* pixels, int stride, int cx, int cy);
+    int (*writeAlpha)(void* surface, int x, int y, const void* pixels, int stride, int cx, int cy);
+    int (*acceptDrops)(void* window, int on);
+    uint32_t (*clipboardSequence)();
+    int (*clipboardListener)(void* window, int on);
+    int (*clipboardPicture)(int32_t size[2], void* pixels, int stride);
+    int (*setClipboardPicture)(const void* pixels, int stride, int cx, int cy);
+    int (*hotKey)(void* window, int id, uint32_t modifiers, uint32_t key);
+    int (*fileDialog)(void* owner, struct SalFileDialog* request);
+    uint32_t (*moveToTrash)(void* owner, const wchar_t* path);
+    uint32_t (*openExternal)(void* owner, const wchar_t* target);
+    int (*dateTimeText)(int time, const int32_t fields[6], wchar_t* text, int size);
+    void* (*getCapture)();
+    int (*captureScreen)(void* owner, int area, int cursor, void (*taken)(void* arg, const void* pixels, int stride, int cx, int cy),
+                         void* arg);
+    int (*wallpaper)(int operation, const wchar_t* file);
+    int (*wallpaperFolder)(wchar_t* path, int size);
+    int (*choosePrinter)(void* owner, int setup, int from, uint32_t* error,
+                         void (*named)(void* arg, const wchar_t* name, const wchar_t* place), void* arg);
+    int (*printerCaps)(int printer, int32_t caps[8]);
+    int (*printJob)(int printer, int operation, const wchar_t* name);
+    int (*printPixels)(int printer, const int32_t target[4], const void* pixels, int stride, int cx, int cy, const int32_t source[4]);
+    uint32_t (*statusBar)(void* pixels, int stride, int cx, int cy, const int32_t* panes, int count, int grip);
+};
+
+struct SalDroppedFiles
+{
+    const wchar_t* const* paths;
+    int count;
+    int x, y;
+};
+
+struct SalFileDialog
+{
+    int save;
+    const wchar_t* title;
+    const wchar_t* filter;
+    const wchar_t* folder;
+    const wchar_t* extension;
+    int askOverwrite;
+    int filterIndex;
+    const wchar_t* file;
+    void (*chosen)(void* arg, const wchar_t* path);
+    void* arg;
+    void* panelModule;
+    int panelId;
+    SalWindowProc panelProc;
+    intptr_t panelParam;
 };
 
 struct SalSheetPage
@@ -143,7 +196,9 @@ struct SalFontSpec
 };
 
 #define SAL_WM_SETFONTSPEC 0x03FEu
+#define SAL_WM_SETICONSURFACE 0x03FDu
+#define SAL_WM_MOVETOTRASH 0x03FCu
 
-#define SAL_WINDOW_SERVICES_VERSION 11u
+#define SAL_WINDOW_SERVICES_VERSION 12u
 #define SAL_WINDOW_SERVICES_EXPORT "SalGetWindowServices"
 typedef const SalWindowServices* (*SalGetWindowServicesFn)();

@@ -1,0 +1,42 @@
+name: Sally diagnostic report
+description: Report a crash or problem with its complete public diagnostic report.
+title: "Report: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        In Sally Bug Reporter, review the public report and choose **Copy Complete Report**.
+        Paste it below. Share only PUBLIC files here; PRIVATE archives and memory dumps
+        may contain sensitive data and should be provided privately only when requested.
+  - type: textarea
+    id: activity
+    attributes:
+      label: What were you doing?
+      description: Describe the last action. If you do not know, explicitly write "unknown".
+    validations:
+      required: true
+  - type: dropdown
+    id: repeatability
+    attributes:
+      label: Does the problem happen again?
+      options:
+        - "Yes"
+        - "No"
+        - "I do not know"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Complete public diagnostic report
+      description: Paste the complete copied report, including its Report ID, build and capture statuses. If capture failed, describe that failure here.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: review
+    attributes:
+      label: Review before submitting
+      options:
+        - label: I reviewed the public report and have not attached a PRIVATE archive or raw memory dump.
+          required: true

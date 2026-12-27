@@ -2,22 +2,35 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <QAbstractNativeEventFilter>
+#include "common/diagnostics/DiagnosticReport.h"
+#ifndef _WIN32
+#include "common/diagnostics/PosixDiagnosticCapture.h"
+#endif
+#include <QApplication>
 #include <QBuffer>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QMetaObject>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QThread>
 #include <QTimer>
 #include <QWidget>
 #include <QWindow>
 
 #include <atomic>
+#include <deque>
 #include <future>
 #include <mutex>
 #include <shared_mutex>
+#include <thread>
 
 #include "common/PaneDelete.h"
+#include "QtPluginBars.h"
+#ifndef _WIN32
+#include "plugins/shared/posix/SalWindowServices.h"
+#endif
 #include "../QtIconOverlays.h"
 #include "../QtPluginHost.h"
 #include "../QtShellIcons.h"
@@ -582,6 +595,18 @@ struct IdleState
 class HostGeneral final : public CSalamanderGeneralDefaults
 {
 public:
+    BOOL WINAPI GetThemeInfo(CSalamanderThemeInfo* info) override
+    {
+        if (info == nullptr || info->Size < sizeof(*info) || !services_.themeInfo)
+            return FALSE;
+        int mode = SALTHEME_MODE_UNKNOWN;
+        bool dark = false;
+        if (!OnUiThread([&] { return services_.themeInfo(mode, dark); }))
+            return FALSE;
+        info->ThemeMode = mode;
+        info->UseDarkColors = dark ? TRUE : FALSE;
+        return TRUE;
+    }
     void WINAPI RecognizeFileType(HWND, const char* pattern, int patternLen, BOOL forceText, BOOL* isText,
                                   CSalamanderStringBuffer* codePage) override
     {
@@ -652,6 +677,7 @@ public:
     std::function<bool(bool)> setLoadOnStart;
     std::function<const std::vector<std::wstring>&()> fsNames;
     std::function<QtPluginRecord&()> menuOwner;
+    void WINAPI CallLoadOrSaveConfiguration(BOOL load, FSalLoadOrSaveConfiguration callback, void* param) override;
     std::function<void(int id, bool idle)> postMenuCommand;
     void WINAPI PostMenuExtCommand(int id, BOOL waitForSalIdle) override
     {
@@ -921,6 +947,43 @@ public:
         const size_t i = static_cast<size_t>(*index);
         *index = static_cast<int>(i + 1);
         return Item(panel, i, isDir);
+    }
+    BOOL WINAPI ChangePanelPath(int panel, const wchar_t* path, int* failReason, int top, const wchar_t* focusName, BOOL) override
+    {
+        return PathChanged(panel, path, failReason, top, focusName, false);
+    }
+    BOOL WINAPI ChangePanelPathToDisk(int panel, const wchar_t* path, int* failReason, int top, const wchar_t* focusName) override
+    {
+        return PathChanged(panel, path, failReason, top, focusName, true);
+    }
+    BOOL WINAPI ChangePanelPathToArchive(int panel, const wchar_t* archive, const wchar_t* inner, int* failReason, int top, const wchar_t* focusName,
+                                         BOOL) override
+    {
+        std::wstring path = archive != nullptr ? archive : L"";
+        if (inner != nullptr && *inner != 0)
+            path += *inner == PathSeparator ? std::wstring(inner) : PathSeparator + std::wstring(inner);
+        return PathChanged(panel, path.c_str(), failReason, top, focusName, false);
+    }
+    void WINAPI SelectPanelItem(int panel, const CFileData* file, BOOL select) override
+    {
+        const int item = ItemOf(panel, file);
+        if (item >= 0) {
+            auto& snapshot = panels_[Slot(panel)];
+            snapshot.state.items[static_cast<size_t>(item)].selected = select != FALSE;
+            snapshot.data[static_cast<size_t>(item)].Selected = select ? 1 : 0;
+            if (static_cast<size_t>(item) < snapshot.own.size()) snapshot.own[static_cast<size_t>(item)]->Selected = select ? 1 : 0;
+            if (services_.selectItem) services_.selectItem(panel, item, select != FALSE);
+        }
+    }
+    void WINAPI SelectAllPanelItems(int panel, BOOL select, BOOL) override
+    {
+        if (services_.selectItem)
+            services_.selectItem(panel, -1, select != FALSE);
+    }
+    void WINAPI SetPanelFocusedItem(int panel, const CFileData* file, BOOL) override
+    {
+        if (const int item = ItemOf(panel, file); item >= 0 && services_.focusItem)
+            services_.focusItem(panel, item);
     }
     CPluginDataInterfaceAbstract* WINAPI GetPanelPluginData(int panel) override
     {
@@ -1468,6 +1531,16 @@ public:
         return name;
     }
     int WINAPI StrICmp(const wchar_t* s1, const wchar_t* s2) override { return QtPlatformMaskFolds().compareNoCase(s1, s2); }
+    BOOL WINAPI ToLowerCase(CSalamanderStringBuffer* text) override { return ChangeCase(text, false); }
+    BOOL WINAPI ToUpperCase(CSalamanderStringBuffer* text) override { return ChangeCase(text, true); }
+    static BOOL ChangeCase(CSalamanderStringBuffer* text, bool upper)
+    {
+        std::wstring value;
+        if (text == nullptr || !sally::plugin_abi::ReadStringBuffer(*text, value))
+            return FALSE;
+        const auto input = QString::fromStdWString(value);
+        return sally::plugin_abi::WriteStringBuffer(*text, (upper ? input.toUpper() : input.toLower()).toStdWString());
+    }
     int WINAPI StrNICmp(const wchar_t* s1, const wchar_t* s2, int n) override { return _wcsnicmp(s1, s2, n < 0 ? 0 : static_cast<size_t>(n)); }
     int WINAPI MemICmp(const void* buf1, const void* buf2, int n) override
     {
@@ -1568,6 +1641,48 @@ public:
                                                                                                                                                    : FALSE;
     }
 #ifdef _WIN32
+    static BOOL FileDialog(LPOPENFILENAMEW dialog, BOOL(WINAPI* show)(LPOPENFILENAMEW))
+    {
+        if (dialog == nullptr)
+            return FALSE;
+        BOOL chosen = show(dialog);
+        if (!chosen && CommDlgExtendedError() == FNERR_INVALIDFILENAME)
+        {
+            std::wstring documents;
+            DocumentsOrDesktopPath(*GetWin32Shell(), documents);
+            const wchar_t* const before = dialog->lpstrInitialDir;
+            dialog->lpstrInitialDir = documents.empty() ? nullptr : documents.c_str();
+            if (dialog->lpstrFile != nullptr && dialog->nMaxFile > 0)
+                dialog->lpstrFile[0] = 0;
+            chosen = show(dialog);
+            dialog->lpstrInitialDir = before;
+        }
+        return chosen;
+    }
+#else
+    static BOOL FileDialog(LPOPENFILENAMEW dialog, BOOL(WINAPI* show)(LPOPENFILENAMEW)) { return show(dialog); }
+#endif
+    BOOL WINAPI SafeGetOpenFileName(LPOPENFILENAME dialog) override { return FileDialog(dialog, GetOpenFileNameW); }
+    BOOL WINAPI SafeGetSaveFileName(LPOPENFILENAME dialog) override { return FileDialog(dialog, GetSaveFileNameW); }
+    BOOL WINAPI GetTargetDirectory(HWND parent, HWND, const wchar_t* title, const wchar_t* comment, CSalamanderStringBuffer* path, BOOL onlyNet,
+                                   const wchar_t* initDir) override
+    {
+#ifdef _WIN32
+        FolderPickerOptions options;
+        options.owner = parent;
+        options.title = title;
+        options.instruction = comment;
+        options.initialDirectory = initDir;
+        options.networkOnly = onlyNet != FALSE;
+        std::wstring chosen;
+        return path != nullptr && GetWin32Shell()->PickFolder(options, chosen).success && sally::plugin_abi::WriteStringBuffer(*path, chosen) ? TRUE : FALSE;
+#else
+        std::wstring chosen;
+        (void)comment, (void)onlyNet;
+        return path != nullptr && PickPluginFolder(parent, title, initDir, chosen) && sally::plugin_abi::WriteStringBuffer(*path, chosen) ? TRUE : FALSE;
+#endif
+    }
+#ifdef _WIN32
     BOOL WINAPI SalPathRemoveBackslash(CSalamanderStringBuffer* path) override
     {
         return Rewrite(path, [](std::wstring& value) {
@@ -1601,38 +1716,6 @@ public:
                 value.replace(point, 1, separator);
             return true;
         });
-    }
-    static BOOL FileDialog(LPOPENFILENAMEW dialog, BOOL(WINAPI* show)(LPOPENFILENAMEW))
-    {
-        if (dialog == nullptr)
-            return FALSE;
-        BOOL chosen = show(dialog);
-        if (!chosen && CommDlgExtendedError() == FNERR_INVALIDFILENAME)
-        {
-            std::wstring documents;
-            DocumentsOrDesktopPath(*GetWin32Shell(), documents);
-            const wchar_t* const before = dialog->lpstrInitialDir;
-            dialog->lpstrInitialDir = documents.empty() ? nullptr : documents.c_str();
-            if (dialog->lpstrFile != nullptr && dialog->nMaxFile > 0)
-                dialog->lpstrFile[0] = 0;
-            chosen = show(dialog);
-            dialog->lpstrInitialDir = before;
-        }
-        return chosen;
-    }
-    BOOL WINAPI SafeGetOpenFileName(LPOPENFILENAME dialog) override { return FileDialog(dialog, GetOpenFileNameW); }
-    BOOL WINAPI SafeGetSaveFileName(LPOPENFILENAME dialog) override { return FileDialog(dialog, GetSaveFileNameW); }
-    BOOL WINAPI GetTargetDirectory(HWND parent, HWND, const wchar_t* title, const wchar_t* comment, CSalamanderStringBuffer* path, BOOL onlyNet,
-                                   const wchar_t* initDir) override
-    {
-        FolderPickerOptions options;
-        options.owner = parent;
-        options.title = title;
-        options.instruction = comment;
-        options.initialDirectory = initDir;
-        options.networkOnly = onlyNet != FALSE;
-        std::wstring chosen;
-        return path != nullptr && GetWin32Shell()->PickFolder(options, chosen).success && sally::plugin_abi::WriteStringBuffer(*path, chosen) ? TRUE : FALSE;
     }
     static bool WithoutSubsts(std::wstring& path)
     {
@@ -1795,20 +1878,167 @@ public:
         default: SetLastError(ERROR_NOT_FOUND); return FALSE;
         }
     }
+    BOOL WINAPI ChangePanelPathToDetachedFS(int panel, CPluginFSInterfaceAbstract* fs, int* failReason, int, const wchar_t* focusName) override
+    {
+        const int reason = services_.attachPluginFS && fs != nullptr
+                               ? services_.attachPluginFS(panel, reinterpret_cast<std::uintptr_t>(fs), focusName != nullptr ? focusName : L"")
+                               : CHPPFR_INVALIDPATH;
+        if (failReason != nullptr)
+            *failReason = reason;
+        return reason == CHPPFR_SUCCESS ? TRUE : FALSE;
+    }
+    BOOL WINAPI CloseDetachedFS(HWND, CPluginFSInterfaceAbstract* fs) override
+    {
+        return services_.closeDetachedFS && fs != nullptr && services_.closeDetachedFS(reinterpret_cast<std::uintptr_t>(fs)) ? TRUE : FALSE;
+    }
+    void WINAPI DisconnectFSFromPanel(HWND, int panel) override
+    {
+        if (services_.leavePluginFS)
+            services_.leavePluginFS(panel);
+    }
+    void WINAPI RefreshPanelPath(int panel, BOOL forceRefresh, BOOL) override
+    {
+        if (services_.refreshPanelNow)
+            services_.refreshPanelNow(panel, forceRefresh != FALSE);
+    }
+    BOOL WINAPI GetPanelWithPluginFS(CPluginFSInterfaceAbstract* pluginFS, int& panel) override
+    {
+        for (const int side : {PANEL_LEFT, PANEL_RIGHT})
+            if (pluginFS != nullptr && services_.panelPluginFS &&
+                reinterpret_cast<CPluginFSInterfaceAbstract*>(services_.panelPluginFS(side)) == pluginFS)
+            {
+                panel = side;
+                return TRUE;
+            }
+        return FALSE;
+    }
+    void WINAPI PostRefreshPanelFS(CPluginFSInterfaceAbstract* modifiedFS, BOOL focusFirstNewItem) override
+    {
+        PostRefreshPanelFS2(modifiedFS, focusFirstNewItem);
+    }
+    BOOL WINAPI PostRefreshPanelFS2(CPluginFSInterfaceAbstract* modifiedFS, BOOL) override
+    {
+        const auto refresh = [this, modifiedFS] {
+            int panel = 0;
+            const BOOL shown = GetPanelWithPluginFS(modifiedFS, panel);
+            if (shown && services_.refreshPanelPath)
+                services_.refreshPanelPath(panel);
+            return shown;
+        };
+        if (QThread::currentThread() == QCoreApplication::instance()->thread())
+            return refresh();
+        if (later)
+            later([refresh] { refresh(); });
+        return TRUE;
+    }
+    void WINAPI PostChangeOnPathNotification(const wchar_t* path, BOOL includingSubdirs) override
+    {
+        if (services_.pathChanged && path != nullptr)
+            services_.pathChanged(path, includingSubdirs != FALSE);
+    }
+    void WINAPI SetUserWorkedOnPanelPath(int panel) override
+    {
+        if (services_.workedOn)
+            services_.workedOn(panel);
+    }
+    void WINAPI StoreSelectionOnPanelPath(int panel) override
+    {
+        if (services_.storeSelection)
+            services_.storeSelection(panel);
+    }
+    void WINAPI ShowSecurityIcon(int panel, BOOL showIcon, BOOL isLocked, const wchar_t* tooltip) override
+    {
+        if (services_.securityIcon)
+            services_.securityIcon(panel, showIcon != FALSE, isLocked != FALSE, tooltip != nullptr ? tooltip : L"");
+    }
+    int WINAPI StartThrobber(int panel, const wchar_t* tooltip, int delay) override
+    {
+        return services_.startBusy ? services_.startBusy(panel, tooltip != nullptr ? tooltip : L"", delay) : -1;
+    }
+    BOOL WINAPI StopThrobber(int id) override { return services_.stopBusy && services_.stopBusy(id); }
+    void WINAPI RestoreFocusInSourcePanel() override
+    {
+        if (services_.focusSourcePanel)
+            services_.focusSourcePanel();
+    }
+    void WINAPI PostSalamanderCommand(int command) override
+    {
+        for (const SallyCommand& row : SallyCommands)
+            if (row.salCmd == command && services_.command)
+                services_.command(row.command);
+    }
+    BOOL WINAPI GetSalamanderCommand(int salCmd, CSalamanderStringBuffer* name, BOOL* enabled, int* type) override
+    {
+        if (enabled != nullptr)
+            *enabled = FALSE;
+        if (type != nullptr)
+            *type = sctyUnknown;
+        for (const SallyCommand& row : SallyCommands)
+            if (row.salCmd == salCmd)
+                return ReadCommand(row, name, enabled, type);
+        return FALSE;
+    }
+    BOOL WINAPI EnumSalamanderCommands(int* index, int* salCmd, CSalamanderStringBuffer* name, BOOL* enabled, int* type) override
+    {
+        if (salCmd != nullptr)
+            *salCmd = -1;
+        if (enabled != nullptr)
+            *enabled = FALSE;
+        if (type != nullptr)
+            *type = sctyUnknown;
+        if (index == nullptr || *index < 0 || *index >= static_cast<int>(std::size(SallyCommands)))
+            return FALSE;
+        const SallyCommand& row = SallyCommands[*index];
+        if (!ReadCommand(row, name, enabled, type))
+            return FALSE;
+        if (salCmd != nullptr)
+            *salCmd = row.salCmd;
+        ++*index;
+        return TRUE;
+    }
+
+#ifndef _WIN32
+    void WINAPI CreateSafeWaitWindow(const wchar_t* message, const wchar_t* caption, int delay, BOOL closeButton, HWND foreground) override
+    {
+        const auto caller = std::this_thread::get_id();
+        OnUiThread([&] {
+            if (!safeWait_ && services_.safeWaitWindow) {
+                safeWaitOwner_ = caller;
+                safeWait_ = services_.safeWaitWindow(message ? message : L"", caption ? caption : L"Sally", delay,
+                    closeButton != FALSE, reinterpret_cast<std::uintptr_t>(foreground));
+            }
+            return true;
+        });
+    }
+    void WINAPI DestroySafeWaitWindow() override
+    {
+        const auto caller = std::this_thread::get_id();
+        OnUiThread([&] { if (safeWaitOwner_ == caller) safeWait_.reset(); return true; });
+    }
+    void WINAPI ShowSafeWaitWindow(BOOL show) override
+    {
+        const auto caller = std::this_thread::get_id();
+        OnUiThread([&] { if (safeWait_ && safeWaitOwner_ == caller) safeWait_->Show(show != FALSE); return true; });
+    }
+    BOOL WINAPI GetSafeWaitWindowClosePressed() override
+    {
+        const auto caller = std::this_thread::get_id();
+        return OnUiThread([&] { return safeWait_ && safeWaitOwner_ == caller && safeWait_->ClosePressed(); }) ? TRUE : FALSE;
+    }
+    void WINAPI SetSafeWaitWindowText(const wchar_t* message) override
+    {
+        const auto caller = std::this_thread::get_id();
+        OnUiThread([&] { if (safeWait_ && safeWaitOwner_ == caller) safeWait_->SetText(message ? message : L""); return true; });
+    }
+    std::shared_ptr<QtPluginSafeWaitWindow> safeWait_;
+    std::thread::id safeWaitOwner_;
+#endif
 #ifdef _WIN32
     int WINAPI StrICmpEx(const wchar_t* s1, int l1, const wchar_t* s2, int l2) override { return Compared(s1, l1, s2, l2, TRUE, false, nullptr); }
     int WINAPI RegSetStrICmp(const wchar_t* s1, const wchar_t* s2) override { return Compared(s1, -1, s2, -1, TRUE, true, nullptr); }
     int WINAPI RegSetStrICmpEx(const wchar_t* s1, int l1, const wchar_t* s2, int l2, BOOL* equal) override { return Compared(s1, l1, s2, l2, TRUE, true, equal); }
     int WINAPI RegSetStrCmp(const wchar_t* s1, const wchar_t* s2) override { return Compared(s1, -1, s2, -1, FALSE, true, nullptr); }
     int WINAPI RegSetStrCmpEx(const wchar_t* s1, int l1, const wchar_t* s2, int l2, BOOL* equal) override { return Compared(s1, l1, s2, l2, FALSE, true, equal); }
-    BOOL WINAPI ToLowerCase(CSalamanderStringBuffer* text) override
-    {
-        std::wstring value;
-        if (text == nullptr || !sally::plugin_abi::ReadStringBuffer(*text, value))
-            return FALSE;
-        sally::unicode::LowerCaseInPlaceW(value.data());
-        return sally::plugin_abi::WriteStringBuffer(*text, value);
-    }
     void WINAPI GetLowerAndUpperCase(unsigned char** lowerCase, unsigned char** upperCase) override
     {
         static unsigned char lower[256], upper[256];
@@ -1997,7 +2227,9 @@ public:
     }
 
     BOOL WINAPI IsRemoteSession() override { return GetSystemMetrics(SM_REMOTESESSION) != 0; }
+#endif
     BOOL WINAPI CanUse256ColorsBitmap() override { return TRUE; }
+#ifdef _WIN32
     DWORD WINAPI SalWNetAddConnection2Interactive(LPNETRESOURCE resource) override
     {
         return WNetAddConnection2W(resource, nullptr, nullptr, CONNECT_INTERACTIVE);
@@ -2007,6 +2239,7 @@ public:
         for (int i = 0; i < 20 && (GetAsyncKeyState(VK_ESCAPE) & 0x8001) != 0; i++)
             Sleep(10);
     }
+#endif
     void WINAPI MultiMonGetClipRectByWindow(HWND window, RECT* work, RECT* monitor) override
     {
         MONITORINFO info = {sizeof(info)};
@@ -2028,6 +2261,7 @@ public:
         OffsetRect(rect, std::max<LONG>(0, work.left - rect->left), std::max<LONG>(0, work.top - rect->top));
         return TRUE;
     }
+#ifdef _WIN32
     void WINAPI ActivateDropTarget(HWND dropTarget, HWND progressWnd) override
     {
         if (dropTarget == nullptr)
@@ -2097,158 +2331,11 @@ public:
             GetCursorPos(pos);
     }
 
-    BOOL WINAPI ChangePanelPath(int panel, const wchar_t* path, int* failReason, int top, const wchar_t* focusName, BOOL) override
-    {
-        return PathChanged(panel, path, failReason, top, focusName, false);
-    }
-    BOOL WINAPI ChangePanelPathToDisk(int panel, const wchar_t* path, int* failReason, int top, const wchar_t* focusName) override
-    {
-        return PathChanged(panel, path, failReason, top, focusName, true);
-    }
-    BOOL WINAPI ChangePanelPathToArchive(int panel, const wchar_t* archive, const wchar_t* inner, int* failReason, int top, const wchar_t* focusName,
-                                         BOOL) override
-    {
-        std::wstring path = archive != nullptr ? archive : L"";
-        if (inner != nullptr && *inner != 0)
-            path += *inner == L'\\' ? std::wstring(inner) : L'\\' + std::wstring(inner);
-        return PathChanged(panel, path.c_str(), failReason, top, focusName, false);
-    }
-    BOOL WINAPI ChangePanelPathToDetachedFS(int panel, CPluginFSInterfaceAbstract* fs, int* failReason, int, const wchar_t* focusName) override
-    {
-        const int reason = services_.attachPluginFS && fs != nullptr
-                               ? services_.attachPluginFS(panel, reinterpret_cast<std::uintptr_t>(fs), focusName != nullptr ? focusName : L"")
-                               : CHPPFR_INVALIDPATH;
-        if (failReason != nullptr)
-            *failReason = reason;
-        return reason == CHPPFR_SUCCESS ? TRUE : FALSE;
-    }
-    BOOL WINAPI CloseDetachedFS(HWND, CPluginFSInterfaceAbstract* fs) override
-    {
-        return services_.closeDetachedFS && fs != nullptr && services_.closeDetachedFS(reinterpret_cast<std::uintptr_t>(fs)) ? TRUE : FALSE;
-    }
-    void WINAPI DisconnectFSFromPanel(HWND, int panel) override
-    {
-        if (services_.leavePluginFS)
-            services_.leavePluginFS(panel);
-    }
-    void WINAPI RefreshPanelPath(int panel, BOOL forceRefresh, BOOL) override
-    {
-        if (services_.refreshPanelNow)
-            services_.refreshPanelNow(panel, forceRefresh != FALSE);
-    }
-    BOOL WINAPI GetPanelWithPluginFS(CPluginFSInterfaceAbstract* pluginFS, int& panel) override
-    {
-        for (const int side : {PANEL_LEFT, PANEL_RIGHT})
-            if (pluginFS != nullptr && services_.panelPluginFS &&
-                reinterpret_cast<CPluginFSInterfaceAbstract*>(services_.panelPluginFS(side)) == pluginFS)
-            {
-                panel = side;
-                return TRUE;
-            }
-        return FALSE;
-    }
-    void WINAPI PostRefreshPanelFS(CPluginFSInterfaceAbstract* modifiedFS, BOOL focusFirstNewItem) override
-    {
-        PostRefreshPanelFS2(modifiedFS, focusFirstNewItem);
-    }
-    BOOL WINAPI PostRefreshPanelFS2(CPluginFSInterfaceAbstract* modifiedFS, BOOL) override
-    {
-        const auto refresh = [this, modifiedFS] {
-            int panel = 0;
-            const BOOL shown = GetPanelWithPluginFS(modifiedFS, panel);
-            if (shown && services_.refreshPanelPath)
-                services_.refreshPanelPath(panel);
-            return shown;
-        };
-        if (QThread::currentThread() == QCoreApplication::instance()->thread())
-            return refresh();
-        if (later)
-            later([refresh] { refresh(); });
-        return TRUE;
-    }
-    void WINAPI PostChangeOnPathNotification(const wchar_t* path, BOOL includingSubdirs) override
-    {
-        if (services_.pathChanged && path != nullptr)
-            services_.pathChanged(path, includingSubdirs != FALSE);
-    }
-    void WINAPI SelectPanelItem(int panel, const CFileData* file, BOOL select) override
-    {
-        if (const int item = ItemOf(panel, file); item >= 0 && services_.selectItem)
-            services_.selectItem(panel, item, select != FALSE);
-    }
-    void WINAPI SelectAllPanelItems(int panel, BOOL select, BOOL) override
-    {
-        if (services_.selectItem)
-            services_.selectItem(panel, -1, select != FALSE);
-    }
-    void WINAPI SetPanelFocusedItem(int panel, const CFileData* file, BOOL) override
-    {
-        if (const int item = ItemOf(panel, file); item >= 0 && services_.focusItem)
-            services_.focusItem(panel, item);
-    }
+#endif
     int WINAPI GetPanelTopIndex(int panel) override { return services_.topItem ? services_.topItem(panel) : 0; }
-    void WINAPI SetUserWorkedOnPanelPath(int panel) override
-    {
-        if (services_.workedOn)
-            services_.workedOn(panel);
-    }
-    void WINAPI StoreSelectionOnPanelPath(int panel) override
-    {
-        if (services_.storeSelection)
-            services_.storeSelection(panel);
-    }
-    void WINAPI ShowSecurityIcon(int panel, BOOL showIcon, BOOL isLocked, const wchar_t* tooltip) override
-    {
-        if (services_.securityIcon)
-            services_.securityIcon(panel, showIcon != FALSE, isLocked != FALSE, tooltip != nullptr ? tooltip : L"");
-    }
-    int WINAPI StartThrobber(int panel, const wchar_t* tooltip, int delay) override
-    {
-        return services_.startBusy ? services_.startBusy(panel, tooltip != nullptr ? tooltip : L"", delay) : -1;
-    }
-    BOOL WINAPI StopThrobber(int id) override { return services_.stopBusy && services_.stopBusy(id); }
-    void WINAPI RestoreFocusInSourcePanel() override
-    {
-        if (services_.focusSourcePanel)
-            services_.focusSourcePanel();
-    }
+#ifdef _WIN32
     void WINAPI CallPluginOperationFromDisk(int panel, SalPluginOperationFromDisk callback, void* param) override;
-    void WINAPI PostSalamanderCommand(int command) override
-    {
-        for (const SallyCommand& row : SallyCommands)
-            if (row.salCmd == command && services_.command)
-                services_.command(row.command);
-    }
-    BOOL WINAPI GetSalamanderCommand(int salCmd, CSalamanderStringBuffer* name, BOOL* enabled, int* type) override
-    {
-        if (enabled != nullptr)
-            *enabled = FALSE;
-        if (type != nullptr)
-            *type = sctyUnknown;
-        for (const SallyCommand& row : SallyCommands)
-            if (row.salCmd == salCmd)
-                return ReadCommand(row, name, enabled, type);
-        return FALSE;
-    }
-    BOOL WINAPI EnumSalamanderCommands(int* index, int* salCmd, CSalamanderStringBuffer* name, BOOL* enabled, int* type) override
-    {
-        if (salCmd != nullptr)
-            *salCmd = -1;
-        if (enabled != nullptr)
-            *enabled = FALSE;
-        if (type != nullptr)
-            *type = sctyUnknown;
-        if (index == nullptr || *index < 0 || *index >= static_cast<int>(std::size(SallyCommands)))
-            return FALSE;
-        const SallyCommand& row = SallyCommands[*index];
-        if (!ReadCommand(row, name, enabled, type))
-            return FALSE;
-        if (salCmd != nullptr)
-            *salCmd = row.salCmd;
-        ++*index;
-        return TRUE;
-    }
-
+#endif
     void WINAPI GetPanelEnumFilesParams(int panel, int* source, int* index) override
     {
         int from = -1, at = -1;
@@ -2387,7 +2474,6 @@ public:
     }
     std::function<void(CPluginFSInterfaceAbstract* owner, DWORD param)> fsTimer;
     std::function<void(std::function<void()>)> later;
-#endif
     std::function<bool()> busy;
     void WINAPI FocusNameInPanel(int panel, const wchar_t* path, const wchar_t* name) override
     {
@@ -2500,7 +2586,24 @@ private:
         std::vector<CFileData> data;
         std::vector<CFileData*> own;
     };
-    static size_t Slot(int panel) { return panel >= 0 && panel <= 3 ? static_cast<size_t>(panel) : 0; }
+    BOOL PathChanged(int panel, const wchar_t* path, int* failReason, int top, const wchar_t* focusName, bool diskOnly)
+    {
+        const int reason = services_.changePanelPath && path != nullptr
+                               ? services_.changePanelPath(panel, path, focusName != nullptr ? focusName : L"", top, diskOnly)
+                               : CHPPFR_INVALIDPATH;
+        if (failReason != nullptr)
+            *failReason = reason;
+        return reason == CHPPFR_SUCCESS;
+    }
+    int ItemOf(int panel, const CFileData* file) const
+    {
+        const std::vector<CFileData*>& own = panels_[Slot(panel)].own;
+        if (const auto at = std::find(own.begin(), own.end(), file); at != own.end())
+            return static_cast<int>(at - own.begin());
+        const std::vector<CFileData>& data = panels_[Slot(panel)].data;
+        return !data.empty() && file >= data.data() && file < data.data() + data.size() ? static_cast<int>(file - data.data()) : -1;
+    }
+    static size_t Slot(int panel) { return panel >= 0 && panel <= 4 ? static_cast<size_t>(panel) : 0; }
     static bool SameListing(const QtPluginPanelState& a, const QtPluginPanelState& b)
     {
         return a.path == b.path && a.archiveOffset == b.archiveOffset && a.items.size() == b.items.size() &&
@@ -2660,15 +2763,7 @@ private:
         mount.resize(wcslen(mount.c_str()));
         return mount;
     }
-    BOOL PathChanged(int panel, const wchar_t* path, int* failReason, int top, const wchar_t* focusName, bool diskOnly)
-    {
-        const int reason = services_.changePanelPath && path != nullptr
-                               ? services_.changePanelPath(panel, path, focusName != nullptr ? focusName : L"", top, diskOnly)
-                               : CHPPFR_INVALIDPATH;
-        if (failReason != nullptr)
-            *failReason = reason;
-        return reason == CHPPFR_SUCCESS;
-    }
+#endif
     BOOL ViewerStep(bool previous, int source, int* index, const wchar_t* last, BOOL preferSelected, BOOL onlyAssociated,
                     CSalamanderStringBuffer* fileName, BOOL* noMoreFiles, BOOL* srcBusy)
     {
@@ -2695,14 +2790,6 @@ private:
             *srcBusy = !answer;
         return answer.value_or(std::nullopt);
     }
-    int ItemOf(int panel, const CFileData* file) const
-    {
-        const std::vector<CFileData*>& own = panels_[Slot(panel)].own;
-        if (const auto at = std::find(own.begin(), own.end(), file); at != own.end())
-            return static_cast<int>(at - own.begin());
-        const std::vector<CFileData>& data = panels_[Slot(panel)].data;
-        return !data.empty() && file >= data.data() && file < data.data() + data.size() ? static_cast<int>(file - data.data()) : -1;
-    }
     static constexpr size_t HistorySize = 20;
     struct History
     {
@@ -2724,11 +2811,10 @@ private:
         DWORD param;
     };
     std::vector<FsTimer> timers_;
-#endif
     const QtPluginHostServices& services_;
     std::wstring helpFile_;
     HostPasswordManager passwordManager_;
-    Panel panels_[4];
+    Panel panels_[5];
     std::vector<Panel> retired_;
 };
 
@@ -2854,6 +2940,20 @@ class HostStaticText final : public CGUIStaticTextAbstract
 public:
     HostStaticText(HWND window, DWORD flags) : window_(window), flags_(flags)
     {
+        if ((flags_ & STF_BOLD) != 0)
+        {
+#ifdef _WIN32
+            LOGFONTW font = {};
+            if (GetObjectW(reinterpret_cast<HFONT>(SendMessageW(window_, WM_GETFONT, 0, 0)), sizeof(font), &font) != 0)
+            {
+                font.lfWeight = FW_BOLD;
+                bold_ = CreateFontIndirectW(&font);
+                SendMessageW(window_, WM_SETFONT, reinterpret_cast<WPARAM>(bold_), TRUE);
+            }
+#else
+            SetPluginStaticBold(window_);
+#endif
+        }
         if ((flags_ & (STF_PATH_ELLIPSIS | STF_END_ELLIPSIS)) == 0)
             return;
         auto previous = PaintedStatics().find(window_);
@@ -2871,6 +2971,10 @@ public:
         auto found = PaintedStatics().find(window_);
         if (found != PaintedStatics().end() && found->second == this)
             PaintedStatics().erase(found);
+#ifdef _WIN32
+        if (bold_ != nullptr)
+            DeleteObject(bold_);
+#endif
     }
     LRESULT Proc(UINT message, WPARAM wParam, LPARAM lParam)
     {
@@ -2918,6 +3022,9 @@ private:
     DWORD flags_ = 0;
     WNDPROC original_ = nullptr;
     std::wstring text_;
+#ifdef _WIN32
+    HFONT bold_ = nullptr;
+#endif
 };
 
 LRESULT CALLBACK HostStaticTextProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
@@ -2927,86 +3034,19 @@ LRESULT CALLBACK HostStaticTextProc(HWND window, UINT message, WPARAM wParam, LP
                                            : DefWindowProcW(window, message, wParam, lParam);
 }
 
-class HostColorArrowButton;
-std::map<HWND, HostColorArrowButton*>& ColorButtons()
-{
-    static std::map<HWND, HostColorArrowButton*> buttons;
-    return buttons;
-}
-LRESULT CALLBACK HostColorArrowButtonProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
-
+#ifndef _WIN32
 class HostColorArrowButton final : public CGUIColorArrowButtonAbstract
 {
 public:
-    HostColorArrowButton(HWND window, BOOL arrow) : window_(window), arrow_(arrow != FALSE)
+    HostColorArrowButton(HWND window, BOOL arrow) : window_(window)
     {
-        auto previous = ColorButtons().find(window_);
-        if (previous != ColorButtons().end())
-        {
-            original_ = previous->second->original_;
-            previous->second = this;
-            return;
-        }
-        ColorButtons()[window_] = this;
-        original_ = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(window_, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(HostColorArrowButtonProc)));
-    }
-    ~HostColorArrowButton()
-    {
-        auto found = ColorButtons().find(window_);
-        if (found != ColorButtons().end() && found->second == this)
-            ColorButtons().erase(found);
-    }
-    LRESULT Proc(UINT message, WPARAM wParam, LPARAM lParam)
-    {
-        if (message == WM_PAINT)
-        {
-            RECT r;
-            PAINTSTRUCT ps;
-            GetClientRect(window_, &r);
-            HDC dc = BeginPaint(window_, &ps);
-            auto fill = [dc](RECT box, COLORREF color) {
-                HBRUSH brush = CreateSolidBrush(color);
-                if (brush != nullptr)
-                {
-                    FillRect(dc, &box, brush);
-                    DeleteObject(brush);
-                }
-            };
-            fill(r, GetSysColor(COLOR_BTNFACE));
-            fill(RECT{r.left, r.top, r.right, r.top + 1}, GetSysColor(COLOR_BTNHIGHLIGHT));
-            fill(RECT{r.left, r.top, r.left + 1, r.bottom}, GetSysColor(COLOR_BTNHIGHLIGHT));
-            fill(RECT{r.left, r.bottom - 1, r.right, r.bottom}, GetSysColor(COLOR_3DDKSHADOW));
-            fill(RECT{r.right - 1, r.top, r.right, r.bottom}, GetSysColor(COLOR_3DDKSHADOW));
-            const int arrowWidth = arrow_ ? 12 : 0;
-            RECT sample{r.left + 4, r.top + 4, r.right - 4 - arrowWidth, r.bottom - 4};
-            fill(RECT{sample.left - 1, sample.top - 1, sample.right + 1, sample.bottom + 1}, GetSysColor(COLOR_BTNSHADOW));
-            fill(sample, background_);
-            HFONT font = reinterpret_cast<HFONT>(SendMessageW(window_, WM_GETFONT, 0, 0));
-            HGDIOBJ old = SelectObject(dc, font);
-            ::SetTextColor(dc, text_);
-            const int mode = SetBkMode(dc, TRANSPARENT);
-            const int length = GetWindowTextLengthW(window_);
-            std::vector<wchar_t> shown(static_cast<size_t>(length > 0 ? length : 0) + 1, L'\0');
-            const int got = GetWindowTextW(window_, shown.data(), static_cast<int>(shown.size()));
-            DrawTextW(dc, shown.data(), got, &sample, DT_SINGLELINE | DT_CENTER | DT_VCENTER);
-            SetBkMode(dc, mode);
-            SelectObject(dc, old);
-            if (arrow_)
-            {
-                const int cx = r.right - 4 - arrowWidth / 2, cy = (r.top + r.bottom) / 2;
-                for (int row = 0; row < 3; ++row)
-                    fill(RECT{cx - 3 + row, cy - 1 + row, cx + 4 - row, cy + row}, GetSysColor(COLOR_BTNTEXT));
-            }
-            EndPaint(window_, &ps);
-            return 0;
-        }
-        return original_ != nullptr ? CallWindowProcW(original_, window_, message, wParam, lParam)
-                                    : DefWindowProcW(window_, message, wParam, lParam);
+        SetPluginColorButton(window, arrow != FALSE);
+        SetColor(text_, background_);
     }
     void WINAPI SetColor(COLORREF textColor, COLORREF bkgndColor) override
     {
         text_ = textColor & 0x00FFFFFF, background_ = bkgndColor & 0x00FFFFFF;
-        InvalidateRect(window_, nullptr, TRUE);
+        SetPluginColorSample(window_, text_, background_);
     }
     void WINAPI SetTextColor(COLORREF textColor) override { SetColor(textColor, background_); }
     void WINAPI SetBkgndColor(COLORREF bkgndColor) override { SetColor(text_, bkgndColor); }
@@ -3015,26 +3055,9 @@ public:
 
 private:
     HWND window_;
-    bool arrow_;
-    WNDPROC original_ = nullptr;
     COLORREF text_ = 0, background_ = 0x00FFFFFF;
 };
-LRESULT CALLBACK HostColorArrowButtonProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
-{
-    const auto found = ColorButtons().find(window);
-    if (found == ColorButtons().end())
-        return DefWindowProcW(window, message, wParam, lParam);
-    const LRESULT result = found->second->Proc(message, wParam, lParam);
-    if (message == WM_DESTROY)
-    {
-        const auto again = ColorButtons().find(window);
-        if (again != ColorButtons().end())
-        {
-            delete again->second;
-        }
-    }
-    return result;
-}
+#endif
 
 class HostButton final : public CGUIButtonAbstract
 {
@@ -3042,6 +3065,73 @@ public:
     BOOL WINAPI SetToolTipText(const wchar_t*) override { return FALSE; }
     void WINAPI SetToolTip(HWND, DWORD) override {}
 };
+
+#ifdef _WIN32
+struct HostMenuKey
+{
+    QEvent::Type type = QEvent::None;
+    int key = 0;
+    Qt::KeyboardModifiers modifiers;
+    QString text;
+    bool repeat = false;
+    quint64 time = 0;
+
+    static bool IsKey(UINT message)
+    {
+        return message == WM_KEYDOWN || message == WM_SYSKEYDOWN || message == WM_KEYUP || message == WM_SYSKEYUP;
+    }
+    static bool IsCharacter(UINT message)
+    {
+        return message == WM_CHAR || message == WM_SYSCHAR || message == WM_DEADCHAR || message == WM_SYSDEADCHAR;
+    }
+    static HostMenuKey Of(const MSG& message)
+    {
+        static const std::pair<int, int> known[] = {
+            {VK_MENU, Qt::Key_Alt}, {VK_CONTROL, Qt::Key_Control}, {VK_SHIFT, Qt::Key_Shift}, {VK_ESCAPE, Qt::Key_Escape},
+            {VK_RETURN, Qt::Key_Return}, {VK_LEFT, Qt::Key_Left}, {VK_RIGHT, Qt::Key_Right}, {VK_UP, Qt::Key_Up},
+            {VK_DOWN, Qt::Key_Down}, {VK_HOME, Qt::Key_Home}, {VK_END, Qt::Key_End}, {VK_PRIOR, Qt::Key_PageUp},
+            {VK_NEXT, Qt::Key_PageDown}, {VK_TAB, Qt::Key_Tab}, {VK_SPACE, Qt::Key_Space}, {VK_APPS, Qt::Key_Menu},
+            {VK_F10, Qt::Key_F10}};
+        HostMenuKey k;
+        const bool down = message.message == WM_KEYDOWN || message.message == WM_SYSKEYDOWN;
+        k.type = down ? QEvent::KeyPress : QEvent::KeyRelease;
+        k.time = message.time;
+        k.repeat = down && (message.lParam & 0x40000000) != 0;
+        k.modifiers.setFlag(Qt::ShiftModifier, GetKeyState(VK_SHIFT) < 0);
+        k.modifiers.setFlag(Qt::ControlModifier, GetKeyState(VK_CONTROL) < 0);
+        k.modifiers.setFlag(Qt::AltModifier, GetKeyState(VK_MENU) < 0);
+        const UINT vk = static_cast<UINT>(message.wParam);
+        for (const auto& [from, to] : known)
+            if (static_cast<UINT>(from) == vk)
+            {
+                k.key = to;
+                return k;
+            }
+        if (vk >= VK_F1 && vk <= VK_F24)
+        {
+            k.key = Qt::Key_F1 + static_cast<int>(vk - VK_F1);
+            return k;
+        }
+        k.key = static_cast<int>(MapVirtualKeyW(vk, MAPVK_VK_TO_CHAR) & 0x7FFF);
+        BYTE state[256];
+        if (down && GetKeyboardState(state))
+        {
+            state[VK_MENU] = state[VK_LMENU] = state[VK_RMENU] = state[VK_CONTROL] = state[VK_LCONTROL] = state[VK_RCONTROL] = 0;
+            wchar_t text[4] = {};
+            if (ToUnicode(vk, (message.lParam >> 16) & 0xFF, state, text, 4, 0x4) == 1)
+                k.text = QString(QChar(text[0]));
+        }
+        return k;
+    }
+    void Send(QObject* target) const
+    {
+        QKeyEvent event(type, key, modifiers, text, repeat);
+        event.setTimestamp(time);
+        QCoreApplication::sendEvent(target, &event);
+    }
+};
+
+#endif
 
 const QtPluginHostServices*& MenuServices()
 {
@@ -3053,6 +3143,20 @@ struct HostServicesScope
 {
     explicit HostServicesScope(const QtPluginHostServices* services) { MenuServices() = services; }
 };
+
+QImage HostListImage(HIMAGELIST list, int index)
+{
+#ifdef _WIN32
+    HICON icon = ImageList_GetIcon(list, index, ILD_NORMAL);
+    if (icon == nullptr)
+        return QImage();
+    const QImage image = QImage::fromHICON(icon);
+    DestroyIcon(icon);
+    return image;
+#else
+    return pluginwindows::OwnListImage(reinterpret_cast<const SalImageList*>(list), index);
+#endif
+}
 
 std::wstring PluginString(HINSTANCE module, int id)
 {
@@ -3091,7 +3195,10 @@ public:
         hotImageList_ = hHotImageList;
         const MENU_TEMPLATE_ITEM* row = menuTemplate;
         if (row->RowType == MNTT_PB)
+        {
+            popupId_ = row->ID;
             row++;
+        }
         Load(hInstance, row, enablersOffset);
         return TRUE;
     }
@@ -3237,71 +3344,65 @@ public:
                 if (item.sub)
                     item.sub->SetHotImageList(hHotImageList, TRUE);
     }
-    DWORD WINAPI Track(DWORD trackFlags, int x, int y, HWND hwnd, const RECT*) override
+    DWORD WINAPI Track(DWORD trackFlags, int x, int y, HWND hwnd, const RECT* exclude) override
     {
-        const QtPluginHostServices* services = MenuServices();
-        if (services == nullptr || !services->openMenu)
-            return 0;
-        unsigned chosen = 0;
-        QCoreApplication* app = QCoreApplication::instance();
-        if (app != nullptr && QThread::currentThread() != app->thread())
+#ifndef _WIN32
+        if (hwnd != nullptr && pluginwindows::OwnIsOwn(hwnd))
         {
-            auto promise = std::make_shared<std::promise<unsigned>>();
-            std::future<unsigned> result = promise->get_future();
-            auto rows = Rows();
-            QMetaObject::invokeMethod(app, [services, rows, x, y, promise] {
-                auto once = std::make_shared<bool>(false);
-                services->openMenu(rows, x, y, [promise, once](unsigned id) {
-                    if (!*once)
+            const bool notify = (trackFlags & MENU_TRACK_NONOTIFY) == 0;
+            struct Asked
+            {
+                HostMenuPopup* menu;
+                QRect below;
+                HWND window;
+                bool notify;
+                unsigned chosen;
+            } asked{this, QRect(x, y, 1, 0), hwnd, notify, 0};
+            if (exclude != nullptr && x == exclude->left && y == exclude->bottom)
+                asked.below = QRect(QPoint(exclude->left, exclude->top), QPoint(exclude->right - 1, exclude->bottom - 1));
+            pluginwindows::OwnRunOnUiThread(
+                [](void* arg) {
+                    auto& a = *static_cast<Asked*>(arg);
+                    if (a.notify)
                     {
-                        *once = true;
-                        promise->set_value(id);
+                        SendMessageW(a.window, WM_USER_ENTERMENULOOP, 0, 0);
+                        a.menu->Prepare(a.window, 0);
                     }
-                });
-            }, Qt::QueuedConnection);
-#ifdef _WIN32
-            while (result.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
-            {
-                MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT);
-                MSG message;
-                while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
-                {
-                    TranslateMessage(&message);
-                    DispatchMessageW(&message);
-                }
-            }
-#endif
-            chosen = result.get();
+                    a.chosen = TrackPluginMenu(a.menu->Rows(), a.below, a.window);
+                    if (a.notify)
+                        SendMessageW(a.window, WM_USER_LEAVEMENULOOP, 0, 0);
+                },
+                &asked);
+            if ((trackFlags & MENU_TRACK_RETURNCMD) == 0 && asked.chosen != 0)
+                PostMessageW(hwnd, WM_COMMAND, MAKEWPARAM(asked.chosen, 0), 0);
+            if (notify)
+                PostMessageW(hwnd, WM_USER_LEAVEMENULOOP2, 0, 0);
+            return (trackFlags & MENU_TRACK_RETURNCMD) != 0 ? asked.chosen : TRUE;
         }
-        else
+#endif
+        const bool notify = (trackFlags & MENU_TRACK_NONOTIFY) == 0 && hwnd != nullptr;
+        QRect below(x, y, 0, 0);
+        if (exclude != nullptr && x == exclude->left && y == exclude->bottom)
+            below = QRect(QPoint(exclude->left, exclude->top), QPoint(exclude->right - 1, exclude->bottom - 1));
+#ifdef _WIN32
+        if (notify)
         {
-            struct State
-            {
-                unsigned id = 0;
-                bool done = false;
-                QEventLoop* loop = nullptr;
-            };
-            auto state = std::make_shared<State>();
-            QEventLoop loop;
-            state->loop = &loop;
-            services->openMenu(Rows(), x, y, [state](unsigned id) {
-                state->id = id;
-                state->done = true;
-                if (state->loop != nullptr)
-                    state->loop->quit();
-            });
-            if (!state->done)
-                loop.exec();
-            state->loop = nullptr;
-            chosen = state->id;
+            SendMessageW(hwnd, WM_USER_ENTERMENULOOP, 0, 0);
+            Prepare(hwnd, 0);
         }
-#ifdef _WIN32
-        if (chosen != 0 && (trackFlags & MENU_TRACK_NONOTIFY) == 0 && hwnd != nullptr)
-            PostMessageW(hwnd, WM_COMMAND, MAKEWPARAM(chosen, 0), 0);
-#else
-        (void)hwnd;
 #endif
-        return (trackFlags & MENU_TRACK_RETURNCMD) ? chosen : (chosen != 0 ? TRUE : FALSE);
+        const unsigned chosen = Show(below, hwnd);
+#ifdef _WIN32
+        if (notify)
+            SendMessageW(hwnd, WM_USER_LEAVEMENULOOP, 0, 0);
+        if ((trackFlags & MENU_TRACK_RETURNCMD) == 0 && chosen != 0 && hwnd != nullptr)
+            PostMessageW(hwnd, WM_COMMAND, MAKEWPARAM(chosen, 0), 0);
+        if (notify)
+            PostMessageW(hwnd, WM_USER_LEAVEMENULOOP2, 0, 0);
+#else
+        (void)notify;
+#endif
+        return (trackFlags & MENU_TRACK_RETURNCMD) != 0 ? chosen : TRUE;
     }
     BOOL WINAPI GetItemRect(int, RECT*) override { return FALSE; }
     void WINAPI UpdateItemsState() override {}
@@ -3310,9 +3411,171 @@ public:
     DWORD WINAPI GetPopupID() override { return popupId_; }
     void WINAPI AssignHotKeys() override {}
 
-    std::vector<QtPluginMenuRow> Rows() const
+    static QRect LogicalMenuRect(const QRect& below, HWND owner)
+    {
+#ifdef _WIN32
+        if (owner != nullptr)
+        {
+            const POINT anchor{below.left(), below.top() + below.height()};
+            const HMONITOR monitor = MonitorFromPoint(anchor, MONITOR_DEFAULTTONEAREST);
+            MONITORINFO info = {};
+            info.cbSize = sizeof(info);
+            if (monitor != nullptr && GetMonitorInfoW(monitor, &info))
+            {
+                const QPoint origin(info.rcMonitor.left, info.rcMonitor.top);
+                for (QScreen* screen : QGuiApplication::screens())
+                {
+                    if (screen->geometry().topLeft() != origin)
+                        continue;
+                    const qreal ratio = screen->devicePixelRatio();
+                    const QPoint popup = origin + (QPoint(anchor.x, anchor.y) - origin) / ratio;
+                    const QSize size = below.size() / ratio;
+                    return QRect(popup - QPoint(0, size.height()), size);
+                }
+            }
+        }
+#else
+        (void)owner;
+#endif
+        return below;
+    }
+
+    unsigned Show(const QRect& below, HWND hwnd)
+    {
+        const QtPluginHostServices* services = MenuServices();
+        QCoreApplication* app = QCoreApplication::instance();
+        if (services == nullptr || !services->openMenu || app == nullptr)
+            return 0;
+        if (QThread::currentThread() != app->thread())
+        {
+            auto promise = std::make_shared<std::promise<unsigned>>();
+            std::future<unsigned> result = promise->get_future();
+            auto rows = Rows();
+            QMetaObject::invokeMethod(app, [services, rows, below, hwnd, promise] {
+                auto once = std::make_shared<bool>(false);
+                services->openMenu(rows, LogicalMenuRect(below, hwnd), [promise, once](unsigned id) {
+                    if (!*once)
+                    {
+                        *once = true;
+                        promise->set_value(id);
+                    }
+                });
+            }, Qt::QueuedConnection);
+#ifdef _WIN32
+            const HWND root = hwnd != nullptr ? GetAncestor(hwnd, GA_ROOT) : nullptr;
+            const HWND active = GetForegroundWindow();
+            bool quit = false;
+            int quitCode = 0;
+            std::vector<MSG> clicks;
+            while (result.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
+            {
+                MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT);
+                const HWND now = GetForegroundWindow();
+                if (now != active && now != root)
+                    QMetaObject::invokeMethod(app, [now] {
+                        const QWidget* widget = QWidget::find(reinterpret_cast<WId>(now));
+                        if (widget == nullptr || widget->window()->windowType() != Qt::Popup)
+                            CloseMenus();
+                    }, Qt::QueuedConnection);
+                MSG message;
+                while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
+                {
+                    if (message.message == WM_QUIT)
+                    {
+                        quit = true, quitCode = static_cast<int>(message.wParam);
+                        QMetaObject::invokeMethod(app, [] { CloseMenus(); }, Qt::QueuedConnection);
+                    }
+                    else if (HostMenuKey::IsKey(message.message))
+                        QMetaObject::invokeMethod(app, [key = HostMenuKey::Of(message)] {
+                            if (QWidget* popup = QApplication::activePopupWidget())
+                                key.Send(popup);
+                        }, Qt::QueuedConnection);
+                    else if ((message.message > WM_MOUSEMOVE && message.message <= WM_MBUTTONDBLCLK) ||
+                             (message.message > WM_NCMOUSEMOVE && message.message <= WM_NCMBUTTONDBLCLK))
+                    {
+                        const bool down = message.message != WM_LBUTTONUP && message.message != WM_RBUTTONUP && message.message != WM_MBUTTONUP &&
+                                          message.message != WM_NCLBUTTONUP && message.message != WM_NCRBUTTONUP && message.message != WM_NCMBUTTONUP;
+                        if (down && clicks.empty())
+                            QMetaObject::invokeMethod(app, [] { CloseMenus(); }, Qt::QueuedConnection);
+                        if (down || !clicks.empty())
+                            clicks.push_back(message);
+                        else
+                            DispatchMessageW(&message);
+                    }
+                    else
+                        DispatchMessageW(&message);
+                }
+            }
+            if (!clicks.empty() && !(below.height() > 1 && below.contains(clicks.front().pt.x, clicks.front().pt.y)))
+                for (const MSG& click : clicks)
+                    PostMessageW(click.hwnd, click.message, click.wParam, click.lParam);
+            if (quit)
+                PostQuitMessage(quitCode);
+#else
+            (void)hwnd;
+#endif
+            return result.get();
+        }
+        struct State
+        {
+            unsigned id = 0;
+            bool done = false;
+            QEventLoop* loop = nullptr;
+        };
+        auto state = std::make_shared<State>();
+        QEventLoop loop;
+        state->loop = &loop;
+#ifdef _WIN32
+        const MenuKeys keys;
+#endif
+        services->openMenu(Rows(), LogicalMenuRect(below, hwnd), [state](unsigned id) {
+            state->id = id;
+            state->done = true;
+            if (state->loop != nullptr)
+                state->loop->quit();
+        });
+        if (!state->done)
+            loop.exec();
+        state->loop = nullptr;
+        return state->id;
+    }
+#ifdef _WIN32
+    static void CloseMenus()
+    {
+        while (QWidget* popup = QApplication::activePopupWidget())
+            if (!popup->close())
+                break;
+    }
+    struct MenuKeys final : QAbstractNativeEventFilter
+    {
+        MenuKeys() { QCoreApplication::instance()->installNativeEventFilter(this); }
+        ~MenuKeys() override { QCoreApplication::instance()->removeNativeEventFilter(this); }
+        bool nativeEventFilter(const QByteArray& type, void* event, qintptr*) override
+        {
+            const MSG& message = *static_cast<const MSG*>(event);
+            QWidget* popup = QApplication::activePopupWidget();
+            if (type != "windows_dispatcher_MSG" || popup == nullptr || !HostMenuKey::IsKey(message.message) ||
+                QWidget::find(reinterpret_cast<WId>(message.hwnd)) != nullptr)
+                return false;
+            HostMenuKey::Of(message).Send(popup);
+            return true;
+        }
+    };
+#endif
+
+    void Prepare(HWND notify, int position)
+    {
+        SendMessageW(notify, WM_USER_INITMENUPOPUP, reinterpret_cast<WPARAM>(static_cast<CGUIMenuPopupAbstract*>(this)),
+                     MAKELPARAM(position, static_cast<WORD>(popupId_)));
+        for (size_t i = 0; i < items_.size(); ++i)
+            if (items_[i].sub)
+                items_[i].sub->Prepare(notify, static_cast<int>(i));
+    }
+
+    std::vector<QtPluginMenuRow> Rows(HIMAGELIST parentImages = nullptr) const
     {
         std::vector<QtPluginMenuRow> rows;
+        const HIMAGELIST images = hotImageList_ != nullptr ? hotImageList_ : imageList_ != nullptr ? imageList_ : parentImages;
         for (const Item& item : items_)
         {
             if ((item.skill & skillLevel_) == 0)
@@ -3326,10 +3589,12 @@ public:
             row.radio = (item.type & MENU_TYPE_RADIOCHECK) != 0;
             row.isDefault = (item.state & MENU_STATE_DEFAULT) != 0;
             row.imageIndex = item.image;
+            if (item.image >= 0 && images != nullptr)
+                row.icon = ListIcon(images, item.image);
             if (item.sub)
             {
                 row.submenu = true;
-                row.children = item.sub->Rows();
+                row.children = item.sub->Rows(images);
             }
             rows.push_back(std::move(row));
         }
@@ -3348,6 +3613,22 @@ public:
     }
 
 private:
+    static SalIconPixels ListIcon(HIMAGELIST list, int index)
+    {
+        SalIconPixels icon;
+        const QImage image = HostListImage(list, index);
+        if (image.isNull() || image.width() != image.height())
+            return icon;
+        icon.size = image.width();
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+            {
+                const QRgb pixel = image.pixel(x, y);
+                icon.argb.push_back(pixel & 0x00FFFFFF);
+                icon.mask.push_back(qAlpha(pixel) == 0 ? 1 : 0);
+            }
+        return icon;
+    }
     void Load(HINSTANCE module, const MENU_TEMPLATE_ITEM*& row, DWORD* enablersOffset)
     {
         for (; row->RowType != MNTT_PE; row++)
@@ -3370,6 +3651,7 @@ private:
             {
                 item.sub = std::make_unique<HostMenuPopup>();
                 item.sub->skillLevel_ = skillLevel_;
+                item.sub->popupId_ = item.id;
                 row++;
                 item.sub->Load(module, row, enablersOffset);
             }
@@ -3498,41 +3780,190 @@ LRESULT CALLBACK DropDownButtonProc(HWND button, UINT message, WPARAM wParam, LP
     return CallWindowProcW(old, button, message, wParam, lParam);
 }
 
+#endif
+
+#ifdef _WIN32
+class HostBarLink
+{
+public:
+    HWND Hwnd() const { return shared_->child; }
+    double PixelRatio() const { return shared_->pixelRatio.load(); }
+    enum class Wait
+    {
+        Text,
+        Rows,
+        Menu
+    };
+    bool Ask(std::function<void()> call, Wait wait) const
+    {
+        const HWND child = shared_->child;
+        if (!shared_->live.load() || !IsWindow(child))
+            return false;
+        if (GetWindowThreadProcessId(child, nullptr) == GetCurrentThreadId())
+        {
+            call();
+            return true;
+        }
+        auto question = std::make_shared<Question>();
+        question->call = std::move(call);
+        {
+            const std::lock_guard<std::mutex> guard(shared_->lock);
+            shared_->questions.push_back(question);
+        }
+        PostMessageW(child, kAsk, 0, 0);
+        const auto shared = shared_;
+        ++shared->asking;
+        QEventLoop loop;
+        question->loop = &loop;
+        QTimer watch;
+        QObject::connect(&watch, &QTimer::timeout, &loop, [&loop, child] {
+            if (!IsWindow(child))
+                loop.quit();
+        });
+        watch.start(250);
+        if (wait != Wait::Menu)
+            QTimer::singleShot(wait == Wait::Text ? 500 : 3000, &loop, &QEventLoop::quit);
+        loop.exec(wait == Wait::Text ? QEventLoop::ExcludeUserInputEvents : QEventLoop::AllEvents);
+        question->loop = nullptr;
+        if (--shared->asking == 0 && shared->gone)
+            shared->DeleteWidget();
+        int waiting = Question::Waiting;
+        question->state.compare_exchange_strong(waiting, Question::Dropped);
+        return question->state.load() == Question::Done;
+    }
+    void Tell(HWND window, UINT message, WPARAM wParam = 0) const { PostMessageW(window, message, wParam, 0); }
+    void SetInMenu(bool in) const { shared_->inMenu.store(in); }
+    bool InMenu() const { return shared_->inMenu.load(); }
+    void OnMenuBar(std::function<void(QtMenuBar&)> call) const
+    {
+        auto shared = shared_;
+        if (QCoreApplication* app = QCoreApplication::instance())
+            QMetaObject::invokeMethod(app, [shared, call = std::move(call)] {
+                const QPointer<QtMenuBar> bar(dynamic_cast<QtMenuBar*>(shared->widget.load()));
+                if (bar)
+                    bar->WhenOpened([shared, bar, call] {
+                        if (bar)
+                            call(*bar);
+                        shared->inMenu.store(bar && (bar->Opening() || bar->InMenuLoop() || bar->OpenedPopup() != nullptr));
+                    });
+                else
+                    shared->inMenu.store(false);
+            }, Qt::QueuedConnection);
+    }
+
+private:
+    friend class HostEmbeddedChild;
+    static constexpr UINT kAsk = WM_APP + 1;
+    struct Question
+    {
+        enum
+        {
+            Waiting,
+            Running,
+            Done,
+            Dropped
+        };
+        std::function<void()> call;
+        std::atomic<int> state{Waiting};
+        QEventLoop* loop = nullptr;
+        static void Answer(const std::shared_ptr<Question>& question, bool run)
+        {
+            int waiting = Waiting;
+            if (question->state.compare_exchange_strong(waiting, run ? Running : Dropped) && run)
+            {
+                question->call();
+                question->state.store(Done);
+            }
+            if (QCoreApplication* app = QCoreApplication::instance())
+                QMetaObject::invokeMethod(app, [question] {
+                    if (question->loop != nullptr)
+                        question->loop->quit();
+                }, Qt::QueuedConnection);
+        }
+    };
+    struct Shared
+    {
+        HWND child = nullptr;
+        std::atomic<QWidget*> widget{nullptr};
+        std::atomic<double> pixelRatio{1.0};
+        QWindow* foreign = nullptr;
+        std::atomic<bool> live{true};
+        std::atomic<bool> inMenu{false};
+        std::mutex lock;
+        std::deque<std::shared_ptr<Question>> questions;
+        int asking = 0;
+        bool gone = false;
+
+        void DeleteWidget()
+        {
+            if (QWidget* bar = widget.exchange(nullptr))
+                bar->deleteLater();
+            if (foreign != nullptr)
+                foreign->deleteLater();
+            foreign = nullptr;
+        }
+        std::shared_ptr<Question> Next()
+        {
+            const std::lock_guard<std::mutex> guard(lock);
+            if (questions.empty())
+                return nullptr;
+            auto next = questions.front();
+            questions.pop_front();
+            return next;
+        }
+    };
+    std::shared_ptr<Shared> shared_ = std::make_shared<Shared>();
+};
+
 class HostEmbeddedChild
 {
 public:
-    HWND Create(HWND parent, std::function<QWidget*()> make)
+    HWND Create(HWND parent, std::function<QWidget*(const HostBarLink&)> make)
     {
+        link_.shared_->pixelRatio.store(PluginToolBarStyle().devicePixelRatio);
         static const wchar_t* className = RegisterClassOnce();
         HWND child = CreateWindowExW(0, className, L"", WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, 0,
                                      1, 1, parent, nullptr, GetModuleHandleW(nullptr), nullptr);
         if (child == nullptr)
             return nullptr;
-        shared_->child = child;
-        SetWindowLongPtrW(child, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(new std::shared_ptr<Shared>(shared_)));
-        auto shared = shared_;
+        link_.shared_->child = child;
+        SetWindowLongPtrW(child, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(new HostBarLink(link_)));
         QCoreApplication* app = QCoreApplication::instance();
         if (app != nullptr)
-            QMetaObject::invokeMethod(app, [shared, make] {
-                if (!shared->live.load() || !IsWindow(shared->child))
+            QMetaObject::invokeMethod(app, [link = link_, make] {
+                Shared& shared = *link.shared_;
+                if (!shared.live.load() || !IsWindow(shared.child))
                     return;
-                shared->foreign = QWindow::fromWinId(reinterpret_cast<WId>(shared->child));
-                QWidget* widget = make();
+                QWidget* widget = make(link);
+                if (widget == nullptr)
+                    return;
+                shared.foreign = QWindow::fromWinId(reinterpret_cast<WId>(shared.child));
+                widget->setAttribute(Qt::WA_NativeWindow);
+                widget->setWindowFlags(Qt::FramelessWindowHint);
                 widget->winId();
-                widget->windowHandle()->setParent(shared->foreign);
+                const HWND pluginWindow = GetAncestor(shared.child, GA_ROOT);
+                const bool pluginWasForeground = GetForegroundWindow() == pluginWindow;
+                widget->windowHandle()->setParent(shared.foreign);
+                const qreal ratio = widget->devicePixelRatioF();
+                shared.pixelRatio.store(ratio);
                 RECT r;
-                GetClientRect(shared->child, &r);
-                widget->setGeometry(0, 0, std::max<int>(1, r.right), std::max<int>(1, r.bottom));
+                GetClientRect(shared.child, &r);
+                widget->setGeometry(0, 0, std::max(1, qRound(r.right / ratio)), std::max(1, qRound(r.bottom / ratio)));
                 widget->show();
-                shared->widget.store(widget);
+                shared.widget.store(widget);
+                DWORD foregroundProcess = 0;
+                GetWindowThreadProcessId(GetForegroundWindow(), &foregroundProcess);
+                if (pluginWasForeground && foregroundProcess == GetCurrentProcessId() && IsWindow(pluginWindow))
+                    SetForegroundWindow(pluginWindow);
             }, Qt::QueuedConnection);
         return child;
     }
-    HWND Hwnd() const { return shared_->child; }
-    QWidget* Widget() const { return shared_->widget.load(); }
+    HWND Hwnd() const { return link_.shared_->child; }
+    double PixelRatio() const { return link_.PixelRatio(); }
+    const HostBarLink& Link() const { return link_; }
     void Update() const
     {
-        auto shared = shared_;
+        auto shared = link_.shared_;
         QCoreApplication* app = QCoreApplication::instance();
         if (app != nullptr)
             QMetaObject::invokeMethod(app, [shared] {
@@ -3542,57 +3973,68 @@ public:
     }
     void Destroy()
     {
-        Release(shared_);
-        if (IsWindow(shared_->child))
-            DestroyWindow(shared_->child);
+        Release(link_);
+        if (IsWindow(link_.shared_->child))
+            DestroyWindow(link_.shared_->child);
     }
+    template <class Call> static void Measure(Call call) { call(); }
 
 private:
-    struct Shared
+    using Shared = HostBarLink::Shared;
+    static void Release(const HostBarLink& link)
     {
-        HWND child = nullptr;
-        std::atomic<QWidget*> widget{nullptr};
-        QWindow* foreign = nullptr;
-        std::atomic<bool> live{true};
-    };
-    static void Release(const std::shared_ptr<Shared>& shared)
-    {
+        auto shared = link.shared_;
         if (!shared->live.exchange(false))
             return;
+        shared->inMenu.store(false);
+        while (auto question = shared->Next())
+            HostBarLink::Question::Answer(question, false);
         QCoreApplication* app = QCoreApplication::instance();
         if (app != nullptr)
             QMetaObject::invokeMethod(app, [shared] {
-                delete shared->widget.exchange(nullptr);
-                delete shared->foreign;
-                shared->foreign = nullptr;
+                shared->gone = true;
+                if (shared->asking == 0)
+                    shared->DeleteWidget();
             }, Qt::QueuedConnection);
     }
     static LRESULT CALLBACK ChildProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
     {
-        auto* shared = reinterpret_cast<std::shared_ptr<Shared>*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+        auto* link = reinterpret_cast<HostBarLink*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
         switch (message)
         {
+        case HostBarLink::kAsk:
+            if (link != nullptr)
+            {
+                const HostBarLink kept = *link;
+                if (auto question = kept.shared_->Next())
+                    HostBarLink::Question::Answer(question, true);
+            }
+            return 0;
         case WM_ERASEBKGND:
             return 1;
         case WM_SIZE:
-            if (shared != nullptr)
+            if (link != nullptr)
             {
-                auto s = *shared;
+                auto s = link->shared_;
                 const int w = std::max<int>(1, LOWORD(lParam));
                 const int h = std::max<int>(1, HIWORD(lParam));
                 if (QCoreApplication* app = QCoreApplication::instance())
                     QMetaObject::invokeMethod(app, [s, w, h] {
                         if (QWidget* widget = s->widget.load())
-                            widget->resize(w, h);
+                        {
+                            const qreal ratio = widget->devicePixelRatioF();
+                            s->pixelRatio.store(ratio);
+                            widget->resize(std::max(1, qRound(w / ratio)), std::max(1, qRound(h / ratio)));
+                        }
                     }, Qt::QueuedConnection);
             }
             break;
         case WM_NCDESTROY:
-            if (shared != nullptr)
+            if (link != nullptr)
             {
-                Release(*shared);
+                Release(*link);
                 SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
-                delete shared;
+                delete link;
             }
             break;
         }
@@ -3611,41 +4053,124 @@ private:
         return name;
     }
 
-    std::shared_ptr<Shared> shared_ = std::make_shared<Shared>();
+    HostBarLink link_;
 };
 
-QFontMetrics BarMetrics()
+QTimer* WatchPluginActivation(QObject* owner, HWND window, std::function<void()> leave)
 {
-    return QFontMetrics(QGuiApplication::font());
+    const HWND root = GetAncestor(window, GA_ROOT);
+    const HWND active = GetForegroundWindow();
+    auto* timer = new QTimer(owner);
+    QObject::connect(timer, &QTimer::timeout, timer, [timer, root, active, leave = std::move(leave)] {
+        const HWND now = GetForegroundWindow();
+        if (now == root || now == active)
+            return;
+        const QWidget* widget = QWidget::find(reinterpret_cast<WId>(now));
+        if (widget != nullptr && widget->window()->windowType() == Qt::Popup)
+            return;
+        timer->stop();
+        leave();
+    });
+    timer->start(100);
+    return timer;
 }
 
-class HostMenuBarWidget final : public QWidget
+#else
+class HostBarLink
 {
 public:
-    HostMenuBarWidget(HostMenuPopup* menu, HWND notify, std::shared_ptr<std::atomic<bool>> live)
-        : menu_(menu), notify_(notify), live_(std::move(live))
+    double PixelRatio() const { return 1.0; }
+    HWND Hwnd() const { return *child_; }
+    enum class Wait
     {
-        setObjectName(QStringLiteral("pluginMenuBar"));
-        QStringList labels;
-        for (const QtPluginMenuRow& row : menu_->Rows())
-            if (!row.separator)
-                labels << QString::fromStdWString(row.text).remove(QLatin1Char('&'));
-        setAccessibleName(labels.join(QStringLiteral(", ")));
-        setAttribute(Qt::WA_NativeWindow);
-        setWindowFlags(Qt::FramelessWindowHint);
+        Text,
+        Rows,
+        Menu
+    };
+    bool Ask(std::function<void()> call, Wait) const
+    {
+        call();
+        return true;
     }
-    static int NeededHeight() { return BarMetrics().height() + 6; }
+    void Tell(HWND window, UINT message, WPARAM wParam = 0) const
+    {
+        if (message == WM_USER_LEAVEMENULOOP || message == WM_USER_ENTERMENULOOP)
+            SendMessageW(window, message, wParam, 0);
+        else
+            PostMessageW(window, message, wParam, 0);
+    }
+    void SetInMenu(bool) const {}
+
+private:
+    friend class HostEmbeddedChild;
+    std::shared_ptr<HWND> child_ = std::make_shared<HWND>(nullptr);
+};
+
+class HostEmbeddedChild
+{
+public:
+    HWND Create(HWND parent, std::function<QWidget*(const HostBarLink&)> make)
+    {
+        OnUi([&] {
+            if (!pluginwindows::OwnIsOwn(parent))
+                return;
+            if (QWidget* widget = make(link_))
+            {
+                *link_.child_ = static_cast<HWND>(pluginwindows::OwnEmbed(parent, widget));
+                if (Hwnd() == nullptr)
+                    delete widget;
+            }
+        });
+        return Hwnd();
+    }
+    HWND Hwnd() const { return link_.Hwnd(); }
+    double PixelRatio() const { return 1.0; }
+    void Update() const
+    {
+        HWND window = Hwnd();
+        OnUi([window] {
+            if (QWidget* widget = pluginwindows::OwnEmbedded(window))
+                widget->update();
+        });
+    }
+    void Destroy()
+    {
+        if (Hwnd() != nullptr && IsWindow(Hwnd()))
+            DestroyWindow(Hwnd());
+        *link_.child_ = nullptr;
+    }
+    template <class Call> static void OnUi(Call call)
+    {
+        pluginwindows::OwnRunOnUiThread([](void* arg) { (*static_cast<Call*>(arg))(); }, &call);
+    }
+    template <class Call> static void Measure(Call call) { OnUi(call); }
+
+private:
+    HostBarLink link_;
+};
+#endif
+
+struct HostMenuBarWidget
+{
+    static std::vector<std::wstring> Labels(const HostMenuPopup* menu)
+    {
+        std::vector<std::wstring> labels;
+        for (const QtPluginMenuRow& row : menu->Rows())
+            if (!row.separator)
+                labels.push_back(row.text);
+        return labels;
+    }
+    static int NeededHeight()
+    {
+        int height = 0;
+        HostEmbeddedChild::Measure([&] { height = QtMenuBar::NeededHeight(PluginMenuBarFont()); });
+        return height;
+    }
     static std::vector<QRect> CellsOf(const HostMenuPopup* menu)
     {
         std::vector<QRect> cells;
-        const QFontMetrics metrics = BarMetrics();
-        int x = 0;
-        for (const QtPluginMenuRow& row : menu->Rows())
-        {
-            const int w = metrics.horizontalAdvance(Label(row)) + 14;
-            cells.emplace_back(x, 0, w, NeededHeight());
-            x += w;
-        }
+        const auto labels = Labels(menu);
+        HostEmbeddedChild::Measure([&] { cells = QtMenuBar::ItemRects(PluginMenuBarFont(), labels); });
         return cells;
     }
     static int NeededWidth(const HostMenuPopup* menu)
@@ -3653,64 +4178,84 @@ public:
         const auto cells = CellsOf(menu);
         return cells.empty() ? 0 : cells.back().right() + 1;
     }
-    std::vector<QRect> Cells() const { return live_->load() ? CellsOf(menu_) : std::vector<QRect>{}; }
-
-protected:
-    void paintEvent(QPaintEvent*) override
+    static QWidget* Make(const std::vector<QtPluginMenuRow>& rows, HostMenuPopup* menu, HWND notify,
+                         std::shared_ptr<std::atomic<bool>> live, const HostBarLink& link)
     {
-        QPainter painter(this);
-        painter.fillRect(rect(), palette().window());
-        if (!live_->load())
-            return;
-        const auto rows = menu_->Rows();
-        const auto cells = Cells();
-        for (size_t i = 0; i < rows.size() && i < cells.size(); i++)
-        {
-            painter.setPen(palette().color(rows[i].unavailable ? QPalette::Disabled : QPalette::Active,
-                                           QPalette::WindowText));
-            painter.drawText(cells[i], Qt::AlignCenter | Qt::TextShowMnemonic, Label(rows[i]));
-        }
-    }
-    void mousePressEvent(QMouseEvent* event) override
-    {
-        const auto cells = Cells();
-        for (size_t i = 0; i < cells.size(); i++)
-        {
-            if (!cells[i].contains(event->position().toPoint()))
-                continue;
-            if (live_->load() && menu_->SubmenuOfRow(static_cast<int>(i)) != nullptr)
+        QtMenuBar* bar = MakePluginMenuBar(rows, nullptr);
+        if (bar == nullptr)
+            return nullptr;
+        bar->setObjectName(QStringLiteral("pluginMenuBar"));
+#ifdef _WIN32
+        bar->SetForeignWindow();
+#endif
+        auto told = std::make_shared<std::atomic<bool>>(false);
+        const auto left = [notify, live, link, told] {
+            if (live->load() && told->exchange(false))
+                link.Tell(notify, WM_USER_LEAVEMENULOOP);
+        };
+        bar->SetMenuLoopListener([bar, notify, live, link, told, left](bool in) {
+            link.SetInMenu(in);
+            if (!live->load())
+                return;
+            if (in)
             {
-                const QPoint at = mapToGlobal(cells[i].bottomLeft());
-                const int row = static_cast<int>(i);
-                auto live = live_;
-                QTimer::singleShot(0, this, [this, live, row, at] {
-                    if (!live->load())
-                        return;
-                    if (HostMenuPopup* sub = menu_->SubmenuOfRow(row))
-                        sub->Track(0, at.x(), at.y() + 1, notify_, nullptr);
-                });
+                if (!told->exchange(true))
+                    link.Tell(notify, WM_USER_ENTERMENULOOP);
+#ifdef _WIN32
+                delete bar->findChild<QTimer*>(QStringLiteral("activationWatch"), Qt::FindDirectChildrenOnly);
+                WatchPluginActivation(bar, notify, [bar] { bar->LeaveMenu(); })->setObjectName(QStringLiteral("activationWatch"));
+#endif
+                return;
             }
-            return;
-        }
+#ifdef _WIN32
+            if (auto* watch = bar->findChild<QTimer*>(QStringLiteral("activationWatch"), Qt::FindDirectChildrenOnly))
+                watch->stop();
+#endif
+            left();
+            QTimer::singleShot(0, [notify, live, link] {
+                if (live->load())
+                    link.Tell(notify, WM_USER_LEAVEMENULOOP2);
+            });
+        });
+        bar->SetPopupSource([menu, notify, live, link, told, left](int label) -> std::optional<std::vector<QtMenuPopupRow>> {
+            auto children = std::make_shared<std::vector<QtPluginMenuRow>>();
+            auto late = std::make_shared<std::atomic<bool>>(false);
+            const bool answered = link.Ask([menu, notify, live, told, late, label, children] {
+                HostMenuPopup* popup = live->load() ? menu->SubmenuOfRow(label) : nullptr;
+                if (popup == nullptr)
+                    return;
+                if (!told->exchange(true))
+                    SendMessageW(notify, WM_USER_ENTERMENULOOP, 0, 0);
+                popup->Prepare(notify, label);
+                const auto now = menu->Rows();
+                if (label < static_cast<int>(now.size()))
+                    *children = now[static_cast<size_t>(label)].children;
+                if (late->load() && told->exchange(false))
+                    SendMessageW(notify, WM_USER_LEAVEMENULOOP, 0, 0);
+            }, HostBarLink::Wait::Rows);
+            if (answered)
+                return PluginMenuRows(*children);
+            late->store(true);
+            left();
+            return std::nullopt;
+        });
+        bar->SetChosen([notify, live, link, left](unsigned id) {
+            left();
+            if (live->load())
+                link.Tell(notify, WM_COMMAND, MAKEWPARAM(id, 0));
+        });
+        return bar;
     }
-
-private:
-    static QString Label(const QtPluginMenuRow& row)
-    {
-        return QString::fromStdWString(row.text);
-    }
-    HostMenuPopup* menu_;
-    HWND notify_;
-    std::shared_ptr<std::atomic<bool>> live_;
 };
 
-BOOL ScreenCell(HWND child, const std::vector<QRect>& cells, int index, RECT& r)
+BOOL ScreenCell(HWND child, const std::vector<QRect>& cells, int index, RECT& r, double pixelRatio)
 {
     RECT at;
     if (child == nullptr || index < 0 || index >= static_cast<int>(cells.size()) || !GetWindowRect(child, &at))
         return FALSE;
     const QRect c = cells[static_cast<size_t>(index)];
-    r = RECT{at.left + c.left(), at.top + c.top(), at.left + c.left() + c.width(), at.top + c.top() + c.height()};
+    r = RECT{at.left + qRound(c.left() * pixelRatio), at.top + qRound(c.top() * pixelRatio),
+             at.left + qRound((c.left() + c.width()) * pixelRatio), at.top + qRound((c.top() + c.height()) * pixelRatio)};
     return TRUE;
 }
 
@@ -3725,33 +4270,152 @@ public:
     }
     BOOL WINAPI CreateWnd(HWND hParent) override
     {
-        HostMenuPopup* menu = menu_;
-        HWND notify = notify_;
-        auto live = live_;
-        return child_.Create(hParent, [menu, notify, live] { return new HostMenuBarWidget(menu, notify, live); }) !=
-                       nullptr
+        return child_.Create(hParent, [rows = menu_->Rows(), menu = menu_, notify = notify_, live = live_](const HostBarLink& link) {
+                   return HostMenuBarWidget::Make(rows, menu, notify, live, link);
+               }) != nullptr
                    ? TRUE
                    : FALSE;
     }
     HWND WINAPI GetHWND() override { return child_.Hwnd(); }
-    int WINAPI GetNeededWidth() override { return HostMenuBarWidget::NeededWidth(menu_); }
-    int WINAPI GetNeededHeight() override { return HostMenuBarWidget::NeededHeight(); }
+    int WINAPI GetNeededWidth() override { return qRound(HostMenuBarWidget::NeededWidth(menu_) * child_.PixelRatio()); }
+    int WINAPI GetNeededHeight() override { return qRound(HostMenuBarWidget::NeededHeight() * child_.PixelRatio()); }
     void WINAPI SetFont() override { child_.Update(); }
     BOOL WINAPI GetItemRect(int index, RECT& r) override
     {
-        return ScreenCell(child_.Hwnd(), HostMenuBarWidget::CellsOf(menu_), index, r);
+        return ScreenCell(child_.Hwnd(), HostMenuBarWidget::CellsOf(menu_), index, r, child_.PixelRatio());
     }
-    void WINAPI EnterMenu() override {}
-    BOOL WINAPI IsInMenuLoop() override { return FALSE; }
     void WINAPI SetHelpMode(BOOL) override {}
+#ifdef _WIN32
+    void WINAPI EnterMenu() override
+    {
+        child_.Link().SetInMenu(true);
+        child_.Link().OnMenuBar([](QtMenuBar& bar) { bar.EnterMenu(); });
+    }
+    BOOL WINAPI IsInMenuLoop() override { return child_.Link().InMenu() ? TRUE : FALSE; }
+    BOOL WINAPI IsMenuBarMessage(CONST MSG* message) override
+    {
+        if (message == nullptr)
+            return FALSE;
+        const HostBarLink& link = child_.Link();
+        const UINT kind = message->message;
+        const bool button = (kind >= WM_LBUTTONDOWN && kind <= WM_MBUTTONDBLCLK) || (kind >= WM_NCLBUTTONDOWN && kind <= WM_NCMBUTTONDBLCLK);
+        if (link.InMenu())
+        {
+            altAlone_ = false;
+            if (HostMenuKey::IsKey(kind))
+            {
+                link.OnMenuBar([key = HostMenuKey::Of(*message)](QtMenuBar& bar) { key.Send(&bar); });
+                return TRUE;
+            }
+            if (HostMenuKey::IsCharacter(kind))
+                return TRUE;
+            if (button)
+                link.OnMenuBar([](QtMenuBar& bar) { bar.LeaveMenu(); });
+            return FALSE;
+        }
+        switch (kind)
+        {
+        case WM_KEYDOWN:
+        case WM_SYSKEYDOWN:
+            if (message->wParam == VK_MENU)
+            {
+                if ((message->lParam & 0x40000000) == 0)
+                {
+                    altAlone_ = true;
+                    link.OnMenuBar([](QtMenuBar& bar) { bar.ShowCues(); });
+                }
+                break;
+            }
+            wheel_ = false;
+            altAlone_ = false;
+            if (message->wParam == VK_F10 && GetKeyState(VK_SHIFT) >= 0 && GetKeyState(VK_MENU) >= 0 && GetKeyState(VK_CONTROL) >= 0)
+            {
+                EnterByKey();
+                return TRUE;
+            }
+            break;
+        case WM_KEYUP:
+        case WM_SYSKEYUP:
+        {
+            const bool alone = std::exchange(altAlone_, false);
+            if (message->wParam != VK_MENU)
+                break;
+            if (alone)
+                EnterByKey();
+            else
+                link.OnMenuBar([](QtMenuBar& bar) { bar.LeaveMenu(); });
+            return alone || std::exchange(wheel_, false) ? TRUE : FALSE;
+        }
+        case WM_SYSCHAR:
+        {
+            const int index = LabelOf(static_cast<wchar_t>(message->wParam));
+            if (index < 0)
+                break;
+            link.SetInMenu(true);
+            link.OnMenuBar([index](QtMenuBar& bar) { bar.OpenPopupByKey(index); });
+            return TRUE;
+        }
+        case WM_MOUSEWHEEL:
+            wheel_ = altAlone_ || GetKeyState(VK_MENU) < 0;
+            altAlone_ = false;
+            break;
+        default:
+            if (button)
+                altAlone_ = false;
+            break;
+        }
+        return FALSE;
+    }
+
+private:
+    void EnterByKey()
+    {
+        child_.Link().SetInMenu(true);
+        child_.Link().OnMenuBar([](QtMenuBar& bar) { bar.EnterMenuByKey(); });
+    }
+    int LabelOf(wchar_t key) const
+    {
+        const auto upper = [](wchar_t c) { return static_cast<wchar_t>(reinterpret_cast<ULONG_PTR>(CharUpperW(reinterpret_cast<LPWSTR>(static_cast<ULONG_PTR>(c))))); };
+        const auto labels = HostMenuBarWidget::Labels(menu_);
+        for (size_t i = 0; i < labels.size(); i++)
+            for (size_t at = labels[i].find(L'&'); at != std::wstring::npos && at + 1 < labels[i].size(); at = labels[i].find(L'&', at + 2))
+                if (labels[i][at + 1] != L'&')
+                {
+                    if (upper(labels[i][at + 1]) == upper(key))
+                        return static_cast<int>(i);
+                    break;
+                }
+        return -1;
+    }
+    bool altAlone_ = false;
+    bool wheel_ = false;
+#else
+    void WINAPI EnterMenu() override
+    {
+        HostEmbeddedChild::OnUi([this] {
+            if (auto* bar = dynamic_cast<QtMenuBar*>(pluginwindows::OwnEmbedded(child_.Hwnd())))
+                bar->EnterMenu();
+        });
+    }
+    BOOL WINAPI IsInMenuLoop() override
+    {
+        BOOL in = FALSE;
+        HostEmbeddedChild::OnUi([&] {
+            if (auto* bar = dynamic_cast<QtMenuBar*>(pluginwindows::OwnEmbedded(child_.Hwnd())))
+                in = bar->InMenuLoop() ? TRUE : FALSE;
+        });
+        return in;
+    }
     BOOL WINAPI IsMenuBarMessage(CONST MSG*) override { return FALSE; }
 
 private:
+#endif
     HostMenuPopup* menu_;
     HWND notify_;
     std::shared_ptr<std::atomic<bool>> live_ = std::make_shared<std::atomic<bool>>(true);
     HostEmbeddedChild child_;
 };
+
 struct HostToolBarModel
 {
     struct Item
@@ -3768,8 +4432,17 @@ struct HostToolBarModel
     std::vector<Item> items;
     HIMAGELIST images = nullptr;
     HIMAGELIST hot = nullptr;
-    DWORD style = 0;
+    DWORD style = TLB_STYLE_IMAGE;
     std::atomic<bool> live{true};
+
+    std::map<std::pair<HIMAGELIST, int>, QImage> drawn;
+    const QImage& Image(HIMAGELIST list, int index)
+    {
+        const auto [at, made] = drawn.try_emplace({list, index});
+        if (made)
+            at->second = HostListImage(list, index);
+        return at->second;
+    }
 
     static bool Enabled(const Item& item)
     {
@@ -3777,125 +4450,129 @@ struct HostToolBarModel
     }
 };
 
-class HostToolBarWidget final : public QWidget
+#ifdef _WIN32
+int HostListImageHeight(HIMAGELIST list)
 {
-public:
-    HostToolBarWidget(std::shared_ptr<HostToolBarModel> model, HWND notify) : model_(std::move(model)), notify_(notify)
+    int width = 0, height = 0;
+    return list != nullptr && ImageList_GetIconSize(list, &width, &height) ? height : 0;
+}
+#else
+int HostListImageHeight(HIMAGELIST list) { return list != nullptr ? reinterpret_cast<const SalImageList*>(list)->cy : 0; }
+#endif
+
+struct HostToolBarWidget
+{
+    static QtPluginToolBar::Items ItemsOf(HostToolBarModel& model, double pixelRatio)
     {
-        setObjectName(QStringLiteral("pluginToolBar"));
-        setAttribute(Qt::WA_NativeWindow);
-        setWindowFlags(Qt::FramelessWindowHint);
+        QtPluginToolBar::Items items;
+        std::lock_guard<std::mutex> guard(model.lock);
+        for (const HostToolBarModel::Item& from : model.items)
+        {
+            QtPluginToolBarItem& item = items.emplace_back();
+            item.separator = (from.style & TLBI_STYLE_SEPARATOR) != 0;
+            if (item.separator)
+                continue;
+            item.enabled = HostToolBarModel::Enabled(from);
+            item.checked = (from.state & TLBI_STATE_CHECKED) != 0;
+            item.dropDown = (from.style & TLBI_STYLE_DROPDOWN) != 0;
+            item.wholeDropDown = (from.style & TLBI_STYLE_WHOLEDROPDOWN) != 0;
+            item.separateDropDown = (from.style & TLBI_STYLE_SEPARATEDROPDOWN) != 0;
+            item.prefix = (from.style & TLBI_STYLE_NOPREFIX) == 0;
+            if ((model.style & TLB_STYLE_TEXT) != 0 && (from.style & TLBI_STYLE_SHOWTEXT) != 0)
+                item.text = from.text;
+            const HIMAGELIST images = item.enabled && model.hot != nullptr ? model.hot : model.images;
+            if ((model.style & TLB_STYLE_IMAGE) != 0 && from.image >= 0 && images != nullptr)
+            {
+                item.image = model.Image(images, from.image);
+                item.image.setDevicePixelRatio(pixelRatio);
+            }
+        }
+        return items;
     }
-    static QSize IconSize(const HostToolBarModel& model)
+    static int NeededHeight(const HostToolBarModel& model, double pixelRatio)
     {
-        int cx = 16;
-        int cy = 16;
-        if (model.images != nullptr)
-            ImageList_GetIconSize(model.images, &cx, &cy);
-        return QSize(cx, cy);
+        int height = 0;
+        HostEmbeddedChild::Measure([&] {
+            height = QtPluginToolBar::NeededHeight(PluginToolBarStyle(), (model.style & TLB_STYLE_TEXT) != 0,
+                                                  qRound(HostListImageHeight(model.images) / pixelRatio));
+        });
+        return height;
     }
-    static int NeededHeight(const HostToolBarModel& model) { return IconSize(model).height() + 7; }
-    static std::vector<QRect> CellsOf(HostToolBarModel& model)
+    static std::vector<QRect> CellsOf(HostToolBarModel& model, double pixelRatio)
     {
         std::vector<QRect> cells;
-        const int height = NeededHeight(model);
-        const int button = IconSize(model).width() + 7;
-        const QFontMetrics metrics = BarMetrics();
-        std::lock_guard<std::mutex> guard(model.lock);
-        int x = 0;
-        for (const HostToolBarModel::Item& item : model.items)
-        {
-            const int textWidth = item.text.empty() ? 0 : metrics.horizontalAdvance(QString::fromStdWString(item.text)) + 4 + 4;
-            const int w = (item.style & TLBI_STYLE_SEPARATOR) ? 6 : std::max(item.image >= 0 ? button : 0, textWidth);
-            cells.emplace_back(x, 0, w, height);
-            x += w;
-        }
+        const int height = NeededHeight(model, pixelRatio);
+        HostEmbeddedChild::Measure([&] { cells = QtPluginToolBar::Cells(PluginToolBarStyle(), ItemsOf(model, pixelRatio), height); });
         return cells;
     }
-    static int NeededWidth(HostToolBarModel& model)
+    static int NeededWidth(HostToolBarModel& model, double pixelRatio)
     {
-        const auto cells = CellsOf(model);
-        return cells.empty() ? 0 : cells.back().right() + 1;
+        int width = 0;
+        HostEmbeddedChild::Measure([&] { width = QtPluginToolBar::NeededWidth(PluginToolBarStyle(), ItemsOf(model, pixelRatio)); });
+        return width;
     }
-    std::vector<QRect> Cells() const { return CellsOf(*model_); }
-    void Describe()
+    static QWidget* Make(std::shared_ptr<HostToolBarModel> model, HWND notify, const HostBarLink& link)
     {
-        const auto cells = Cells();
-        QStringList parts;
-        std::lock_guard<std::mutex> guard(model_->lock);
-        for (size_t i = 0; i < model_->items.size() && i < cells.size(); i++)
-        {
-            const auto& item = model_->items[i];
-            if (item.style & TLBI_STYLE_SEPARATOR)
-                continue;
-            QString part = QStringLiteral("%1%2@%3-%4")
-                               .arg(HostToolBarModel::Enabled(item) ? QString() : QStringLiteral("!"))
-                               .arg(item.id)
-                               .arg(cells[i].left())
-                               .arg(cells[i].right());
-            if (!item.text.empty())
-                part += QLatin1Char('=') + QString::fromStdWString(item.text);
-            parts << part;
-        }
-        setAccessibleDescription(parts.join(QLatin1Char('|')));
-    }
-
-protected:
-    void paintEvent(QPaintEvent*) override
-    {
-        QPainter painter(this);
-        painter.fillRect(rect(), palette().window());
-        if (!model_->live.load())
-            return;
-        Describe();
-        const auto cells = Cells();
-        std::lock_guard<std::mutex> guard(model_->lock);
-        for (size_t i = 0; i < model_->items.size() && i < cells.size(); i++)
-        {
-            const auto& item = model_->items[i];
-            if (!item.text.empty() && (item.style & TLBI_STYLE_SEPARATOR) == 0)
+        auto* widget = new QtPluginToolBar(PluginToolBarStyle(), [model, link] {
+            return model->live.load() ? ItemsOf(*model, link.PixelRatio()) : QtPluginToolBar::Items{};
+        }, nullptr);
+        widget->SetCommand([model, notify, link](int index) {
+            DWORD id = 0;
             {
-                painter.setPen(palette().color(HostToolBarModel::Enabled(item) ? QPalette::Active : QPalette::Disabled,
-                                               QPalette::WindowText));
-                painter.drawText(cells[i], Qt::AlignCenter, QString::fromStdWString(item.text));
-                continue;
+                std::lock_guard<std::mutex> guard(model->lock);
+                if (!model->live.load() || index >= static_cast<int>(model->items.size()))
+                    return;
+                auto& item = model->items[static_cast<size_t>(index)];
+                id = item.id;
+                if (id != 0 && (item.style & TLBI_STYLE_RADIO) != 0)
+                    item.state |= TLBI_STATE_CHECKED;
+                else if (id != 0 && (item.style & TLBI_STYLE_CHECK) != 0)
+                    item.state ^= TLBI_STATE_CHECKED;
             }
-            if ((item.style & TLBI_STYLE_SEPARATOR) || item.image < 0 || model_->images == nullptr)
-                continue;
-            HIMAGELIST source = HostToolBarModel::Enabled(item) && model_->hot != nullptr ? model_->hot : model_->images;
-            HICON icon = ImageList_GetIcon(source, item.image, ILD_NORMAL);
-            if (icon == nullptr)
-                continue;
-            const QImage image = QImage::fromHICON(icon);
-            DestroyIcon(icon);
-            const QRect c = cells[i];
-            const QPoint at(c.left() + (c.width() - image.width()) / 2, c.top() + (c.height() - image.height()) / 2);
-            if (!HostToolBarModel::Enabled(item))
-                painter.setOpacity(0.4);
-            painter.drawImage(at, image);
-            painter.setOpacity(1.0);
-        }
-    }
-    void mousePressEvent(QMouseEvent* event) override
-    {
-        if (!model_->live.load())
-            return;
-        const auto cells = Cells();
-        std::lock_guard<std::mutex> guard(model_->lock);
-        for (size_t i = 0; i < cells.size() && i < model_->items.size(); i++)
+            if (id != 0)
+                link.Tell(notify, WM_COMMAND, MAKEWPARAM(id, 0));
+        });
+        widget->SetDropDown([model, notify, link](int index) {
+            link.Ask([model, notify, link, index] {
+                if (model->live.load())
+                    SendMessageW(notify, WM_USER_TBDROPDOWN, reinterpret_cast<WPARAM>(link.Hwnd()), index);
+            }, HostBarLink::Wait::Menu);
+        });
+        struct Told
         {
-            const auto& item = model_->items[i];
-            if (!cells[i].contains(event->position().toPoint()) || (item.style & TLBI_STYLE_SEPARATOR) ||
-                !HostToolBarModel::Enabled(item))
-                continue;
-            PostMessageW(notify_, WM_COMMAND, MAKEWPARAM(item.id, 0), static_cast<LPARAM>(winId()));
-            return;
-        }
+            std::map<int, std::wstring> texts;
+            QElapsedTimer unanswered;
+        };
+        widget->SetToolTip(PluginToolTip(), [model, notify, link, told = std::make_shared<Told>()](int index) {
+            if (told->unanswered.isValid() && !told->unanswered.hasExpired(2000))
+                return told->texts[index];
+            auto text = std::make_shared<std::vector<wchar_t>>(TOOLTIP_TEXT_MAX, L'\0');
+            TOOLBAR_TOOLTIP asked{};
+            {
+                std::lock_guard<std::mutex> guard(model->lock);
+                if (!model->live.load() || index < 0 || index >= static_cast<int>(model->items.size()))
+                    return std::wstring();
+                asked.ID = model->items[static_cast<size_t>(index)].id;
+                asked.CustomData = model->items[static_cast<size_t>(index)].custom;
+            }
+            asked.HToolBar = link.Hwnd();
+            asked.Index = static_cast<DWORD>(index);
+            const bool answered = link.Ask([model, notify, asked, text]() mutable {
+                asked.Buffer = text->data();
+                if (model->live.load())
+                    SendMessageW(notify, WM_USER_TBGETTOOLTIP, reinterpret_cast<WPARAM>(asked.HToolBar), reinterpret_cast<LPARAM>(&asked));
+            }, HostBarLink::Wait::Text);
+            if (answered)
+            {
+                told->unanswered.invalidate();
+                told->texts[index] = text->data();
+            }
+            else
+                told->unanswered.start();
+            return told->texts[index];
+        });
+        return widget;
     }
-
-private:
-    std::shared_ptr<HostToolBarModel> model_;
-    HWND notify_;
 };
 
 class HostToolBar final : public CGUIToolBarAbstract
@@ -3909,23 +4586,28 @@ public:
     }
     BOOL WINAPI CreateWnd(HWND hParent) override
     {
-        auto model = model_;
-        HWND notify = notify_;
-        return child_.Create(hParent, [model, notify] {
-                   auto* widget = new HostToolBarWidget(model, notify);
-                   widget->Describe();
-                   return widget;
+        return child_.Create(hParent, [model = model_, notify = notify_](const HostBarLink& link) {
+                   return HostToolBarWidget::Make(model, notify, link);
                }) != nullptr
                    ? TRUE
                    : FALSE;
     }
     HWND WINAPI GetHWND() override { return child_.Hwnd(); }
-    int WINAPI GetNeededWidth() override { return HostToolBarWidget::NeededWidth(*model_); }
-    int WINAPI GetNeededHeight() override { return HostToolBarWidget::NeededHeight(*model_); }
+    int WINAPI GetNeededWidth() override
+    {
+        const double ratio = child_.PixelRatio();
+        return qRound(HostToolBarWidget::NeededWidth(*model_, ratio) * ratio);
+    }
+    int WINAPI GetNeededHeight() override
+    {
+        const double ratio = child_.PixelRatio();
+        return qRound(HostToolBarWidget::NeededHeight(*model_, ratio) * ratio);
+    }
     void WINAPI SetFont() override { Repaint(); }
     BOOL WINAPI GetItemRect(int index, RECT& r) override
     {
-        return ScreenCell(child_.Hwnd(), HostToolBarWidget::CellsOf(*model_), index, r);
+        const double ratio = child_.PixelRatio();
+        return ScreenCell(child_.Hwnd(), HostToolBarWidget::CellsOf(*model_, ratio), index, r, ratio);
     }
     BOOL WINAPI CheckItem(DWORD position, BOOL byPosition, BOOL checked) override
     {
@@ -3944,9 +4626,9 @@ public:
                 return static_cast<int>(i);
         return -1;
     }
-    void WINAPI SetImageList(HIMAGELIST list) override { model_->images = list; }
+    void WINAPI SetImageList(HIMAGELIST list) override { SetImages(model_->images, list); }
     HIMAGELIST WINAPI GetImageList() override { return model_->images; }
-    void WINAPI SetHotImageList(HIMAGELIST list) override { model_->hot = list; }
+    void WINAPI SetHotImageList(HIMAGELIST list) override { SetImages(model_->hot, list); }
     HIMAGELIST WINAPI GetHotImageList() override { return model_->hot; }
     void WINAPI SetStyle(DWORD style) override { model_->style = style; }
     DWORD WINAPI GetStyle() override { return model_->style; }
@@ -4090,11 +4772,59 @@ private:
         if ((tii->Mask & TLBI_MASK_TEXT) && tii->Text != nullptr)
             item.text = tii->Text;
     }
-    void Repaint() { child_.Update(); }
+    void Repaint()
+    {
+        {
+            std::lock_guard<std::mutex> guard(model_->lock);
+            model_->drawn.clear();
+        }
+        child_.Update();
+    }
+    void SetImages(HIMAGELIST& list, HIMAGELIST to)
+    {
+        {
+            std::lock_guard<std::mutex> guard(model_->lock);
+            list = to;
+        }
+        Repaint();
+    }
 
     std::shared_ptr<HostToolBarModel> model_ = std::make_shared<HostToolBarModel>();
     HWND notify_;
     HostEmbeddedChild child_;
+};
+
+#ifndef _WIN32
+class HostHyperLink final : public CGUIHyperLinkAbstract
+{
+public:
+    HostHyperLink(HWND parent, HWND window, DWORD flags) : parent_(parent), window_(window), underline_((flags & STF_UNDERLINE) != 0) {}
+    BOOL WINAPI SetText(const wchar_t* text) override { return SetWindowTextW(window_, text != nullptr ? text : L""); }
+    const wchar_t* WINAPI GetText() override
+    {
+        std::vector<wchar_t> text(static_cast<size_t>(std::max(GetWindowTextLengthW(window_), 0)) + 1, L'\0');
+        GetWindowTextW(window_, text.data(), static_cast<int>(text.size()));
+        text_ = text.data();
+        return text_.c_str();
+    }
+    void WINAPI SetActionOpen(const wchar_t* file) override
+    {
+        SetPluginLink(window_, underline_, [parent = parent_, target = std::wstring(file != nullptr ? file : L"")] {
+            ShellExecuteW(parent, L"open", target.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+        });
+    }
+    void WINAPI SetActionPostCommand(WORD command) override
+    {
+        SetPluginLink(window_, underline_, [parent = parent_, command] { PostMessageW(parent, WM_COMMAND, command, 0); });
+    }
+    BOOL WINAPI SetActionShowHint(const wchar_t*) override { return FALSE; }
+    BOOL WINAPI SetToolTipText(const wchar_t*) override { return FALSE; }
+    void WINAPI SetToolTip(HWND, DWORD) override {}
+
+private:
+    HWND parent_, window_;
+    bool underline_;
+    std::wstring text_;
 };
 #endif
 
@@ -4176,11 +4906,12 @@ public:
         const auto used = reinterpret_cast<HFONT>(SendMessageW(window, WM_GETFONT, 0, 0));
         return GetObjectW(used, sizeof(font), &font) != 0 ? font.lfHeight : -12;
     }
-    const QtPluginHostServices* services = nullptr;
     BOOL WINAPI CreateGrayscaleAndMaskBitmaps(HBITMAP source, COLORREF transparent, HBITMAP& gray, HBITMAP& mask) override
     {
         return sally::ui::CreateGrayscaleAndMaskBitmaps(source, transparent, gray, mask);
     }
+    const QtPluginHostServices* services = nullptr;
+#endif
     CGUIToolBarAbstract* WINAPI CreateToolBar(HWND hNotifyWindow) override { return new HostToolBar(hNotifyWindow); }
     BOOL WINAPI DestroyToolBar(CGUIToolBarAbstract* bar) override
     {
@@ -4196,8 +4927,14 @@ public:
         delete static_cast<HostMenuBar*>(bar);
         return TRUE;
     }
-#endif
 #ifndef _WIN32
+    void WINAPI SetSubjectTruncatedText(HWND subject, const wchar_t* format, const wchar_t* fileName, BOOL isDir, BOOL duplicateAmpersands) override
+    {
+        if (format != nullptr && fileName != nullptr)
+            SetPluginSubject(subject, format, fileName, duplicateAmpersands != FALSE);
+        (void)isDir;
+    }
+    BOOL WINAPI DisableWindowVisualStyles(HWND) override { return TRUE; }
     CGUIButtonAbstract* WINAPI AttachButton(HWND parent, int ctrlID, DWORD flags) override
     {
         HWND control = GetDlgItem(parent, ctrlID);
@@ -4207,11 +4944,28 @@ public:
         button = std::make_unique<HostButton>();
         return button.get();
     }
+    CGUIHyperLinkAbstract* WINAPI AttachHyperLink(HWND parent, int ctrlID, DWORD flags) override
+    {
+        HWND control = GetDlgItem(parent, ctrlID);
+        if (control == nullptr)
+            return nullptr;
+        auto& link = links_[control];
+        link = std::make_unique<HostHyperLink>(parent, control, flags);
+        return link.get();
+    }
 #endif
     CGUIColorArrowButtonAbstract* WINAPI AttachColorArrowButton(HWND parent, int ctrlID, BOOL showArrow) override
     {
         HWND control = GetDlgItem(parent, ctrlID);
-        return control != nullptr ? new HostColorArrowButton(control, showArrow) : nullptr;
+        if (control == nullptr)
+            return nullptr;
+#ifdef _WIN32
+        return new plugincontrols::ColorArrowButton(control, showArrow != FALSE);
+#else
+        auto& button = colorButtons_[control];
+        button = std::make_unique<HostColorArrowButton>(control, showArrow);
+        return button.get();
+#endif
     }
     CGUIStaticTextAbstract* WINAPI AttachStaticText(HWND parent, int ctrlID, DWORD flags) override
     {
@@ -4226,6 +4980,10 @@ public:
     CGUIIconListAbstract* WINAPI CreateIconList() override { return new HostIconList(); }
 
 private:
+#ifndef _WIN32
+    std::map<HWND, std::unique_ptr<HostHyperLink>> links_;
+    std::map<HWND, std::unique_ptr<HostColorArrowButton>> colorButtons_;
+#endif
     std::map<HWND, std::unique_ptr<HostButton>> buttons_;
 
 public:
@@ -4694,6 +5452,30 @@ private:
     std::uint64_t lastTick_ = 0;
 };
 
+void HostGeneral::CallLoadOrSaveConfiguration(BOOL load, FSalLoadOrSaveConfiguration callback, void* param)
+{
+    SetLastError(ERROR_SUCCESS);
+    if (!callback || !menuOwner) { SetLastError(ERROR_INVALID_PARAMETER); return; }
+    const auto& record = menuOwner();
+    if (!services_.pluginStore || !(record.functions & FUNCTION_LOADSAVECONFIGURATION)) {
+        if (load) { CSalamanderRegistryDefaults registry; callback(TRUE, nullptr, &registry, param); }
+        else SetLastError(ERROR_NOT_SUPPORTED);
+        return;
+    }
+    if (record.regKeyName.empty() || record.regKeyName.find(L'\\') != std::wstring::npos) { SetLastError(ERROR_INVALID_DATA); return; }
+    const auto result = services_.pluginStore(!load, [&](IRegistry& store, const std::wstring& path) {
+        HKEY key = nullptr;
+        const auto name = path + L"\\" + record.regKeyName;
+        const auto opened = load ? store.OpenKeyRead(HKEY_CURRENT_USER, name.c_str(), key) : store.CreateKey(HKEY_CURRENT_USER, name.c_str(), key);
+        if (!opened.success && (!load || (!opened.notFound() && opened.errorCode != ERROR_PATH_NOT_FOUND))) return opened;
+        HostRegistry registry(store, !load);
+        callback(load, key, &registry, param);
+        if (key) store.CloseKey(key);
+        return registry.Result();
+    });
+    SetLastError(result.success ? ERROR_SUCCESS : result.errorCode);
+}
+
 template <class Base> class HostMenuBuilder : public Base
 {
 public:
@@ -4760,22 +5542,27 @@ private:
 class HostConnect final : public HostMenuBuilder<CSalamanderConnectDefaults>
 {
 public:
-    HostConnect(QtPluginRecord& record, bool accept, std::unique_ptr<HostIconList>& icons)
-        : HostMenuBuilder(record, accept), record_(record), icons_(icons)
+    HostConnect(QtPluginRecord& record, bool accept, std::unique_ptr<HostIconList>& icons, HMODULE module)
+        : HostMenuBuilder(record, accept), record_(record), icons_(icons), module_(module)
     {
     }
-#ifdef _WIN32
     void WINAPI SetBitmapWithIcons(HBITMAP bitmap) override
     {
         if (!bitmap)
             return;
+#ifdef _WIN32
         auto image = QImage::fromHBITMAP(bitmap).convertToFormat(QImage::Format_RGB32);
+#else
+        const auto surface = reinterpret_cast<void* (*)(HBITMAP)>(reinterpret_cast<void*>(GetProcAddress(module_, "SalPluginBitmapSurface")));
+        auto image = surface != nullptr ? pluginwindows::SurfaceCopy(surface(bitmap)).convertToFormat(QImage::Format_RGB32) : QImage();
+        if (image.isNull())
+            return;
+#endif
         image.setAlphaChannel(image.createMaskFromColor(qRgb(255, 0, 255), Qt::MaskOutColor));
         auto icons = std::make_unique<HostIconList>();
         if (icons->LoadStrip(image, 16))
             icons_ = std::move(icons);
     }
-#endif
     void WINAPI SetIconListForGUI(CGUIIconListAbstract* iconList) override
     {
         icons_.reset(static_cast<HostIconList*>(iconList));
@@ -4848,6 +5635,7 @@ public:
 
 private:
     QtPluginRecord& record_;
+    [[maybe_unused]] HMODULE module_;
     std::unique_ptr<HostIconList>& icons_;
 };
 
@@ -5602,6 +6390,7 @@ struct QtPluginHost::Impl
 
     bool Load(size_t index, bool quiet, DWORD loadInfo)
     {
+        sally::diagnostics::RecordActivity(sally::diagnostics::Activity::PluginLoad, static_cast<std::uint16_t>(index));
         QtPluginRecord& record = records[index];
         if (loaded[index] != nullptr)
             return true;
@@ -5614,6 +6403,10 @@ struct QtPluginHost::Impl
                 Error(FormatFields(Text(IDS_UNABLETOLOADPLUGIN), {record.name, path, SystemErrorText(error)}));
             return false;
         }
+#ifndef _WIN32
+        sally::diagnostics::RefreshPosixDiagnosticModules();
+#endif
+        sally::diagnostics::RecordActivity(sally::diagnostics::Activity::PluginReady, static_cast<std::uint16_t>(index));
         AttachCatalog(dll, path);
         const auto entry = reinterpret_cast<FSalamanderPluginEntry>(reinterpret_cast<void*>(GetProcAddress(dll, "SalamanderPluginEntry")));
         if (entry == nullptr)
@@ -5668,7 +6461,6 @@ struct QtPluginHost::Impl
             return FindArchiverIn(records, name, archiver) && archiver == at();
         };
         plugin->general.busy = [this] { return inPlugin != 0; };
-#ifdef _WIN32
         plugin->general.later = [alive = std::weak_ptr<int>(plugin->lifetime)](std::function<void()> run) {
             QMetaObject::invokeMethod(
                 QCoreApplication::instance(),
@@ -5678,7 +6470,9 @@ struct QtPluginHost::Impl
                 },
                 Qt::QueuedConnection);
         };
+#ifdef _WIN32
         plugin->gui.services = &services;
+#endif
         plugin->general.viewerMasks = [this, at] { return records[at()].viewerMasks; };
         plugin->general.rebuildMenu = [this, self, at, alive = std::weak_ptr<int>(plugin->lifetime)] {
             if (inPlugin == 0 && QGuiApplication::modalWindow() == nullptr)
@@ -5694,7 +6488,6 @@ struct QtPluginHost::Impl
             Call call(*this);
             owner->Event(FSE_TIMER, param);
         };
-#endif
         const auto listingOf = [this, self](int panel) -> FsListing* {
             auto* fs = services.panelPluginFS ? reinterpret_cast<CPluginFSInterfaceAbstract*>(services.panelPluginFS(panel)) : nullptr;
             const auto shown = self->listings.find(fs);
@@ -5774,7 +6567,7 @@ struct QtPluginHost::Impl
         const std::vector<PluginMenuItem> previousMenu = record.menu;
         record.menu.clear();
         record.pluginIconIndex = record.submenuIconIndex = -1;
-        HostConnect connect(record, record.hasMenuExt && !record.Dynamic(), plugin->icons);
+        HostConnect connect(record, record.hasMenuExt && !record.Dynamic(), plugin->icons, dll);
         record.panelArchiverExts.clear();
         record.panelArchiverEditExts.clear();
         record.changeDriveTitle.clear();
@@ -6266,6 +7059,31 @@ const std::vector<QtPluginRecord>& QtPluginHost::Plugins() const
     return impl_->records;
 }
 
+bool QtPluginHost::PrepareMenu(size_t plugin, std::uint32_t skillLevel)
+{
+    if (plugin >= impl_->records.size()) return false;
+    const auto& record = impl_->records[plugin];
+    const bool needsPlugin = record.Dynamic() || [&] {
+        for (std::size_t i = 0; i < record.menu.size(); ++i) {
+            const auto& item = record.menu[i];
+            if ((item.skillLevel & skillLevel) == 0) {
+                if (item.type == plugins::PluginMenuItemType::StartSubmenu)
+                    for (int depth = 1; depth > 0 && ++i < record.menu.size();)
+                        depth += record.menu[i].type == plugins::PluginMenuItemType::StartSubmenu ? 1 :
+                            record.menu[i].type == plugins::PluginMenuItemType::EndSubmenu ? -1 : 0;
+                continue;
+            }
+            if (item.callGetState) return true;
+        }
+        return false;
+    }();
+    if (!needsPlugin) return true;
+    const bool wasLoaded = impl_->loaded[plugin] != nullptr;
+    if (!impl_->Load(plugin, false, 0)) return false;
+    if (wasLoaded && impl_->records[plugin].Dynamic()) impl_->BuildDynamicMenu(plugin);
+    return true;
+}
+
 std::uint32_t QtPluginHost::MenuItemState(size_t plugin, size_t item, std::uint32_t mask)
 {
     if (plugin >= impl_->records.size() || item >= impl_->records[plugin].menu.size())
@@ -6390,15 +7208,56 @@ bool QtPluginHost::FindArchiver(const std::wstring& name, size_t& plugin) const
     return FindArchiverIn(impl_->records, name, plugin);
 }
 
+namespace
+{
+struct ViewerPlace
+{
+    int left = CW_USEDEFAULT, top = CW_USEDEFAULT, width = CW_USEDEFAULT, height = CW_USEDEFAULT;
+    UINT show = SW_SHOWNORMAL;
+};
+ViewerPlace PlaceOfViewer(const QtPluginHostServices& services)
+{
+    ViewerPlace at;
+#ifdef _WIN32
+    WINDOWPLACEMENT place{};
+    place.length = sizeof(place);
+    const HWND main = services.parentWindow ? static_cast<HWND>(services.parentWindow()) : nullptr;
+    if (main == nullptr || !GetWindowPlacement(main, &place))
+        return at;
+    RECT& r = place.rcNormalPosition;
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof(monitor);
+    if (GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST), &monitor))
+        OffsetRect(&r, monitor.rcWork.left - monitor.rcMonitor.left, monitor.rcWork.top - monitor.rcMonitor.top);
+    at = {r.left, r.top, r.right - r.left, r.bottom - r.top, place.showCmd};
+    if (at.show == SW_MINIMIZE || at.show == SW_SHOWMINIMIZED || at.show == SW_SHOWMINNOACTIVE)
+        at.show = SW_SHOWNORMAL;
+#else
+    bool maximized = false;
+    const QRect main = services.mainPlacement ? services.mainPlacement(maximized) : QRect();
+    if (!main.isEmpty())
+        at = {main.left(), main.top(), main.width(), main.height(), static_cast<UINT>(maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL)};
+#endif
+    return at;
+}
+}
+
 bool QtPluginHost::ViewInPluginViewer(const std::wstring& path, std::optional<size_t> requested)
 {
+    sally::diagnostics::RecordActivity(sally::diagnostics::Activity::ViewerOpen);
     const size_t slash = path.find_last_of(L"\\/");
     const std::wstring name = slash == std::wstring::npos ? path : path.substr(slash + 1);
     for (size_t i = 0; i < impl_->records.size(); i++)
     {
-        if (requested ? *requested != i : impl_->records[i].viewerMasks.empty() || !ThumbnailMasksTake(impl_->records[i].viewerMasks, name))
+        const auto& record = impl_->records[i];
+        if (requested ? *requested != i : !(record.functions & plugins::FunctionViewer))
             continue;
-        if (!impl_->Load(i, false, 0))
+        const bool discover = !requested && record.viewerMasks.empty();
+        if (!requested && !discover && !ThumbnailMasksTake(record.viewerMasks, name))
+            continue;
+        if (!impl_->Load(i, discover, 0))
+            continue;
+        if (!requested && !ThumbnailMasksTake(impl_->records[i].viewerMasks, name))
             continue;
         LoadedPlugin* loaded = impl_->loaded[i].get();
         if (loaded == nullptr || loaded->viewer == nullptr)
@@ -6409,8 +7268,10 @@ bool QtPluginHost::ViewInPluginViewer(const std::wstring& path, std::optional<si
         int source = -1, place = -1;
         if (!impl_->services.viewerSource || !impl_->services.viewerSource(PANEL_SOURCE, path, source, place))
             source = place = -1;
-        if (loaded->viewer->ViewFile(path.c_str(), CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
-                                     SW_SHOWNORMAL, FALSE, FALSE, nullptr, nullptr, nullptr, source, place) != FALSE)
+        const ViewerPlace at = PlaceOfViewer(impl_->services);
+        const BOOL topmost = PluginSettings::Now(impl_->services).alwaysOnTop ? TRUE : FALSE;
+        if (loaded->viewer->ViewFile(path.c_str(), at.left, at.top, at.width, at.height, at.show, topmost, FALSE, nullptr, nullptr,
+                                     nullptr, source, place) != FALSE)
             return true;
     }
     return false;

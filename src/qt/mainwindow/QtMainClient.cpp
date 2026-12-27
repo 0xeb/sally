@@ -31,6 +31,7 @@
 #include "../dialogs/QtSelectMaskDialog.h"
 #include "../dialogs/QtFilterDialog.h"
 #include "../dialogs/QtChangeDirDialog.h"
+#include "../dialogs/QtNetworkShareDialogs.h"
 #include "../dialogs/QtPathSuggestions.h"
 #include "../dialogs/QtCompareArgsDialog.h"
 #include "../platform/QtShellIcons.h"
@@ -266,6 +267,9 @@ QtMainClient::QtMainClient(const QtMainClientSpec& spec, const MainFramePaletteC
       workDirectories_([](const std::wstring& a, const std::wstring& b) { return QtPlatformPathsEqual(a, b); })
 {
     createDirHistory_ = spec.memory.createDirHistory;
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state != Qt::ApplicationActive) skipPluginActivateRefresh_ = false;
+    });
     editNewHistory_ = spec.memory.editNewHistory;
     useEditNewDefault_ = spec.memory.useEditNewDefault;
     editNewDefault_ = spec.memory.editNewDefault;
@@ -885,6 +889,9 @@ void QtMainClient::RunCommandLine(const std::wstring& line, bool alt)
         QtPluginHost* host = PluginHost();
         if (host != nullptr && (host->FsServices(fsPanel.fs) & PaneFsCommandLine) != 0)
         {
+            QTimer::singleShot(0, this, [this, panel, fsPanel, line] {
+            if (!pluginFs_[panel] || pluginFs_[panel]->fs != fsPanel.fs) return;
+            auto* host = PluginHost(); if (!host) return;
             std::wstring cmd = line;
             int selFrom = 0, selTo = 0;
             if (host->FsExecuteCommandLine(fsPanel.fs, cmd, selFrom, selTo))
@@ -900,6 +907,7 @@ void QtMainClient::RunCommandLine(const std::wstring& line, bool alt)
                 }
                 RefreshPanel(panel);
             }
+            });
         }
         return;
     }
@@ -2185,7 +2193,7 @@ void QtMainClient::ChangeDirectory(int panel, const std::wstring& typed, bool ag
     });
 }
 
-bool QtMainClient::ChangeDirTo(int panel, std::wstring path, bool typed, const std::wstring& messagePath)
+bool QtMainClient::ChangeDirTo(int panel, std::wstring path, bool typed, const std::wstring& messagePath, bool cleaned)
 {
     constexpr PathFlavor flavor = NativePathFlavor();
     if (listers_[panel] == nullptr)
@@ -2196,9 +2204,19 @@ bool QtMainClient::ChangeDirTo(int panel, std::wstring path, bool typed, const s
                 ChangeDirectory(panel, text, true);
         };
     };
-    if (typed)
+    if (typed && !cleaned)
     {
+#if defined(_WIN32)
         const ChangeDirPrepared prepared = ChangeDirPrepareText(path, PathTextServices());
+#else
+        SmbLocation share;
+        const ChangeDirPrepared prepared = ChangeDirPrepareText(path, PathTextServices(), &share);
+        if (prepared == ChangeDirPrepared::Share)
+        {
+            OpenNetworkShare(panel, share, path, true);
+            return false;
+        }
+#endif
         if (prepared == ChangeDirPrepared::InvalidUrl)
         {
             ShowError(IDS_ERRORCHANGINGDIR, Text(IDS_THEPATHISINVALID), again(path));
@@ -2210,7 +2228,7 @@ bool QtMainClient::ChangeDirTo(int panel, std::wstring path, bool typed, const s
             return false;
         }
     }
-    if (pluginFs_[panel] && !path.empty() && !ChangeDirIsPluginPath(path) && !(path.size() > 1 && path[1] == L':') && path.rfind(L"\\\\", 0) != 0)
+    if (pluginFs_[panel] && !cleaned && !path.empty() && !ChangeDirIsPluginPath(path) && !(path.size() > 1 && path[1] == L':') && path.rfind(L"\\\\", 0) != 0)
     {
         std::wstring full = path;
         bool good = false;
@@ -2335,6 +2353,167 @@ bool QtMainClient::ChangeDirTo(int panel, std::wstring path, bool typed, const s
     }
     return false;
 }
+
+#if !defined(_WIN32)
+constexpr int ShareWaitDelayMs = 500;
+
+struct QtMainClient::ShareConnect
+{
+    std::shared_ptr<QtShareConnection> connection;
+    QPointer<QtWaitWindow> wait;
+    bool waitDue = false;
+    bool asking = false;
+    std::function<void()> cancelled;
+
+    ~ShareConnect()
+    {
+        if (connection)
+            connection->Cancel();
+        if (wait)
+            wait->deleteLater();
+    }
+};
+
+bool QtMainClient::ConnectingShare() const { return share_ != nullptr; }
+
+void QtMainClient::OpenNetworkShare(int panel, const SmbLocation& location, const std::wstring& text, bool typed)
+{
+    if (share_ || listers_[panel] == nullptr)
+        return;
+    const std::wstring mounted = QtPlatformMountedShare(location);
+    if (!mounted.empty())
+    {
+        ChangeDirTo(panel, mounted, typed, std::wstring(), true);
+        return;
+    }
+    const auto job = std::make_shared<ShareConnect>();
+    const std::weak_ptr<ShareConnect> weak = job;
+    share_ = job;
+    window()->setProperty("operationBusy", true);
+    job->cancelled = [this, panel, text, typed] {
+        if (typed)
+            ChangeDirectory(panel, text, true);
+    };
+    const QPointer<QtMainClient> self(this);
+    QtShareRequest request;
+    request.location = location;
+    request.done = [self, weak, panel, text, typed](const QtShareResult& result) {
+        const auto held = weak.lock();
+        if (self == nullptr || !held || held != self->share_)
+            return;
+        self->share_.reset();
+        self->window()->setProperty("operationBusy", false);
+        if (!result.path.empty())
+        {
+            self->ChangeDirTo(panel, result.path, typed, std::wstring(), true);
+            return;
+        }
+        if (result.cancelled)
+        {
+            held->cancelled();
+            return;
+        }
+        const std::wstring reason = result.textId != 0     ? self->Text(static_cast<std::uint32_t>(result.textId))
+                                    : !result.text.empty() ? result.text
+                                                           : QtPlatformErrorText(result.error);
+        self->ShowError(IDS_ERRORCHANGINGDIR, FormatPathError(self->Text(IDS_PATHERRORFORMAT), text, reason), held->cancelled);
+    };
+    const std::wstring place = SmbShareUrl(location, false);
+    request.askLogon = [self, weak, place](const QtShareLogon& suggested, bool refused, std::function<void(std::optional<QtShareLogon>)> answer) {
+        if (self != nullptr)
+            self->AskShareLogon(weak, place, suggested, refused, std::move(answer));
+    };
+    request.chooseShare = [self, weak, server = location.host](const std::vector<std::wstring>& shares, std::function<void(const std::wstring&)> answer) {
+        if (self != nullptr)
+            self->AskShare(weak, server, shares, std::move(answer));
+    };
+    job->connection = QtPlatformConnectShare(std::move(request));
+    QTimer::singleShot(ShareWaitDelayMs, this, [this, weak] {
+        if (const auto held = weak.lock())
+        {
+            held->waitDue = true;
+            ShowShareWait(held);
+        }
+    });
+}
+
+void QtMainClient::ShowShareWait(const std::shared_ptr<ShareConnect>& job)
+{
+    if (!job->waitDue || job->asking)
+        return;
+    if (!job->wait)
+    {
+        const QtControlColors& c = QtControls().Colors();
+        const SalRgb face = dark_ ? DialogDarkBackground : c.systemFace;
+        const SalRgb ink = dark_ ? DialogDarkText : c.windowText;
+        job->wait = new QtWaitWindow(Text(IDS_TRYINGRECONNECTESC), envFont_, QColor(face.R, face.G, face.B), QColor(ink.R, ink.G, ink.B),
+                                     this, [this] { CancelShare(); });
+    }
+    job->wait->show();
+}
+
+void QtMainClient::ShareAsking(const std::weak_ptr<ShareConnect>& weak, bool asking)
+{
+    const auto job = weak.lock();
+    if (!job || job != share_)
+        return;
+    job->asking = asking;
+    window()->setProperty("operationBusy", !asking);
+    if (!asking)
+        ShowShareWait(job);
+    else if (job->wait)
+        job->wait->hide();
+}
+
+void QtMainClient::AskShareLogon(const std::weak_ptr<ShareConnect>& weak, const std::wstring& place, const QtShareLogon& suggested, bool refused,
+                                 std::function<void(std::optional<QtShareLogon>)> answer)
+{
+    ShareAsking(weak, true);
+    if (refused)
+    {
+        ShowError(IDS_NETWORKERROR, PaneFormatOne(Text(IDS_RECONNET_TEXT), place), [this, weak, place, suggested, answer] {
+            if (!weak.expired())
+                AskShareLogon(weak, place, suggested, false, answer);
+        });
+        return;
+    }
+    auto* dialog = new QtNetworkPasswordDialog(*spec_.catalog, place, suggested, QtControls(), window());
+    dialog->Open([this, dialog, weak, answer](int id) {
+        dialog->deleteLater();
+        ShareAsking(weak, false);
+        answer(id == 1 ? std::optional<QtShareLogon>(dialog->Logon()) : std::nullopt);
+    });
+}
+
+void QtMainClient::AskShare(const std::weak_ptr<ShareConnect>& weak, const std::wstring& server, const std::vector<std::wstring>& shares,
+                            std::function<void(const std::wstring&)> answer)
+{
+    ShareAsking(weak, true);
+    auto* dialog = new QtSelectShareDialog(*spec_.catalog, server, shares, QtControls(), window());
+    dialog->Open([this, dialog, weak, answer](int id) {
+        dialog->deleteLater();
+        ShareAsking(weak, false);
+        answer(id == 1 ? dialog->Share() : std::wstring());
+    });
+}
+
+void QtMainClient::CancelShare()
+{
+    const auto job = share_;
+    if (!job || job->asking)
+        return;
+    share_.reset();
+    window()->setProperty("operationBusy", false);
+    if (job->connection)
+        job->connection->Cancel();
+    if (job->wait)
+        job->wait->hide();
+    const auto cancelled = job->cancelled;
+    QTimer::singleShot(0, this, [cancelled] { cancelled(); });
+}
+#else
+bool QtMainClient::ConnectingShare() const { return false; }
+#endif
 
 void QtMainClient::OpenFocusedInOtherPanel(int panel, bool activate)
 {
@@ -4080,6 +4259,8 @@ bool QtMainClient::PluginRenames(int panel, int row, std::function<void()> stand
     if (!pluginFs_[panel])
         return false;
     const PluginFsPanel fs = *pluginFs_[panel];
+    if (auto* host = PluginHost(); host == nullptr || !(host->FsServices(fs.fs) & PaneFsQuickRename))
+        return true;
     const PaneRowValue& value = (panel == 0 ? left_ : right_)->ItemsBox()->Model().Row(row);
     QTimer::singleShot(0, this, [this, panel, fs, name = value.name, directory = value.kind != PaneRowKind::File, standard = std::move(standard)] {
         QtPluginHost* host = PluginHost();
@@ -6192,12 +6373,32 @@ void QtMainClient::CopyFiles(int panel, const std::wstring& typed, bool move, co
         if (host != nullptr && (host->FsServices(fsPanel.fs) & needed) != 0)
         {
             std::wstring targetPath = !typed.empty() ? typed : targetReadable ? livePaths_[other] : std::wstring();
-            bool opMask = false, cancelOrHandle = false;
-            host->FsCopyOrMoveFromFs(fsPanel.fs, !move, 1, fsPanel.fsName, 1, files, dirs, targetPath, opMask, cancelOrHandle);
-            if (temporary)
-                box->SetRowSelected(rows.front(), false);
-            RefreshPanel(panel);
-            RefreshPanel(other);
+            const unsigned source = listingSource_[panel];
+            const std::wstring temporaryName = temporary ? names.front() : std::wstring();
+            QTimer::singleShot(0, this, [this, panel, other, fsPanel, move, files, dirs, source, targetPath, temporaryName, names]() mutable {
+                if (!pluginFs_[panel] || pluginFs_[panel]->fs != fsPanel.fs || listingSource_[panel] != source)
+                    return;
+                QtPluginHost* current = PluginHost();
+                if (current == nullptr)
+                    return;
+                bool opMask = false, cancelOrHandle = false, completed = false;
+                WithPluginSource(panel, [&] {
+                    completed = current->FsCopyOrMoveFromFs(fsPanel.fs, !move, 1, fsPanel.fsName, 1, files, dirs, targetPath, opMask, cancelOrHandle);
+                });
+                if (listingSource_[panel] == source)
+                {
+                    auto* items = (panel == 0 ? left_ : right_)->ItemsBox();
+                    for (int row = 0; row < items->Model().RowCount(); ++row)
+                    {
+                        const auto& name = items->Model().Row(row).name;
+                        if ((!temporaryName.empty() && name == temporaryName) ||
+                            (completed && !cancelOrHandle && std::find(names.begin(), names.end(), name) != names.end()))
+                            items->SetRowSelected(row, false);
+                    }
+                }
+                RefreshPanel(panel);
+                RefreshPanel(other);
+            });
         }
         else if (temporary)
         {
@@ -6351,7 +6552,7 @@ void QtMainClient::CopyFiles(int panel, const std::wstring& typed, bool move, co
             options.copySecurity = false;
         dialog->deleteLater();
         QtPanelItemsBox* box = (panel == 0 ? left_ : right_)->ItemsBox();
-        const auto sameSource = [&] {
+        const auto sameSource = [this, panel, sourceTab, sourcePath, generation, treePath] {
             const auto* owner = panel ? right_ : left_;
             const auto& active = owner->TabStrip()->tabs.ActiveTab();
             return sourceTab == Endpoint(panel, active) && (treePath.empty() ? (generation == listingSource_[panel] && sourcePath == livePaths_[panel]) :
@@ -6369,10 +6570,14 @@ void QtMainClient::CopyFiles(int panel, const std::wstring& typed, bool move, co
                 ShowError(move ? IDS_ERRORMOVE : IDS_ERRORCOPY, Text(IDS_ACTION_UNAVAILABLE));
             return;
         }
-        if (answer == 1 && listers_[panel] != nullptr && treePath.empty() && archive_[panel])
-            CopyOutOfArchive(panel, names, value);
-        else if (answer == 1 && listers_[panel] != nullptr && !livePaths_[panel].empty())
-            CopyTyped(panel, sourceFolder, names, value, move, options, !treePath.empty(), destinationOwner);
+        if (answer == 1)
+            QTimer::singleShot(0, this, [this, panel, names, value, move, options, sourceFolder, treePath, destinationOwner, sameSource] {
+                if (!sameSource()) { ShowError(move ? IDS_ERRORMOVE : IDS_ERRORCOPY, Text(IDS_ACTION_UNAVAILABLE)); return; }
+                if (listers_[panel] != nullptr && treePath.empty() && archive_[panel])
+                    CopyOutOfArchive(panel, names, value);
+                else if (listers_[panel] != nullptr && !livePaths_[panel].empty())
+                    CopyTyped(panel, sourceFolder, names, value, move, options, !treePath.empty(), destinationOwner);
+            });
     });
     dialog->CaretAtStart();
 }
@@ -9262,7 +9467,7 @@ void QtMainClient::ChangePathToOtherPanelPath(int panel)
 bool QtMainClient::eventFilter(QObject* watched, QEvent* event)
 {
     const bool switching = SwitchingTabs();
-    if (count_ || build_ || switching)
+    if (count_ || build_ || ConnectingShare() || switching)
     {
         auto* widget = qobject_cast<QWidget*>(watched);
         if (!widget && event->type() == QEvent::Shortcut)
@@ -9281,11 +9486,11 @@ bool QtMainClient::eventFilter(QObject* watched, QEvent* event)
             if (widget != nullptr && widget->window() == window())
             {
                 auto& read = pending_[ActivePanel()];
-                if (switching && !count_ && !build_ && !editMode_ && read.active && read.change.finishTab &&
+                if (switching && !count_ && !build_ && !ConnectingShare() && !editMode_ && read.active && read.change.finishTab &&
                     event->type() == QEvent::KeyPress)
                     if (const auto command = TabKeyCommand(*static_cast<QKeyEvent*>(event)))
                         read.change.queuedTabCommand = command;
-                if (switching && !count_ && !build_ && !editMode_ && event->type() == QEvent::KeyPress)
+                if (switching && !count_ && !build_ && !ConnectingShare() && !editMode_ && event->type() == QEvent::KeyPress)
                 {
                     const auto* key = static_cast<QKeyEvent*>(event);
                     if ((key->key() == Qt::Key_Tab || key->key() == Qt::Key_Backtab) &&
@@ -9298,6 +9503,10 @@ bool QtMainClient::eventFilter(QObject* watched, QEvent* event)
                         AskCancelCount();
                     else if (build_)
                         AskCancelBuild();
+#if !defined(_WIN32)
+                    else if (share_)
+                        CancelShare();
+#endif
                     else
                         for (int panel = 0; panel < 2; ++panel)
                             if (TabBusy(panel) && reading_[panel].active && !reading_[panel].asking)
@@ -9960,6 +10169,9 @@ QtMainClient::~QtMainClient()
 {
     count_.reset();
     build_.reset();
+#if !defined(_WIN32)
+    share_.reset();
+#endif
     for (const std::weak_ptr<CopyRun>& weak : copyRuns_)
         if (const auto run = weak.lock())
         {
@@ -10729,9 +10941,8 @@ void QtMainClient::FindFiles(int panel)
     }
     auto* find = new QtFindWindow(*spec_.catalog, sally::find::SerializeLookInSeed(seed), QtControls(), std::move(context), window());
     find->setObjectName("findWindow");
-    find->setAttribute(Qt::WA_DeleteOnClose, true);
     const QtFindKept kept = *findKept_;
-    find->Open(nullptr);
+    find->Open([find](int) { find->deleteLater(); });
     if (kept.placed)
     {
         const QRect frame = find->frameGeometry(), client = find->geometry();
@@ -10933,8 +11144,12 @@ bool QtMainClient::event(QEvent* event)
         (deferredTreeFollow_[0] || deferredTreeFollow_[1] || left_->TabStrip()->tabs.ActiveTab().PendingLocation ||
          right_->TabStrip()->tabs.ActiveTab().PendingLocation))
         QTimer::singleShot(0, this, [this] { ResumeTreeFollows(); });
-    if (event->type() == QEvent::WindowDeactivate)
+    if (event->type() == QEvent::WindowDeactivate) {
+        if (refreshHolds_ != 0 && QGuiApplication::applicationState() == Qt::ApplicationActive)
+            skipPluginActivateRefresh_ = true;
         CancelPanelsUI();
+    }
+    const bool providerReturn = event->type() == QEvent::WindowActivate && std::exchange(skipPluginActivateRefresh_, false);
     if (event->type() == QEvent::WindowActivate)
         for (int panel = 0; panel < 2; panel++)
         {
@@ -10942,11 +11157,11 @@ bool QtMainClient::event(QEvent* event)
             if (inactiveRefresh_[panel].CancelTimer())
             {
                 ++inactiveTimer_[panel];
-                RefreshPanel(panel);
+                QTimer::singleShot(0, this, [this, panel] { RefreshPanel(panel); });
             }
-            else if (!skipActivateRefresh_ && !automaticRefresh_[panel] && listers_[panel] != nullptr && !pending_[panel].active &&
+            else if (!providerReturn && !skipActivateRefresh_ && !automaticRefresh_[panel] && listers_[panel] != nullptr && !pending_[panel].active &&
                      !suppressAutoRefresh_[panel])
-                RefreshPanel(panel);
+                QTimer::singleShot(0, this, [this, panel] { RefreshPanel(panel); });
         }
     return handled;
 }

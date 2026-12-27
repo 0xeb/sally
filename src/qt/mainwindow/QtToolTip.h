@@ -44,6 +44,8 @@ private:
     QTimer timer_;
     std::function<std::wstring(unsigned)> textFor_;
     std::unique_ptr<ToolTipModel> model_;
+    QWidget* ownerNow_ = nullptr;
+    QMetaObject::Connection ownerGone_;
     bool hint_ = false;
     int swallowKey_ = 0;
 };

@@ -45,7 +45,7 @@ int GetUniqueBugReportCount();
 
 std::wstring GetReportBaseName(const wchar_t* targetPath, const wchar_t* shortName, DWORD64 uid, SYSTEMTIME lt);
 
-BOOL SaveDescription();
+BOOL SaveDescription(size_t selectedReport = 0);
 
 BOOL CompresBugReports();
 

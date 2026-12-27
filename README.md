@@ -13,6 +13,12 @@
 
 Sally is a fast, keyboard-first dual-panel file manager for Windows, Linux and macOS. It keeps the classic [Open Salamander](https://github.com/OpenSalamander/salamander) workflow alive and moves it forward for current machines: tabs in both panels, Folder Tree tabs and linked navigation, Unicode and long paths, dark mode, Windows Terminal integration, native ARM64, modern viewing, active plugin packaging, native Linux and macOS builds, built-in languages, and a real release pipeline.
 
+Source builds include WinSCP (SFTP Client) and PictView as regular bundled plugins
+on native Windows and Qt Windows/Linux/macOS. POSIX builds require the pinned
+[image codecs](cmake/dependencies/image-codecs/README.md); missing dependencies
+stop configuration. Normal builds and release ZIPs check both plugin modules,
+their discovery entries and WinSCP's adjacent SSH backend.
+
 <p align="center">
   <a href="https://github.com/0xeb/sally/releases/latest"><img alt="Download Sally" src="https://img.shields.io/badge/Download-Sally-1e6fd9?style=for-the-badge"></a>
   <a href="https://paypal.me/EliasBachaalany"><img alt="Donate with PayPal" src="https://img.shields.io/badge/Donate-PayPal-0070e0?style=for-the-badge&logo=paypal&logoColor=white"></a>
@@ -31,7 +37,7 @@ Sally is a fast, keyboard-first dual-panel file manager for Windows, Linux and m
 <p align="center">
   <img src="doc/images/sally-dark-panels.png" alt="Sally in dark mode with two panels, three tabs in the left panel (two of them colored), and Greek and Cyrillic folder names" width="900">
   <br>
-  <em>Sally in dark mode on Windows: two file panels, with three tabs in the left one, two of them colored.</em>
+  <em>Sally in dark mode on Windows with colored tabs and dark scroll bars in both panels.</em>
 </p>
 
 <p align="center">
@@ -62,6 +68,8 @@ Open Salamander became loved because it made serious file work feel direct: two 
 ### Folder Tree Tabs And Linked Navigation — New In 1.0.52
 
 On a local folder tab, choose **Folder tree** from its tab menu or press `Ctrl+Shift+E`. Sally shows the drive's folder tree and creates a linked Files tab in the opposite panel.
+
+In the tree, `Ctrl+Down` scrolls down one row, moving the visible folders upward; `Ctrl+Up` scrolls the other way. Hold the keys to keep scrolling. The selected folder and keyboard focus stay in place, even when the folder scrolls off-screen, and the linked Files tab does not navigate. These commands also work while typing a folder search and can be reassigned in Keyboard configuration. On macOS, use the physical Control key; if Mission Control or App Exposé intercepts the shortcuts, rebind them in Sally or macOS Keyboard settings.
 
 - Folder navigation follows in both directions. Matching tab markers identify the pair; closing, duplicating or reopening one tab leaves the other alone. Regular Files tabs can also synchronize with each other.
 - Type to search folders in expanded branches, and sort the tree by Name or Date modified using its tab badge. The linked Files tab keeps its own sorting.
@@ -205,10 +213,20 @@ for the full syntax and single-instance limitations.
 Current Sally builds package a broad first-party plugin set instead of leaving users to assemble the basics.
 
 - Archive and package tools: 7-Zip, ZIP, TAR, UnRAR, UnISO, UnARJ, UnCAB, UnCHM, UnLHA, UnMIME, UnOLE2, PAK, Split & Combine.
-- File and system tools: FTP Client, File Comparator, Checksum, DiskMap, Registry Editor, Renamer, PE Viewer, Database Viewer, Network, Portable Devices, Windows Mobile.
+- File and system tools: WinSCP (SFTP), FTP Client, File Comparator, Checksum, DiskMap, Registry Editor, Renamer, PE Viewer, Database Viewer, Network, Portable Devices, Windows Mobile.
 - Viewer and automation tools: PictView, Web Viewer, Multimedia Viewer, Automation.
 - Plugin packaging now generates `plugins.ver`, resolves side-by-side plugin dependencies from plugin DLL directories, and offers newly shipped plugins to existing users at each release (a plugin removed in the Plugins Manager stays removed).
 - Plugins use Sally's SDK 109; legacy Altap Salamander 4.0 DLLs need to be rebuilt for the current SDK.
+
+**WinSCP** and **PictView** run on Windows, Linux and macOS. Choose **Plugins → WinSCP → Connect to Server**
+(`Ctrl+Alt+Shift+W`) for SFTP over SSH. You can queue transfers, synchronize folders
+and keep a remote folder up to date. SCP-only servers are unsupported.
+Press `F1` in a WinSCP dialog for local help or `F3` on a picture to open PictView.
+For a network share, press `Shift+F7` and enter `smb://server/share` or `\\server\share`.
+
+<p align="center">
+  <img src="doc/images/sally-dark-winscp.png" alt="WinSCP connection dialog with host, port, user, authentication and remote directory options" width="497">
+</p>
 
 ### Platforms, Releases, And Compatibility
 
@@ -229,7 +247,7 @@ Sally ships 11 maintained UI languages across supported release packages:
 Chinese (Simplified), Czech, Dutch, French, German, Hungarian, Korean, Romanian, Russian, Slovak, and Spanish.
 
 Every UI text, dialog and menu lives in one language catalog per module:
-`lang/<module>/english.json` defines them, and `lang/<module>/<language>.json`
+`src/lang/<module>/english.json` defines them, and `src/lang/<module>/<language>.json`
 holds each translation. Native Sally and the Qt frontend read the same files.
 Translation updates are welcome as pull requests.
 
@@ -242,7 +260,14 @@ Pre-built binaries are available on the [Releases](https://github.com/0xeb/sally
 - Pick `Sally-<version>-x86.zip` for 32-bit systems.
 - Download `Sally-<version>-pdb.zip` only if you need symbols for debugging.
 
-### Manual update
+### Updating Sally
+
+Use **Help → Check For New Versions**. With active support, **Install and Restart**
+installs a verified update. From 1.0.55, Sally Qt can install a later release
+when it has a signed package list for your platform. Manual updates are free.
+For Sally Qt, unpack the matching Qt archive and use the new folder or app.
+
+### Manual update of native Sally for Windows
 
 First, close Sally and the Sally update window.
 
@@ -267,7 +292,7 @@ know from Windows and Linux and works with Finder.
 For the foreseeable future Sally is released in two lines, side by side: **Sally**, the native
 Windows release, and **Sally Qt**, for Linux, macOS and Windows. Sally Qt
 is in alpha and a work in progress: on Linux and macOS, plugins built on Windows services (FTP,
-Registry Editor, Undelete, Network, the image and media viewers and others) are not there yet. Download the
+Registry Editor, Undelete, Network and Multimedia Viewer) are not there yet. Download the
 `sally-qt-linux-*` or `sally-qt-macos-arm64` zip from the
 [Releases](https://github.com/0xeb/sally/releases) page; on Linux, unzip it and run
 `./sally-qt`, on macOS move `Sally.app` to Applications. See
@@ -318,12 +343,17 @@ When you run Sally from `build/out`, rebuild and repopulate that exact configura
 Contributions are welcome. See the [Developer Guide](doc/DEV.md) for repository structure, build targets, and internals.
 
 If you want to help with UI translations, edit the relevant
-`lang/<module>/<language>.json` catalogs and open a pull request.
+`src/lang/<module>/<language>.json` catalogs and open a pull request.
 
 Spotted a mistake in the [manual](https://get-sally.app/manual/)? Open an issue with the
 page address and the correction.
 
 Good issue reports include the Sally version, architecture, exact path or filename shape when relevant, steps to reproduce, and whether the bug happens with the latest release.
+
+In Sally Bug Reporter, describe what you were doing and whether it happens again.
+Preview the public report, remove sensitive details from your description, then use
+**Copy Complete Report** and paste it into the issue. Keep the private archive
+and any memory dump off public trackers. Opening GitHub leaves submission to you.
 
 ## About
 

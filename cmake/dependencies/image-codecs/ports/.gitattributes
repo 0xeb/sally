@@ -1,0 +1,3 @@
+# vcpkg's own port files, kept byte for byte as the pinned vcpkg tree has them (build-qt-linux.sh compares
+# them with it, and its patches apply to LF sources): never converted
+* -text

@@ -6,9 +6,6 @@
 #include "supporter/Supporter.h"
 #include "supporter/SupporterState.h"
 #include "update/GitHubRelease.h"
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-#include "update/BootUpdateCourtesy.h"
-#endif
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -16,9 +13,6 @@
 namespace Sally::Update
 {
 enum class UpdateAccessReason { Available, NoActiveSupport, InvalidSupport, FutureSupport, ExpiredSupport, ReleaseNotInstallable
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-    , Courtesy
-#endif
 };
 struct UpdateAccess
 {
@@ -26,17 +20,10 @@ struct UpdateAccess
     bool Allowed() const
     {
         return Reason == UpdateAccessReason::Available
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-               || Reason == UpdateAccessReason::Courtesy
-#endif
             ;
     }
 };
 UpdateAccess EvaluateUpdateAccess(const Supporter::Certificate& verified, uint64_t now, bool updateAvailable, bool canInstall);
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-UpdateAccess ResolveUpdateAccess(const Supporter::Certificate& verified, uint64_t now, bool updateAvailable, bool canInstall,
-                                IBootUpdateCourtesy* courtesy = nullptr);
-#endif
 
 struct ManagedUpdateResult
 {
@@ -50,16 +37,10 @@ public:
     static std::shared_ptr<ManagedUpdateAttempt> AcceptForProfile(IRegistry& registry, const std::wstring& profile,
         uint64_t now, const std::vector<Supporter::PublicKey>& keys, const ReleaseCheckResult& release,
         std::wstring installRoot, std::wstring arch
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-        , IBootUpdateCourtesy* courtesy = nullptr
-#endif
         );
     static std::shared_ptr<ManagedUpdateAttempt> Accept(const std::string& token, uint64_t now,
         const std::vector<Supporter::PublicKey>& keys, const ReleaseCheckResult& release,
         std::wstring profile, std::wstring installRoot, std::wstring arch
-#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
-        , IBootUpdateCourtesy* courtesy = nullptr
-#endif
         );
     const uint64_t Id;
     const ReleaseCheckResult Release;

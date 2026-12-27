@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include <atomic>
 
 #define WM_MOVE 0x0003
 #define WM_NCCREATE 0x0081
@@ -125,6 +126,8 @@ typedef const SCROLLINFO* LPCSCROLLINFO;
 #define SM_CYBORDER 6
 #define SM_CXEDGE 45
 #define SM_CYEDGE 46
+#define SM_CXSIZE 30
+#define SM_CYSIZE 31
 #define SM_CXFRAME 32
 #define SM_CYFRAME 33
 #define SM_CXSMICON 49
@@ -355,6 +358,8 @@ BOOL DeleteDC(HDC dc);
 int SaveDC(HDC dc);
 BOOL RestoreDC(HDC dc, int saved);
 int GetDeviceCaps(HDC dc, int index);
+HDC SalPosixPrinterDc(int printer);
+int SalPosixPrinterOf(HDC dc);
 HBITMAP CreateCompatibleBitmap(HDC dc, int cx, int cy);
 HBITMAP CreateBitmap(int cx, int cy, UINT planes, UINT bitsPerPixel, const void* bits);
 HBRUSH CreatePatternBrush(HBITMAP bitmap);
@@ -821,3 +826,9 @@ void SalPluginSleep(DWORD milliseconds);
 bool SalPosixIsPluginWindow(HWND window);
 struct SalFontSpec;
 bool SalPosixFontSpecOf(HFONT font, SalFontSpec& spec);
+bool SalPosixTemplateOf(const void* templ, HINSTANCE& module, int& id);
+void* SalPosixBitmapSurface(HBITMAP bitmap);
+void* SalPosixIconSurface(HICON icon);
+#include "SalWin32PosixDesktop.h"
+
+inline std::atomic<bool> SalPosixModulePinned{false};

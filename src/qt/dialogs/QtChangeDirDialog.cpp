@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "QtChangeDirDialog.h"
+#include "common/ConnectionPathPrivacy.h"
 
 #include "QtDialogControls.h"
 #include "common/ChangeDirectoryPath.h"
@@ -181,7 +182,7 @@ void QtChangeDirDialog::TransferFromControls()
     if (const auto* combo = dynamic_cast<const QtDialogCombo*>(Control(IDE_PATH)))
         path_ = combo->Text();
     if (context_.history != nullptr && context_.equalNoCase)
-        ChangeDirRemember(*context_.history, path_, context_.equalNoCase);
+        ChangeDirRemember(*context_.history, ConnectionPathWithoutPassword(path_), context_.equalNoCase);
     if (const auto* send = dynamic_cast<const QtDialogCheck*>(Control(IDC_SENDDIRECTTOPLG)))
         sendToPlugin_ = context_.pluginPanel && send->Checked();
 }

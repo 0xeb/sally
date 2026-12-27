@@ -5,9 +5,12 @@
 
 #include <windows.h>
 
+#include <atomic>
+#include <functional>
 #include <string>
 #include <vector>
 
+#include "update/UpdateInstall.h"
 #include "update/UpdaterCommand.h"
 #include "ApplicationAppearance.h"
 
@@ -41,8 +44,31 @@ bool Ask(const std::wstring& text, HWND owner = NULL);
 std::wstring SystemErrorText(DWORD error);
 std::wstring ReleaseVersion(const std::wstring& fileVersion);
 
-bool PrepareRelease(const Sally::Update::UpdaterCommand& command, Sally::Update::UpdateResult& result);
+using InstallProgress = std::function<void(Sally::Update::InstallStage stage, size_t done, size_t total)>;
+bool PrepareRelease(const Sally::Update::UpdaterCommand& command, Sally::Update::UpdateResult& result,
+                    const InstallProgress& progress = {});
 int Prepare(const Sally::Update::UpdaterCommand& command);
+
+class ApplyProgressWindow
+{
+public:
+    explicit ApplyProgressWindow(const std::wstring& version);
+    ~ApplyProgressWindow();
+    ApplyProgressWindow(const ApplyProgressWindow&) = delete;
+    ApplyProgressWindow& operator=(const ApplyProgressWindow&) = delete;
+    void Report(Sally::Update::InstallStage stage, size_t done, size_t total);
+    void Show(HWND window);
+
+private:
+    static DWORD WINAPI Run(void* parameter);
+    std::wstring m_version;
+    HANDLE m_thread = NULL;
+    HANDLE m_ready = NULL;
+    std::atomic<HWND> m_window{NULL};
+    std::atomic<int> m_stage{static_cast<int>(Sally::Update::InstallStage::Waiting)};
+    std::atomic<size_t> m_done{0};
+    std::atomic<size_t> m_total{0};
+};
 int Apply(const Sally::Update::UpdaterCommand& command);
 int Manual(const Sally::Update::UpdaterCommand& command);
 

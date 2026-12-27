@@ -5,6 +5,7 @@
 
 #include <QColor>
 #include <QColorDialog>
+#include <QGuiApplication>
 #include <QWidget>
 
 #ifdef _WIN32
@@ -51,6 +52,9 @@ bool QtChooseColor(QWidget* owner, SalRgb& colour, DWORD* custom)
             QColorDialog::setCustomColor(i, ColorOf(custom[i]));
     QColorDialog box(QColor(colour.R, colour.G, colour.B), owner);
     box.setObjectName(QStringLiteral("colorDialog"));
+    if (const QString platform = QGuiApplication::platformName();
+        platform == QStringLiteral("minimal") || platform == QStringLiteral("offscreen"))
+        box.setOption(QColorDialog::DontUseNativeDialog);
     if (box.exec() != QColorDialog::Accepted)
         return false;
     const QColor picked = box.selectedColor();

@@ -245,11 +245,7 @@ struct QtMainClientSpec
         packers::ArchiverExecutables executables = packers::DefaultArchiverExecutables();
     } archivers;
     std::vector<std::wstring> workingDirectories;
-    ConfigGeneralValues general = [] {
-        ConfigGeneralValues values;
-        values.updateCheckMode = 0;
-        return values;
-    }();
+    ConfigGeneralValues general;
     bool minBeepWhenDone = true;
     bool leftPanelActive = true;
 };

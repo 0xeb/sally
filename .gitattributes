@@ -39,3 +39,6 @@
 
 # Icons (src/res/*.ico and others): binary, never converted
 *.ico binary
+
+# Preserve the verified upstream release bytes on every checkout platform.
+src/plugins/winscp/putty/upstream/** -text

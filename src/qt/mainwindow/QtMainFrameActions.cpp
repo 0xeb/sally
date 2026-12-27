@@ -109,13 +109,7 @@ namespace sally::qt
             for (const auto& [id, source] : base->All())
             {
                 auto action = source;
-                for (auto binding : source.Defaults)
-                    if (HasExtendedAlias(binding.Key.Key))
-                    {
-                        binding.Key.Modifiers |= Extended;
-                        if (std::find(action.Defaults.begin(), action.Defaults.end(), binding) == action.Defaults.end())
-                            action.Defaults.push_back(std::move(binding));
-                    }
+                AddExtendedKeyAliases(action);
                 const auto meta = MainLabels().find(static_cast<unsigned>(action.Adapter));
                 if (meta != MainLabels().end() && StableMainMenuId(meta->first) == id)
                 {
@@ -768,6 +762,17 @@ namespace sally::qt
 
     bool QtMainFrame::PanelKeyCommand(unsigned id)
     {
+        if (id == CM_PANEL_TREE_SCROLL_UP || id == CM_PANEL_TREE_SCROLL_DOWN)
+        {
+            bool known = false;
+            if (UnlistedCommandEnabled(id, known))
+            {
+                auto* panel = mainClient_->LeftPanelActive() ? mainClient_->LeftPanel() : mainClient_->RightPanel();
+                if (auto* tree = panel->TreePane())
+                    tree->ScrollVertical(id == CM_PANEL_TREE_SCROLL_UP ? PaneScroll::LineUp : PaneScroll::LineDown);
+            }
+            return true;
+        }
         const std::pair<unsigned, Qt::Key> keys[] = {
             {CM_PANEL_SEARCH_FINISH, Qt::Key_Escape}, {CM_PANEL_SEARCH_PREVIOUS, Qt::Key_Up}, {CM_PANEL_SEARCH_NEXT, Qt::Key_Down},
             {CM_PANEL_SEARCH_FIRST, Qt::Key_Home}, {CM_PANEL_SEARCH_LAST, Qt::Key_End}, {CM_PANEL_SEARCH_PAGEUP, Qt::Key_PageUp},
@@ -802,6 +807,9 @@ namespace sally::qt
             return typing;
         if (id == CM_PANEL_TREE_EXPAND || id == CM_PANEL_TREE_COLLAPSE)
             return context == L"core.main.panel.tree.browse";
+        if (id == CM_PANEL_TREE_SCROLL_UP || id == CM_PANEL_TREE_SCROLL_DOWN)
+            return (context == L"core.main.panel.tree.browse" || context == L"core.main.panel.tree.typing") &&
+                mainClient_->MenuCommandEnabled(id, true);
         if (id >= CM_HOTPATH_GO_FIRST && id <= CM_HOTPATH_SET_FREE)
             return spec_.client.liveListing && mainClient_->MenuCommandEnabled(id, true);
         if (id >= CM_PANEL_DRIVE_FIRST && id <= CM_PANEL_DRIVE_LAST)

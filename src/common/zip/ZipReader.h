@@ -3,9 +3,11 @@
 
 #pragma once
 
-#include <windows.h>
+#include "SalWinTypes.h"
+#include "update/UpdatePlatform.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -47,6 +49,7 @@ struct ZipEntry
     uint64_t Size = 0;
     uint64_t LocalHeaderOffset = 0;
     uint64_t DataOffset = 0;
+    uint32_t UnixMode = 0;
 };
 
 bool NormalizeZipEntryName(const std::wstring& raw, std::wstring& normalized, bool& isDirectory,
@@ -68,7 +71,8 @@ public:
 
     bool ExtractToMemory(const ZipEntry& entry, std::string& data);
     bool ExtractToFile(const ZipEntry& entry, const std::wstring& destinationPath);
-    bool ExtractAll(const std::wstring& destinationRoot);
+    bool ExtractAll(const std::wstring& destinationRoot,
+                    const std::function<void(size_t done, size_t total)>& progress = {});
 
     ZipError Error() const { return m_error; }
     const std::wstring& ErrorText() const { return m_errorText; }
@@ -80,7 +84,7 @@ private:
     bool ReadAt(uint64_t offset, void* buffer, size_t size);
     bool ReadEntryData(const ZipEntry& entry, Sink& sink);
 
-    HANDLE m_file = INVALID_HANDLE_VALUE;
+    Sally::Update::UpdateFile m_file;
     uint64_t m_fileSize = 0;
     std::vector<ZipEntry> m_entries;
     ZipError m_error = ZipError::None;

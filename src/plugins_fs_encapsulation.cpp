@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/diagnostics/DiagnosticReport.h"
 #include "common/BuiltinLanguages.h"
 #include "common/lang/LanguageCatalog.h"
 #include "common/lang/LanguageServices.h"
@@ -2583,6 +2584,7 @@ bool CPluginData::UnmapActionModule(sally::commands::PluginActionLifetime::Lease
 
 BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUnsupOnX64, BOOL releaseDynMenuIcons)
 {
+    sally::diagnostics::RecordActivity(sally::diagnostics::Activity::PluginLoad);
     CALL_STACK_MESSAGE8("CPluginData::InitDLL(0x%p, %d, %d, %d, %d) (%ls v. %ls)",
                         parent, quiet, waitCursor, showUnsupOnX64,
                         releaseDynMenuIcons, DLLName.c_str(), Version.c_str());
@@ -4264,6 +4266,7 @@ BOOL CPluginData::ViewFile(const wchar_t* name, int left, int top, int width, in
                            HANDLE* lock, BOOL* lockOwner, int enumFilesSourceUID,
                            int enumFilesCurrentIndex, const FileActionValidation& stillValid)
 {
+    sally::diagnostics::RecordActivity(sally::diagnostics::Activity::ViewerOpen);
     CALL_STACK_MESSAGE13("CPluginData::ViewFile(%ls, %d, %d, %d, %d, %u, %d, %d, , , %d, %d) (%ls v. %ls)",
                          name, left, top, width, height, showCmd, alwaysOnTop, returnLock,
                          enumFilesSourceUID, enumFilesCurrentIndex, DLLName.c_str(), Version.c_str());

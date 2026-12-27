@@ -3,7 +3,9 @@
 
 #include "update/UpdateFiles.h"
 
+#include "SalText.h"
 #include "Win32TextCodec.h"
+#include "update/UpdatePlatform.h"
 
 #include <algorithm>
 
@@ -25,17 +27,13 @@ const char* const kObsoleteManifestHeader = "SALLY-UPDATE-OBSOLETE 1";
 
 bool SameNameNoCase(const std::wstring& a, const std::wstring& b)
 {
-    return CompareStringOrdinal(a.c_str(), static_cast<int>(a.size()), b.c_str(), static_cast<int>(b.size()), TRUE) ==
+    return SalCompareStringOrdinal(a.c_str(), static_cast<int>(a.size()), b.c_str(), static_cast<int>(b.size()), TRUE) ==
            CSTR_EQUAL;
 }
 
 std::wstring Join(const std::wstring& root, const std::wstring& relative)
 {
-    if (relative.empty())
-        return root;
-    if (!root.empty() && root.back() == L'\\')
-        return root + relative;
-    return root + L"\\" + relative;
+    return JoinPath(root, relative);
 }
 
 std::string ToUtf8(const std::wstring& text)
@@ -55,7 +53,7 @@ std::wstring FromUtf8(const std::string& text)
 bool EndsWithNoCase(const std::wstring& text, const std::wstring& suffix)
 {
     return text.size() >= suffix.size() &&
-           CompareStringOrdinal(text.data() + text.size() - suffix.size(), static_cast<int>(suffix.size()),
+           SalCompareStringOrdinal(text.data() + text.size() - suffix.size(), static_cast<int>(suffix.size()),
                                 suffix.data(), static_cast<int>(suffix.size()), TRUE) == CSTR_EQUAL;
 }
 
@@ -311,8 +309,8 @@ bool BuildUpdatePlan(const std::wstring& sourceRoot, const std::wstring& install
     for (const std::wstring& file : files)
     {
         if (EndsWithNoCase(file, kLeftoverSuffix) ||
-            CompareStringOrdinal(file.c_str(), -1, kJournalFileName, -1, TRUE) == CSTR_EQUAL ||
-            CompareStringOrdinal(file.c_str(), -1, kLeftoverListFileName, -1, TRUE) == CSTR_EQUAL)
+            SalCompareStringOrdinal(file.c_str(), -1, kJournalFileName, -1, TRUE) == CSTR_EQUAL ||
+            SalCompareStringOrdinal(file.c_str(), -1, kLeftoverListFileName, -1, TRUE) == CSTR_EQUAL)
         {
             failure = {file, ERROR_INVALID_NAME, L"The new version contains a reserved file name"};
             return false;
@@ -349,7 +347,8 @@ bool BuildUpdatePlan(const std::wstring& sourceRoot, const std::wstring& install
     return true;
 }
 
-ApplyOutcome ApplyUpdate(const UpdatePlan& plan, IUpdateFileOps& ops)
+ApplyOutcome ApplyUpdate(const UpdatePlan& plan, IUpdateFileOps& ops,
+                         const std::function<void(size_t done, size_t total)>& progress)
 {
     ApplyOutcome outcome;
     const std::wstring journal = Join(plan.InstallRoot, kJournalFileName);
@@ -391,6 +390,7 @@ ApplyOutcome ApplyUpdate(const UpdatePlan& plan, IUpdateFileOps& ops)
         if (!ops.CreateFolder(target, error))
             return fail(target, error, L"Cannot create a folder");
     }
+    size_t filesDone = 0;
     for (const std::wstring& file : plan.Files)
     {
         const std::wstring target = Join(plan.InstallRoot, file);
@@ -418,6 +418,8 @@ ApplyOutcome ApplyUpdate(const UpdatePlan& plan, IUpdateFileOps& ops)
         }
         if (!ops.Copy(Join(plan.SourceRoot, file), target, error))
             return fail(target, error, L"Cannot copy the new file");
+        if (progress)
+            progress(++filesDone, plan.Files.size());
     }
     for (const std::wstring& file : plan.Removals)
     {
@@ -507,7 +509,7 @@ bool IsRetirablePath(const std::wstring& relative)
     auto under = [&](const wchar_t* folder) {
         const size_t length = wcslen(folder);
         return relative.size() > length &&
-               CompareStringOrdinal(relative.c_str(), static_cast<int>(length), folder, static_cast<int>(length),
+               SalCompareStringOrdinal(relative.c_str(), static_cast<int>(length), folder, static_cast<int>(length),
                                     TRUE) == CSTR_EQUAL;
     };
     if (!under(L"plugins\\") && !under(L"utils\\"))
@@ -660,6 +662,31 @@ std::vector<std::wstring> CleanUpdateLeftovers(const std::wstring& installRoot, 
             ops.AppendLine(list, ToUtf8(leftover), error);
     }
     return remaining;
+}
+
+bool RemoveUpdateTree(const std::wstring& folder, IUpdateFileOps& ops, DWORD& error)
+{
+    error = 0;
+    if (ops.Query(folder) == PathKind::Missing)
+        return true;
+    std::vector<std::wstring> files;
+    std::vector<std::wstring> folders;
+    if (!ops.List(folder, files, folders, error))
+        return false;
+    for (const std::wstring& file : files)
+    {
+        if (!ops.RemoveFile(Join(folder, file), error))
+            return false;
+    }
+    SortDeepestFirst(folders);
+    for (const std::wstring& below : folders)
+    {
+        if (!ops.RemoveFolder(Join(folder, below), error))
+            return false;
+    }
+    if (ops.RemoveFolder(folder, error))
+        return true;
+    return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
 }
 
 }

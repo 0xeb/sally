@@ -745,7 +745,7 @@ namespace sally::qt
 
     bool QtMainClient::TreeFollowHeld() const
     {
-        return TreeDragProtected() || modalRename_ || count_ || build_ || undoInProgress_ || closingTabs_[0] || closingTabs_[1] ||
+        return TreeDragProtected() || modalRename_ || count_ || build_ || ConnectingShare() || undoInProgress_ || closingTabs_[0] || closingTabs_[1] ||
                failureBox_[0] || failureBox_[1] || QApplication::activeModalWidget();
     }
 

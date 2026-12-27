@@ -51,6 +51,7 @@ option(SALLY_BUILD_QT_FRONTEND "Build the optional Qt 6 Widgets frontend" OFF)
 option(SALLY_QT_DEPLOY "Deploy the Qt frontend (windeployqt, vcpkg runtime closure, stage)" ON)
 set(SALLY_QT_CHANNEL "" CACHE STRING "Optional Qt frontend channel label (e.g. alpha, beta); stamps -qt-<channel> on Qt title/About")
 set(SALLY_PREVIEW_REGISTRY_VERSION "" CACHE STRING "Optional preview/beta registry version suffix, e.g. 1.0.21")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/sal_bundled_plugins.cmake")
 
 if(NOT WIN32)
   # Native Sally is Windows-only. Other hosts build only the optional Qt frontend.
@@ -299,6 +300,22 @@ if(SALLY_BUILD_QT_FRONTEND)
     "${SAL_SRC}/qt/dialogs/QtUpdateWindow.cpp"
     "${SAL_SRC}/qt/dialogs/QtSupporterWindow.cpp"
     "${SAL_SRC}/common/update/GitHubRelease.cpp"
+    "${SAL_SRC}/common/update/QtPackage.cpp"
+    "${SAL_SRC}/common/update/QtUpdatePrepare.cpp"
+    "${SAL_SRC}/common/update/UpdateAccess.cpp"
+    "${SAL_SRC}/qt/update/QtUpdateApply.cpp"
+    "${SAL_SRC}/qt/update/QtUpdatePlatform.cpp"
+    # the updater native Sally and Sally Qt share (kb/update/qt-updates.md)
+    "${SAL_SRC}/common/update/ReleaseChecksums.cpp"
+    "${SAL_SRC}/common/update/ReleaseDownload.cpp"
+    "${SAL_SRC}/common/update/UpdateFiles.cpp"
+    "${SAL_SRC}/common/update/UpdateInstall.cpp"
+    "${SAL_SRC}/common/update/UpdatePackage.cpp"
+    "${SAL_SRC}/common/update/UpdateProcesses.cpp"
+    "${SAL_SRC}/common/update/UpdaterCommand.cpp"
+    "${SAL_SRC}/common/Win32UpdateFileOps.cpp"
+    "${SAL_SRC}/common/Win32UpdatePlatform.cpp"
+    "${SAL_SRC}/common/zip/ZipReader.cpp"
     "${SAL_SRC}/qt/find/QtFindIgnoreDialog.h"
     "${SAL_SRC}/qt/find/QtFindLogDialog.h"
     "${SAL_SRC}/qt/find/QtFindSearch.cpp"
@@ -335,6 +352,8 @@ if(SALLY_BUILD_QT_FRONTEND)
     "${SAL_SRC}/qt/platform/QtPluginHost.h"
     "${SAL_SRC}/common/PluginMenuModel.h"
     "${SAL_SRC}/qt/platform/plugins/QtPluginHostSdk.cpp"
+    "${SAL_SRC}/qt/platform/plugins/QtPluginBars.cpp"
+    "${SAL_SRC}/qt/platform/plugins/QtPluginBars.h"
     "${SAL_SRC}/qt/platform/plugins/QtExternalArchivers.cpp" # RAR, ARJ, ACE ... run as programs
     "${SAL_SRC}/qt/platform/plugins/QtExternalArchivers.h"
     "${SAL_SRC}/qt/platform/plugins/QtPluginSdk.h"
@@ -411,6 +430,8 @@ if(SALLY_BUILD_QT_FRONTEND)
     "${SAL_SRC}/qt/mainwindow/QtMainToolBar.cpp"
     "${SAL_SRC}/qt/mainwindow/QtDriveBar.cpp"
     "${SAL_SRC}/qt/mainwindow/QtPluginsBar.cpp"
+    "${SAL_SRC}/qt/mainwindow/QtPluginToolBar.cpp"
+    "${SAL_SRC}/qt/mainwindow/QtPluginToolBar.h"
     "${SAL_SRC}/qt/mainwindow/QtIconTextBar.cpp"
     "${SAL_SRC}/qt/mainwindow/QtDriveBar.h"
     "${SAL_SRC}/common/ui/DriveBarSpec.h"
@@ -489,6 +510,7 @@ if(SALLY_BUILD_QT_FRONTEND)
     "${SAL_SRC}/qt/dialogs/QtPluginProgressDialog.cpp"
     "${SAL_SRC}/qt/dialogs/QtDialogControls.h"
     "${SAL_SRC}/qt/dialogs/QtMessageBox.cpp"
+    "${SAL_SRC}/qt/dialogs/QtDiagnosticReportDialog.cpp"
     "${SAL_SRC}/qt/dialogs/QtWaitWindow.cpp"
     "${SAL_SRC}/qt/dialogs/QtWaitWindow.h"
     "${SAL_SRC}/qt/dialogs/QtMessageBox.h"
@@ -650,9 +672,7 @@ if(SALLY_BUILD_QT_FRONTEND)
   # sally_qt.rc embeds the manifest (sally_qt.manifest: the Common-Controls v6 dependency hosted plugins need), so the
   # linker writes none of its own
   target_link_options(sally_qt PRIVATE /MANIFEST:NO)
-  set_source_files_properties("${SAL_SRC}/qt/mainwindow/sally_qt.rc" PROPERTIES
-    COMPILE_DEFINITIONS "WINVER=0x0601;$<$<CONFIG:Debug>:_DEBUG>;$<${SAL_IS_RELEASE}:NDEBUG>;$<$<EQUAL:${CMAKE_SIZEOF_VOID_P},8>:_WIN64>"
-  )
+  sal_set_rc_platform_defines("${SAL_SRC}/qt/mainwindow/sally_qt.rc")
   set_source_files_properties("${SAL_SRC}/common/text/WideCollation.cpp" PROPERTIES COMPILE_DEFINITIONS SALLY_WIDE_COLLATION_STANDALONE)
   set_source_files_properties("${SAL_SRC}/common/text/CaseFolding.cpp" PROPERTIES COMPILE_DEFINITIONS SALLY_CASE_FOLDING_STANDALONE)
   set_source_files_properties("${SAL_SRC}/common/text/PluralExpander.cpp" PROPERTIES COMPILE_DEFINITIONS SALLY_PLURAL_EXPANDER_STANDALONE)
@@ -742,16 +762,16 @@ if(SALLY_BUILD_QT_FRONTEND)
   # the update window's texts (the updater's, English as native ships them) in utils/lang, as on POSIX
   add_custom_command(TARGET sally_qt POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:sally_qt>/utils/lang"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/lang/salupdate/english.json"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/src/lang/salupdate/english.json"
             "$<TARGET_FILE_DIR:sally_qt>/utils/lang/english.json"
     VERBATIM)
   # the viewer's conversion tables beside the program, as native's convert/<directory>/
   foreach(_sal_conv_dir centeuro cyrillic westeuro)
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/convert/${_sal_conv_dir}")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/convert/${_sal_conv_dir}")
       add_custom_command(TARGET sally_qt POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/convert/${_sal_conv_dir}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/src/convert/${_sal_conv_dir}"
                 "$<TARGET_FILE_DIR:sally_qt>/convert/${_sal_conv_dir}")
-      install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/convert/${_sal_conv_dir}/" DESTINATION "convert/${_sal_conv_dir}")
+      install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/src/convert/${_sal_conv_dir}/" DESTINATION "convert/${_sal_conv_dir}")
     endif()
   endforeach()
 endif()
@@ -771,6 +791,8 @@ sal_install_language_catalog(TARGET sally MODULE sally
 # ==============================================================================
 
 add_executable(salmon WIN32
+  "${SAL_SRC}/common/diagnostics/DiagnosticReport.cpp"
+  "${SAL_SRC}/common/Win32DiagnosticCapture.cpp"
   "${SAL_SRC}/salmon/compress.cpp"
   "${SAL_SRC}/salmon/config.cpp"
   "${SAL_SRC}/salmon/crash_issue.cpp"
@@ -826,7 +848,7 @@ target_compile_definitions(salmon PRIVATE
 )
 
 target_link_libraries(salmon PRIVATE
-  comctl32 shlwapi
+  comctl32 shlwapi version
   yyjson # the language catalogs
 )
 
@@ -839,6 +861,20 @@ endif()
 set_target_properties(salmon PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${SAL_OUTPUT_BASE}/$<CONFIG>_${SAL_PLATFORM}/utils"
 )
+
+if(TARGET sally_qt)
+  # Refresh even if only Salmon changed and the Qt host did not need relinking.
+  add_custom_target(sally_qt_reporter
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:sally_qt>/utils"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:salmon>" "$<TARGET_FILE_DIR:sally_qt>/utils"
+    DEPENDS salmon VERBATIM)
+  if(MSVC)
+    add_custom_command(TARGET sally_qt_reporter POST_BUILD
+      COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_PDB_FILE:salmon>" "$<TARGET_FILE_DIR:sally_qt>/utils"
+      VERBATIM)
+  endif()
+  add_dependencies(sally_qt sally_qt_reporter)
+endif()
 
 # ==============================================================================
 # Helper Utilities: salspawn.exe (minimal, no CRT)
@@ -867,7 +903,8 @@ target_compile_definitions(salspawn PRIVATE
 if(MSVC)
   # Disable /GL (whole program optimization) - conflicts with no CRT
   set_property(TARGET salspawn PROPERTY SAL_NO_LTCG TRUE)
-  target_compile_options(salspawn PRIVATE /MP /W3 /MT /GS-)
+  set_property(TARGET salspawn PROPERTY MSVC_RUNTIME_LIBRARY MultiThreaded)
+  target_compile_options(salspawn PRIVATE /MP /W3 /GS-)
   target_link_options(salspawn PRIVATE
     /SUBSYSTEM:CONSOLE
     /MANIFEST:NO
@@ -890,6 +927,7 @@ add_executable(salupdate WIN32
   "${SALLY_PUBLIC_RESOURCE}"
   "${SAL_SRC}/salupdate/salupdate.cpp"
   "${SAL_SRC}/salupdate/install.cpp"
+  "${SAL_SRC}/salupdate/progress_window.cpp"
   "${SAL_SRC}/salupdate/update_window.cpp"
   "${SAL_SRC}/salupdate/salupdate.rc"
   "${SAL_SRC}/common/Win32HttpsClient.cpp"
@@ -902,10 +940,12 @@ add_executable(salupdate WIN32
   "${SAL_SRC}/common/update/ReleaseDownload.cpp"
   "${SAL_SRC}/common/update/ReleaseChecksums.cpp"
   "${SAL_SRC}/common/update/UpdateFiles.cpp"
+  "${SAL_SRC}/common/update/UpdateInstall.cpp"
   "${SAL_SRC}/common/update/UpdatePackage.cpp"
   "${SAL_SRC}/common/update/UpdateProcesses.cpp"
   "${SAL_SRC}/common/update/UpdaterCommand.cpp"
   "${SAL_SRC}/common/Win32UpdateFileOps.cpp"
+  "${SAL_SRC}/common/Win32UpdatePlatform.cpp"
   "${SAL_SRC}/common/zip/ZipReader.cpp"
   # Compiled in rather than linked from the yyjson library: the updater links the C runtime
   # statically (below).
@@ -913,9 +953,6 @@ add_executable(salupdate WIN32
   ${SAL_ZLIB_SOURCES}
 )
 sal_set_rc_platform_defines("${SAL_SRC}/salupdate/salupdate.rc")
-if(SAL_ENABLE_BOOT_UPDATE_COURTESY)
-  target_sources(salupdate PRIVATE "${SAL_SRC}/common/Win32SecureRandom.cpp")
-endif()
 
 target_include_directories(salupdate PRIVATE
   "${SAL_SRC}/salupdate"
@@ -1160,6 +1197,22 @@ sal_install_resources()
 
 # Plugin version file for incremental plugin updates
 sal_generate_plugins_ver()
+
+# The normal Windows Qt target carries the same bundled plugins as native Sally.
+if(SALLY_BUILD_QT_FRONTEND)
+  sal_get_all_plugins(_qt_plugins)
+  get_property(_qt_plugin_helpers GLOBAL PROPERTY SAL_EXTRA_POPULATE_DEPS)
+  add_custom_target(sally_qt_plugins
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+      "${SAL_OUTPUT_BASE}/$<CONFIG>_${SAL_PLATFORM}/plugins"
+      "$<TARGET_FILE_DIR:sally_qt>/plugins"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${CMAKE_BINARY_DIR}/plugins.ver" "$<TARGET_FILE_DIR:sally_qt>/plugins/plugins.ver"
+    DEPENDS ${_qt_plugins} ${_qt_plugin_helpers}
+    VERBATIM)
+  sal_check_bundled_plugins(sally_qt_plugins "$<TARGET_FILE_DIR:sally_qt>/plugins" windows --arch ${SAL_PLATFORM})
+  add_dependencies(sally_qt sally_qt_plugins)
+endif()
 
 # The files earlier releases installed and this one retired
 sal_install_obsolete_manifest()

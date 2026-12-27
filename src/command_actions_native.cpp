@@ -581,14 +581,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         for (const auto& pair : base->All())
         {
             auto action = pair.second;
-            const auto declared = action.Defaults;
-            for (auto binding : declared)
-                if (HasExtendedAlias(binding.Key.Key))
-                {
-                    binding.Key.Modifiers |= Extended;
-                    if (std::find(action.Defaults.begin(), action.Defaults.end(), binding) == action.Defaults.end())
-                        action.Defaults.push_back(std::move(binding));
-                }
+            AddExtendedKeyAliases(action);
             if (base->Supports(action, L"core.main.panel") ||
                 std::any_of(action.Contexts.begin(), action.Contexts.end(), [](const auto& context)
                             { return context.rfind(L"core.main.panel.", 0) == 0; }))
@@ -1676,6 +1669,12 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         }
         if (command >= CM_PANEL_SEARCH_FINISH && command <= CM_PANEL_SEARCH_COMPLETE)
             return {panel->QuickSearchMode != FALSE, false, panel->QuickSearchMode ? std::wstring{} : LoadStrW(IDS_ACTION_UNAVAILABLE)};
+        if (command == CM_PANEL_TREE_SCROLL_UP || command == CM_PANEL_TREE_SCROLL_DOWN)
+        {
+            const bool enabled = panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree && !failedListing &&
+                Main.FolderTrees && !Main.FolderTrees->Busy();
+            return {enabled, false, enabled ? std::wstring{} : LoadStrW(IDS_ACTION_UNAVAILABLE)};
+        }
         if (command == CM_COMPAREDIRS &&
             (Main.LeftPanel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree ||
              Main.RightPanel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree))

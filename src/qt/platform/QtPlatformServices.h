@@ -14,6 +14,7 @@
 #endif
 
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -157,6 +158,7 @@ std::optional<std::pair<uint64_t, uint64_t>> QtFileObjectKey(const std::wstring&
 bool QtPlatformCaseOnlyRename(const std::wstring& source, const std::wstring& target);
 QString QtPlatformDataDirectory();
 std::wstring QtPlatformWriteManualReport(const std::wstring& version, const QStringList& configuration);
+std::filesystem::path QtPlatformDiagnosticDirectory();
 std::wstring QtPlatformErrorText(std::uint32_t error);
 
 std::shared_ptr<IRegistry> QtPlatformSettingsStore(const std::string& file);

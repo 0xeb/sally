@@ -14,7 +14,7 @@
 
 include_guard(GLOBAL)
 
-get_filename_component(_SAL_LANGUAGE_CATALOG_ROOT "${CMAKE_CURRENT_LIST_DIR}/../lang" ABSOLUTE)
+get_filename_component(_SAL_LANGUAGE_CATALOG_ROOT "${CMAKE_CURRENT_LIST_DIR}/../src/lang" ABSOLUTE)
 
 function(sal_install_language_catalog)
   cmake_parse_arguments(A "" "TARGET;MODULE;OUTPUT_DIR;INSTALL_DIR" "" ${ARGN})

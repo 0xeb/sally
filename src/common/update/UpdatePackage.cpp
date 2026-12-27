@@ -3,63 +3,46 @@
 
 #include "update/UpdatePackage.h"
 
-#include "ExtendedLengthPath.h"
-#include "update/ReleaseChecksums.h"
-
-#include <shlobj.h>
+#include "SalText.h"
+#include "update/UpdatePlatform.h"
 
 #include <algorithm>
 #include <vector>
 
-#include "Win32TextCodec.h"
-
-#pragma comment(lib, "version.lib")
+#ifndef IMAGE_FILE_MACHINE_AMD64
+#define IMAGE_FILE_MACHINE_I386 0x014c
+#define IMAGE_FILE_MACHINE_AMD64 0x8664
+#define IMAGE_FILE_MACHINE_ARM64 0xAA64
+#endif
 
 namespace Sally::Update
 {
-
-std::wstring UpdateWorkFolder()
-{
-    PWSTR localAppData = NULL;
-    if (FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, NULL, &localAppData)))
-        return std::wstring();
-    std::wstring folder = localAppData;
-    CoTaskMemFree(localAppData);
-    folder += L"\\Sally";
-    CreateDirectoryW(ToExtendedLengthPath(folder).c_str(), NULL);
-    folder += L"\\Update";
-    CreateDirectoryW(ToExtendedLengthPath(folder).c_str(), NULL);
-    const DWORD attributes = GetFileAttributesW(ToExtendedLengthPath(folder).c_str());
-    if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
-        return std::wstring();
-    return folder;
-}
 
 std::wstring StagingFolderFor(const std::wstring& workFolder, const std::wstring& version, const std::wstring& arch)
 {
     std::wstring name = version;
     if (!name.empty() && (name[0] == L'v' || name[0] == L'V'))
         name.erase(0, 1);
-    return workFolder + L"\\v" + name + L"-" + arch;
+    return JoinPath(workFolder, L"v" + name + L"-" + arch);
 }
 
 std::wstring StagedFilesFolder(const std::wstring& staging)
 {
-    return staging + L"\\files";
+    return JoinPath(staging, L"files");
 }
 
 std::wstring UpdateResultPath(const std::wstring& workFolder)
 {
-    return workFolder + L"\\result.txt";
+    return JoinPath(workFolder, L"result.txt");
 }
 
 WORD MachineForArch(const std::wstring& arch)
 {
-    if (CompareStringOrdinal(arch.c_str(), -1, L"x64", -1, TRUE) == CSTR_EQUAL)
+    if (SalCompareStringOrdinal(arch.c_str(), -1, L"x64", -1, TRUE) == CSTR_EQUAL)
         return IMAGE_FILE_MACHINE_AMD64;
-    if (CompareStringOrdinal(arch.c_str(), -1, L"x86", -1, TRUE) == CSTR_EQUAL)
+    if (SalCompareStringOrdinal(arch.c_str(), -1, L"x86", -1, TRUE) == CSTR_EQUAL)
         return IMAGE_FILE_MACHINE_I386;
-    if (CompareStringOrdinal(arch.c_str(), -1, L"ARM64", -1, TRUE) == CSTR_EQUAL)
+    if (SalCompareStringOrdinal(arch.c_str(), -1, L"ARM64", -1, TRUE) == CSTR_EQUAL)
         return IMAGE_FILE_MACHINE_ARM64;
     return 0;
 }
@@ -67,42 +50,21 @@ WORD MachineForArch(const std::wstring& arch)
 bool ReadPeMachine(const std::wstring& path, WORD& machine)
 {
     machine = 0;
-    HANDLE file = CreateFileW(ToExtendedLengthPath(path).c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
-                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (file == INVALID_HANDLE_VALUE)
+    UpdateFile file;
+    DWORD error = 0;
+    if (!file.Open(path, UpdateFile::Mode::Read, error))
         return false;
     unsigned char header[4096];
-    DWORD read = 0;
-    const bool ok = ReadFile(file, header, sizeof(header), &read, NULL) != FALSE;
-    CloseHandle(file);
+    size_t read = 0;
+    const bool ok = file.Read(header, sizeof(header), read, error);
+    file.Close();
     if (!ok || read < 0x40 || header[0] != 'M' || header[1] != 'Z')
         return false;
-    const DWORD peOffset = header[0x3C] | (header[0x3D] << 8) | (header[0x3E] << 16) | (header[0x3F] << 24);
+    const DWORD peOffset = header[0x3C] | (header[0x3D] << 8) | (header[0x3E] << 16) | (DWORD(header[0x3F]) << 24);
     if (peOffset > read - 6 || header[peOffset] != 'P' || header[peOffset + 1] != 'E' ||
         header[peOffset + 2] != 0 || header[peOffset + 3] != 0)
         return false;
     machine = static_cast<WORD>(header[peOffset + 4] | (header[peOffset + 5] << 8));
-    return true;
-}
-
-bool ReadFileVersionText(const std::wstring& path, std::wstring& version)
-{
-    version.clear();
-    DWORD ignored = 0;
-    const DWORD size = GetFileVersionInfoSizeW(path.c_str(), &ignored);
-    if (size == 0)
-        return false;
-    std::vector<unsigned char> data(size);
-    if (!GetFileVersionInfoW(path.c_str(), 0, size, data.data()))
-        return false;
-    VS_FIXEDFILEINFO* info = NULL;
-    UINT infoSize = 0;
-    if (!VerQueryValueW(data.data(), L"\\", reinterpret_cast<void**>(&info), &infoSize) || info == NULL ||
-        infoSize < sizeof(VS_FIXEDFILEINFO) || info->dwSignature != VS_FFI_SIGNATURE)
-        return false;
-    version = std::to_wstring(HIWORD(info->dwFileVersionMS)) + L"." + std::to_wstring(LOWORD(info->dwFileVersionMS)) +
-              L"." + std::to_wstring(HIWORD(info->dwFileVersionLS)) + L"." +
-              std::to_wstring(LOWORD(info->dwFileVersionLS));
     return true;
 }
 
@@ -182,82 +144,9 @@ std::wstring InstallRootOfUpdater(const std::wstring& updaterPath)
     if (parent == std::wstring::npos)
         return std::wstring();
     const std::wstring name = folder.substr(parent + 1);
-    if (CompareStringOrdinal(name.c_str(), -1, L"utils", -1, TRUE) != CSTR_EQUAL)
+    if (SalCompareStringOrdinal(name.c_str(), -1, L"utils", -1, TRUE) != CSTR_EQUAL)
         return std::wstring();
     return folder.substr(0, parent);
-}
-
-bool FindChecksumNextTo(const std::wstring& packagePath, std::string& sha256, std::wstring& sumsPath)
-{
-    sha256.clear();
-    sumsPath.clear();
-    const size_t slash = packagePath.find_last_of(L"\\/");
-    const std::wstring folder = slash == std::wstring::npos ? std::wstring(L".") : packagePath.substr(0, slash);
-    const std::wstring packageName = slash == std::wstring::npos ? packagePath : packagePath.substr(slash + 1);
-    std::string packageUtf8;
-    if (!Win32EncodeText(CP_UTF8, packageName, packageUtf8))
-        return false;
-
-    WIN32_FIND_DATAW find;
-    HANDLE handle = FindFirstFileW(ToExtendedLengthPath(folder + L"\\*SHA256SUMS*.txt").c_str(), &find);
-    if (handle == INVALID_HANDLE_VALUE)
-        return false;
-    bool found = false;
-    do
-    {
-        if ((find.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 || find.nFileSizeHigh != 0 ||
-            find.nFileSizeLow > 64 * 1024)
-            continue;
-        const std::wstring candidate = folder + L"\\" + find.cFileName;
-        HANDLE file = CreateFileW(ToExtendedLengthPath(candidate).c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
-                                  OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-        if (file == INVALID_HANDLE_VALUE)
-            continue;
-        std::string text(find.nFileSizeLow, '\0');
-        DWORD read = 0;
-        const bool ok = text.empty() || (ReadFile(file, &text[0], static_cast<DWORD>(text.size()), &read, NULL) &&
-                                         read == text.size());
-        CloseHandle(file);
-        std::vector<ChecksumEntry> entries;
-        std::string error;
-        const ChecksumEntry* entry = NULL;
-        if (ok && ParseSha256Sums(text, entries, error))
-            entry = FindChecksum(entries, packageUtf8);
-        if (entry != NULL)
-        {
-            sha256 = entry->Sha256;
-            sumsPath = candidate;
-            found = true;
-        }
-    } while (!found && FindNextFileW(handle, &find));
-    FindClose(handle);
-    return found;
-}
-
-bool CheckStagedRelease(const std::wstring& filesFolder, const std::wstring& version, const std::wstring& arch,
-                        std::wstring& error)
-{
-    const std::wstring exe = filesFolder + L"\\sally.exe";
-    WORD machine = 0;
-    if (!ReadPeMachine(exe, machine))
-    {
-        error = L"The package has no valid sally.exe.";
-        return false;
-    }
-    const WORD wanted = MachineForArch(arch);
-    if (wanted == 0 || machine != wanted)
-    {
-        error = L"The package is for another processor architecture than " + arch + L".";
-        return false;
-    }
-    std::wstring fileVersion;
-    if (!ReadFileVersionText(exe, fileVersion) || !VersionMatches(fileVersion, version))
-    {
-        error = L"The package holds Sally " + (fileVersion.empty() ? std::wstring(L"?") : fileVersion) +
-                L", not " + version + L".";
-        return false;
-    }
-    return true;
 }
 
 }

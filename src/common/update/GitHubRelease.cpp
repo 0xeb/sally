@@ -293,8 +293,22 @@ const GitHubReleaseAsset* FindPlatformAsset(const GitHubReleaseInfo& release, Gi
     return nullptr;
 }
 
-const GitHubReleaseAsset* FindChecksumsAsset(const GitHubReleaseInfo& release)
+const GitHubReleaseAsset* FindChecksumsAsset(const GitHubReleaseInfo& release, const GitHubReleaseAsset* package)
 {
+    if (package != nullptr)
+    {
+        const std::string name = ToLower(package->Name);
+        const size_t dash = name.rfind('-');
+        if (dash != std::string::npos)
+        {
+            const std::string own = name.substr(0, dash) + "-sha256sums.txt";
+            for (const GitHubReleaseAsset& asset : release.Assets)
+            {
+                if (ToLower(asset.Name) == own)
+                    return &asset;
+            }
+        }
+    }
     for (const GitHubReleaseAsset& asset : release.Assets)
     {
         if (EndsWith(ToLower(asset.Name), "-sha256sums.txt"))
@@ -364,7 +378,7 @@ bool BuildReleaseCheckResult(const char* payload, size_t payloadSize,
         CompareVersionTags(result.InstalledVersion, result.LatestVersion) < 0;
 
     const GitHubReleaseAsset* package = FindPlatformAsset(release, platform);
-    const GitHubReleaseAsset* checksums = FindChecksumsAsset(release);
+    const GitHubReleaseAsset* checksums = FindChecksumsAsset(release, package);
     if (package != nullptr)
     {
         result.PrimaryAssetSize = package->Size;

@@ -3,7 +3,7 @@
 
 #include "zip/ZipReader.h"
 
-#include "ExtendedLengthPath.h"
+#include "SalText.h"
 #include "Win32TextCodec.h"
 #include "zip/ZipFormat.h"
 #include "zlib/zlib.h"
@@ -50,9 +50,9 @@ std::wstring UpperKey(const std::wstring& text)
     if (text.empty())
         return text;
     std::wstring upper(text.size(), L'\0');
-    const int written = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, text.data(),
-                                      static_cast<int>(text.size()), &upper[0],
-                                      static_cast<int>(upper.size()), NULL, NULL, 0);
+    const int written = SalLCMapStringEx(L""  , LCMAP_UPPERCASE, text.data(),
+                                         static_cast<int>(text.size()), &upper[0],
+                                         static_cast<int>(upper.size()), NULL, NULL, 0);
     if (written != static_cast<int>(text.size()))
         return text;
     return upper;
@@ -79,27 +79,6 @@ bool DecodeName(const unsigned char* bytes, size_t size, bool utf8Flag, std::wst
         return true;
     return !utf8Flag && Win32DecodeText(437, chars, size, name);
 }
-
-class FileHandle
-{
-public:
-    explicit FileHandle(HANDLE handle) : m_handle(handle) {}
-    ~FileHandle()
-    {
-        if (m_handle != INVALID_HANDLE_VALUE)
-            CloseHandle(m_handle);
-    }
-    HANDLE Get() const { return m_handle; }
-    HANDLE Release()
-    {
-        HANDLE handle = m_handle;
-        m_handle = INVALID_HANDLE_VALUE;
-        return handle;
-    }
-
-private:
-    HANDLE m_handle;
-};
 
 struct InflateStream
 {
@@ -207,9 +186,7 @@ ZipReader::~ZipReader()
 
 void ZipReader::Close()
 {
-    if (m_file != INVALID_HANDLE_VALUE)
-        CloseHandle(m_file);
-    m_file = INVALID_HANDLE_VALUE;
+    m_file.Close();
     m_fileSize = 0;
     m_entries.clear();
 }
@@ -229,12 +206,9 @@ bool ZipReader::ReadAt(uint64_t offset, void* buffer, size_t size)
 {
     if (offset > m_fileSize || size > m_fileSize - offset)
         return Fail(ZipError::Corrupt, L"The archive is truncated.");
-    OVERLAPPED overlapped = {};
-    overlapped.Offset = static_cast<DWORD>(offset & 0xFFFFFFFF);
-    overlapped.OffsetHigh = static_cast<DWORD>(offset >> 32);
-    DWORD read = 0;
-    if (!ReadFile(m_file, buffer, static_cast<DWORD>(size), &read, &overlapped) || read != size)
-        return Fail(ZipError::Io, L"Cannot read the archive.", GetLastError());
+    DWORD error = 0;
+    if (!m_file.ReadAt(offset, buffer, size, error))
+        return Fail(ZipError::Io, L"Cannot read the archive.", error);
     return true;
 }
 
@@ -256,14 +230,11 @@ bool ZipReader::Open(const std::wstring& archivePath, const ZipLimits& limits)
     m_errorText.clear();
     m_errorCode = 0;
 
-    m_file = CreateFileW(Sally::ToExtendedLengthPath(archivePath).c_str(), GENERIC_READ, FILE_SHARE_READ,
-                         NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (m_file == INVALID_HANDLE_VALUE)
-        return Fail(ZipError::Io, L"Cannot open " + archivePath + L".", GetLastError());
-    LARGE_INTEGER size;
-    if (!GetFileSizeEx(m_file, &size))
-        return Fail(ZipError::Io, L"Cannot read " + archivePath + L".", GetLastError());
-    m_fileSize = static_cast<uint64_t>(size.QuadPart);
+    DWORD error = 0;
+    if (!m_file.Open(archivePath, Sally::Update::UpdateFile::Mode::Read, error))
+        return Fail(ZipError::Io, L"Cannot open " + archivePath + L".", error);
+    if (!m_file.Size(m_fileSize, error))
+        return Fail(ZipError::Io, L"Cannot read " + archivePath + L".", error);
     if (m_fileSize < kEndOfCentralDirectorySize)
         return Fail(ZipError::NotZip, L"The file is not a ZIP archive.");
 
@@ -364,6 +335,8 @@ bool ZipReader::Open(const std::wstring& archivePath, const ZipLimits& limits)
             return Fail(ZipError::Link, L"The archive contains a link: " + rawText);
         if ((externalAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 && (madeBy >> 8) != kHostUnix)
             return Fail(ZipError::Link, L"The archive contains a link: " + rawText);
+        if ((madeBy >> 8) == kHostUnix)
+            entry.UnixMode = (externalAttributes >> 16) & 0777;
 
         std::wstring reason;
         if (!NormalizeZipEntryName(rawText, entry.Name, entry.IsDirectory, reason))
@@ -456,7 +429,7 @@ bool ZipReader::Open(const std::wstring& archivePath, const ZipLimits& limits)
 
 bool ZipReader::ReadEntryData(const ZipEntry& entry, Sink& sink)
 {
-    if (m_file == INVALID_HANDLE_VALUE)
+    if (!m_file.IsOpen())
         return Fail(ZipError::Io, L"The archive is not open.");
     std::vector<unsigned char> input(kChunkSize);
     std::vector<unsigned char> output(kChunkSize);
@@ -551,40 +524,42 @@ bool ZipReader::ExtractToFile(const ZipEntry& entry, const std::wstring& destina
     class FileSink : public Sink
     {
     public:
-        FileSink(ZipReader& owner, HANDLE file, const std::wstring& path)
+        FileSink(ZipReader& owner, Sally::Update::UpdateFile& file, const std::wstring& path)
             : m_owner(owner), m_file(file), m_path(path) {}
         bool Write(const unsigned char* bytes, size_t size) override
         {
-            DWORD written = 0;
-            if (!WriteFile(m_file, bytes, static_cast<DWORD>(size), &written, NULL) || written != size)
-                return m_owner.Fail(ZipError::Io, L"Cannot write " + m_path + L".", GetLastError());
+            DWORD error = 0;
+            if (!m_file.Write(bytes, size, error))
+                return m_owner.Fail(ZipError::Io, L"Cannot write " + m_path + L".", error);
             return true;
         }
 
     private:
         ZipReader& m_owner;
-        HANDLE m_file;
+        Sally::Update::UpdateFile& m_file;
         const std::wstring& m_path;
     };
 
-    FileHandle file(CreateFileW(Sally::ToExtendedLengthPath(destinationPath).c_str(), GENERIC_WRITE, 0, NULL,
-                                CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL));
-    if (file.Get() == INVALID_HANDLE_VALUE)
-        return Fail(ZipError::Io, L"Cannot create " + destinationPath + L".", GetLastError());
-    FileSink sink(*this, file.Get(), destinationPath);
+    Sally::Update::UpdateFile file;
+    DWORD error = 0;
+    if (!file.Open(destinationPath, Sally::Update::UpdateFile::Mode::CreateNew, error))
+        return Fail(ZipError::Io, L"Cannot create " + destinationPath + L".", error);
+    FileSink sink(*this, file, destinationPath);
     bool ok = ReadEntryData(entry, sink);
-    if (ok && !FlushFileBuffers(file.Get()))
-        ok = Fail(ZipError::Io, L"Cannot write " + destinationPath + L".", GetLastError());
-    CloseHandle(file.Release());
+    if (ok && !file.Flush(error))
+        ok = Fail(ZipError::Io, L"Cannot write " + destinationPath + L".", error);
+    file.Close();
+    if (ok && entry.UnixMode != 0 && !Sally::Update::SetUpdateFileMode(destinationPath, entry.UnixMode, error))
+        ok = Fail(ZipError::Io, L"Cannot set the permissions of " + destinationPath + L".", error);
     if (!ok)
-        DeleteFileW(Sally::ToExtendedLengthPath(destinationPath).c_str());
+        Sally::Update::DeleteUpdateFile(destinationPath, error);
     return ok;
 }
 
-bool ZipReader::ExtractAll(const std::wstring& destinationRoot)
+bool ZipReader::ExtractAll(const std::wstring& destinationRoot, const std::function<void(size_t, size_t)>& progress)
 {
     std::wstring root = destinationRoot;
-    while (!root.empty() && (root.back() == L'\\' || root.back() == L'/'))
+    while (root.size() > 1 && (root.back() == L'\\' || root.back() == L'/'))
         root.pop_back();
     std::unordered_set<std::wstring> created;
     auto ensureFolder = [&](const std::wstring& relative) -> bool {
@@ -596,15 +571,15 @@ bool ZipReader::ExtractAll(const std::wstring& destinationRoot)
             const std::wstring key = UpperKey(part);
             if (created.find(key) == created.end())
             {
-                const std::wstring path = Sally::ToExtendedLengthPath(root + L"\\" + part);
-                if (!CreateDirectoryW(path.c_str(), NULL))
+                const std::wstring path = Sally::Update::JoinPath(root, part);
+                DWORD error = 0;
+                if (!Sally::Update::CreateUpdateFolder(path, error))
                 {
-                    const DWORD error = GetLastError();
-                    const DWORD attributes = GetFileAttributesW(path.c_str());
+                    const DWORD attributes = Sally::Update::UpdatePathAttributes(path);
                     if (error != ERROR_ALREADY_EXISTS || attributes == INVALID_FILE_ATTRIBUTES ||
                         (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0 ||
                         (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
-                        return Fail(ZipError::Io, L"Cannot create the folder " + root + L"\\" + part + L".", error);
+                        return Fail(ZipError::Io, L"Cannot create the folder " + path + L".", error);
                 }
                 created.insert(key);
             }
@@ -614,19 +589,24 @@ bool ZipReader::ExtractAll(const std::wstring& destinationRoot)
         }
     };
 
+    size_t done = 0;
     for (const ZipEntry& entry : m_entries)
     {
         if (entry.IsDirectory)
         {
             if (!ensureFolder(entry.Name))
                 return false;
-            continue;
         }
-        const size_t sep = entry.Name.rfind(L'\\');
-        if (sep != std::wstring::npos && !ensureFolder(entry.Name.substr(0, sep)))
-            return false;
-        if (!ExtractToFile(entry, root + L"\\" + entry.Name))
-            return false;
+        else
+        {
+            const size_t sep = entry.Name.rfind(L'\\');
+            if (sep != std::wstring::npos && !ensureFolder(entry.Name.substr(0, sep)))
+                return false;
+            if (!ExtractToFile(entry, Sally::Update::JoinPath(root, entry.Name)))
+                return false;
+        }
+        if (progress)
+            progress(++done, m_entries.size());
     }
     return true;
 }

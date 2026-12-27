@@ -25,6 +25,8 @@
 #include <string>
 #include <vector>
 
+class QRect;
+
 namespace sally::security
 {
 class CredentialSession;
@@ -57,6 +59,15 @@ struct QtPluginPanelState
     bool left = false;
     std::wstring filter;
     std::wstring lastDisk;
+};
+
+class QtPluginSafeWaitWindow
+{
+public:
+    virtual ~QtPluginSafeWaitWindow() = default;
+    virtual void SetText(const std::wstring&) = 0;
+    virtual void Show(bool) = 0;
+    virtual bool ClosePressed() const = 0;
 };
 
 class QtPluginProgressWindow
@@ -113,6 +124,7 @@ struct QtPluginMenuRow
     bool radio = false;
     bool isDefault = false;
     int imageIndex = -1;
+    SalIconPixels icon;
     unsigned id = 0;
     std::vector<QtPluginMenuRow> children;
 };
@@ -137,8 +149,10 @@ struct QtPluginHostServices
 {
     std::function<QtPluginConfiguration()> configuration;
     plugins::ConfigurationStore pluginStore;
+    std::function<std::shared_ptr<QtPluginSafeWaitWindow>(const std::wstring& text, const std::wstring& caption,
+        int delay, bool closeButton, std::uintptr_t foreground)> safeWaitWindow;
     std::function<std::uint16_t(const std::wstring& owner, int command)> pluginKey;
-    std::function<void(const std::vector<QtPluginMenuRow>& rows, int x, int y, std::function<void(unsigned id)> chosen)>
+    std::function<void(const std::vector<QtPluginMenuRow>& rows, const QRect& below, std::function<void(unsigned id)> chosen)>
         openMenu;
     std::function<bool(int panel, QtPluginPanelState& state)> panelState;
     std::function<std::wstring(std::uint64_t size, int mode)> diskSize;
@@ -151,6 +165,8 @@ struct QtPluginHostServices
     std::function<bool(const std::wstring& file, const std::wstring& caption)> openViewer;
     std::function<int(const std::wstring& text, const std::wstring& title, int type)> messageBox;
     std::function<void*()> parentWindow;
+    std::function<QRect(bool& maximized)> mainPlacement;
+    std::function<bool(int& mode, bool& dark)> themeInfo;
     sally::passwords::PasswordManagerState* passwords = nullptr;
     std::function<sally::security::CredentialSession*()> credentials;
     std::function<bool()> askMasterPassword;
@@ -226,7 +242,6 @@ struct QtPluginRecord : plugins::PluginRecordValues
     bool loaded = false;
     bool hasMenuExt = false;
     std::wstring panelArchiverExts;
-    std::wstring viewerMasks;
     std::wstring panelArchiverEditExts;
     bool panelArchiverConnected = false;
     std::wstring customPackerTitle, customPackerExt;
@@ -276,6 +291,7 @@ public:
     bool ActionsBusy() const;
 
     std::uint32_t MenuItemState(size_t plugin, size_t item, std::uint32_t mask);
+    bool PrepareMenu(size_t plugin, std::uint32_t skillLevel);
 
     bool Execute(size_t plugin, int id, std::uint32_t mask, bool& unselect);
 

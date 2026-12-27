@@ -10,6 +10,7 @@
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QScreen>
 
 namespace sally::qt
@@ -55,6 +56,17 @@ void QtToolTip::SetCurrent(QWidget* owner, unsigned id, std::function<std::wstri
 {
     if (owner != nullptr)
         textFor_ = std::move(text);
+    if (ownerNow_ != owner)
+    {
+        QObject::disconnect(ownerGone_);
+        ownerNow_ = owner;
+        if (owner != nullptr)
+            ownerGone_ = QObject::connect(owner, &QObject::destroyed, this, [this] {
+                ownerNow_ = nullptr;
+                textFor_ = {};
+                model_->SetCurrent(0, 0, 0, 0);
+            });
+    }
     const QPoint p = QCursor::pos();
     model_->SetCurrent(reinterpret_cast<std::uintptr_t>(owner), id, p.x(), p.y());
 }
@@ -62,8 +74,10 @@ void QtToolTip::SetCurrent(QWidget* owner, unsigned id, std::function<std::wstri
 bool QtToolTip::ShowAt(QWidget* owner, unsigned id, int x, int y, int& length)
 {
     hide();
-    const std::wstring text = textFor_ ? textFor_(id) : std::wstring();
-    if (owner == nullptr || text.empty())
+    const QPointer<QWidget> kept(owner);
+    const auto textFor = textFor_;
+    const std::wstring text = textFor ? textFor(id) : std::wstring();
+    if (kept.isNull() || text.empty())
         return false;
     length = static_cast<int>(text.size());
     return Place(owner, text, x, y, look_.cursorHeight);

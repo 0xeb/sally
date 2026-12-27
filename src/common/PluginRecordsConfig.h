@@ -38,6 +38,7 @@ struct PluginRecordValues
     std::wstring version;
     std::wstring copyright;
     std::wstring extensions;
+    std::wstring viewerMasks;
     std::wstring description;
     std::wstring regKeyName;
     std::uint32_t functions = 0;
@@ -126,6 +127,8 @@ inline void SalWritePluginRecords(IRegistry& registry, HKEY root, const std::vec
         registry.SetString(item, L"Version", p.version.c_str());
         registry.SetString(item, L"Copyright", p.copyright.c_str());
         registry.SetString(item, L"Extensions", p.extensions.c_str());
+        if (!p.viewerMasks.empty())
+            registry.SetString(item, L"Viewer Masks", p.viewerMasks.c_str());
         registry.SetString(item, L"Description", p.description.c_str());
         if (!p.homePage.empty())
             registry.SetString(item, L"HomePage", p.homePage.c_str());
@@ -213,6 +216,7 @@ inline std::vector<PluginRecordValues> SalReadPluginRecords(IRegistry& registry,
         p.version = text(item, L"Version");
         p.copyright = text(item, L"Copyright");
         p.extensions = text(item, L"Extensions");
+        p.viewerMasks = text(item, L"Viewer Masks");
         p.description = text(item, L"Description");
         p.homePage = text(item, L"HomePage");
         if (!registry.GetBinary(item, L"PluginIconList", p.iconStrip).success)

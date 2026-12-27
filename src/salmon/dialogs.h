@@ -5,6 +5,7 @@
 #pragma once
 
 #include <string>
+#include "common/diagnostics/DiagnosticReport.h"
 
 enum CDialogTaskEnum
 {
@@ -24,6 +25,16 @@ protected:
     std::wstring CurrentProgressText;
     BOOL MinidumpOnOpen;    // should minidump generation start after opening the window?
     std::wstring IssueAddress; // the new GitHub issue, filled in from the newest report
+    sally::diagnostics::Report CurrentReport;
+    sally::diagnostics::Context CurrentContext;
+    std::filesystem::path ReportBase;
+    int SelectedReport = 0;
+    bool OpenBrowserAfterPacking = false;
+    bool ReportReadable = false;
+    void LoadSelectedReport();
+    bool SaveReportContext(bool requireComplete);
+    bool CopyCompleteReport();
+    void RefreshReportSelection();
 
 public:
     CMainDialog(HINSTANCE modul, int resID, BOOL minidumpOnOpen);

@@ -29,6 +29,7 @@ namespace
 {
 std::wstring ProfileRootOverride;
 std::mutex ProfileRootMutex;
+BOOL (*HostColorProvider)() = nullptr;
 typedef HRESULT(WINAPI* PFNSETWINDOWTHEME)(HWND hwnd, LPCWSTR pszSubAppName, LPCWSTR pszSubIdList);
 
 const int PLUGIN_THEME_MODE_LIGHT = 0;
@@ -870,6 +871,11 @@ void PluginDarkMode_SetProfileRoot(const wchar_t* root)
     ProfileRootOverride = root ? root : L"";
 }
 
+void PluginDarkMode_SetColorProvider(BOOL (*provider)())
+{
+    HostColorProvider = provider;
+}
+
 COLORREF PluginDarkMode_GetLinkColor()
 {
     return PluginDarkMode_ShouldUseDark() ? RGB(124, 188, 255) : GetSysColor(COLOR_HOTLIGHT);
@@ -895,6 +901,9 @@ BOOL PluginDarkMode_ShouldUseDark()
 
     if (IsHighContrastEnabled())
         return FALSE;
+
+    if (HostColorProvider)
+        return HostColorProvider();
 
     int themeMode = PLUGIN_THEME_MODE_LIGHT;
     if (!ReadConfiguredThemeMode(&themeMode))

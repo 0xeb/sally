@@ -14,7 +14,6 @@
 #include <mutex>
 #include <vector>
 
-#include <wincodec.h>
 #include <windowsx.h>
 #include <cwchar>
 #include <cwctype>
@@ -450,7 +449,7 @@ public:
         }
 
         std::wstring target = directory;
-        SPLSalPathAppendOwned(target, sourceName.c_str());
+        SPLSalDiskPathAppendOwned(target, sourceName.c_str());
         if (_wcsicmp(target.c_str(), m_sourcePath.c_str()) == 0)
         {
             ShowDialogError(HWindow, IDS_COPYTO_SAME_FOLDER);
@@ -794,6 +793,11 @@ protected:
                 title.replace(placeholder, 2, version);
             SetDlgItemTextW(HWindow, IDC_ABOUT_TITLE, title.c_str());
             SetDlgItemTextW(HWindow, IDC_ABOUT_COPYRIGHT, VERSINFO_COPYRIGHT);
+#if defined(__APPLE__)
+            SetDlgItemTextW(HWindow, IDC_ABOUT_PVW32, L"libjpeg-turbo, libpng, giflib, LibTIFF, libwebp, jxrlib, ImageIO");
+#elif !defined(_WIN32)
+            SetDlgItemTextW(HWindow, IDC_ABOUT_PVW32, L"libjpeg-turbo, libpng, giflib, LibTIFF, libwebp, jxrlib");
+#endif
             if (DialogGui != nullptr)
             {
                 DialogGui->AttachStaticText(HWindow, IDC_ABOUT_TITLE, STF_BOLD);
@@ -839,25 +843,13 @@ std::wstring FormatPluralCount(UINT formatId, uint64_t count)
     return text;
 }
 
-bool IsIndexedPixelFormat(const GUID& format)
-{
-    return IsEqualGUID(format, GUID_WICPixelFormat1bppIndexed) || IsEqualGUID(format, GUID_WICPixelFormat2bppIndexed) ||
-           IsEqualGUID(format, GUID_WICPixelFormat4bppIndexed) || IsEqualGUID(format, GUID_WICPixelFormat8bppIndexed);
-}
-
-bool IsCmykPixelFormat(const GUID& format)
-{
-    return IsEqualGUID(format, GUID_WICPixelFormat32bppCMYK) || IsEqualGUID(format, GUID_WICPixelFormat64bppCMYK) ||
-           IsEqualGUID(format, GUID_WICPixelFormat40bppCMYKAlpha) || IsEqualGUID(format, GUID_WICPixelFormat80bppCMYKAlpha);
-}
-
 std::wstring DescribeColors(const ImagePropertiesInfo& info)
 {
-    if (IsCmykPixelFormat(info.PixelFormat))
+    if (info.PixelFormat == ImagePixelFormat::Cmyk)
         return L"CMYK";
     if (info.BitsPerPixel == 0)
         return ViewerText(IDS_UNKNOWN);
-    if (IsIndexedPixelFormat(info.PixelFormat))
+    if (info.PixelFormat == ImagePixelFormat::Indexed)
         return std::to_wstring(1u << info.BitsPerPixel);
     if (info.ChannelCount == 1)
     {
@@ -867,7 +859,7 @@ std::wstring DescribeColors(const ImagePropertiesInfo& info)
             text.replace(placeholder, 2, std::to_wstring(info.BitsPerPixel));
         return text;
     }
-    if (info.BitsPerPixel == 15 || IsEqualGUID(info.PixelFormat, GUID_WICPixelFormat16bppBGR555))
+    if (info.BitsPerPixel == 15 || info.PixelFormat == ImagePixelFormat::Bgr555)
         return L"HiColor 15Bit";
     if (info.BitsPerPixel == 16)
         return L"HiColor 16Bit";
@@ -2420,8 +2412,8 @@ void CPrintDialog::PaintPreview(HDC dc, const RECT& client)
         RECT image = {};
         image.left = printable.left + static_cast<LONG>(std::lround(placement.Left * perPoint));
         image.top = printable.top + static_cast<LONG>(std::lround(placement.Top * perPoint));
-        image.right = image.left + (std::max)(1L, static_cast<LONG>(std::lround(placement.Width * perPoint)));
-        image.bottom = image.top + (std::max)(1L, static_cast<LONG>(std::lround(placement.Height * perPoint)));
+        image.right = image.left + (std::max<LONG>)(1, static_cast<LONG>(std::lround(placement.Width * perPoint)));
+        image.bottom = image.top + (std::max<LONG>)(1, static_cast<LONG>(std::lround(placement.Height * perPoint)));
 
         const ImageSurface* surface = PrintedImage();
         BITMAPINFO info = {};

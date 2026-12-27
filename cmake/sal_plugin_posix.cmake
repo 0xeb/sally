@@ -17,7 +17,9 @@ set(SAL_IS_RELEASE "$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>")
 set(SAL_POSIX_PLUGIN_DIR "${CMAKE_BINARY_DIR}/out/sally/qt/$<CONFIG>/plugins")
 
 # the bundled plugins built for POSIX so far: the archivers (their own dialogs on the host's dialog host)
-set(SAL_POSIX_PLUGINS tar pak unfat unlha uniso zip 7zip unrar unchm unmime unole unarj filecomp diskmap)
+set(SAL_POSIX_PLUGINS tar pak unfat unlha uniso zip 7zip unrar unchm unmime unole unarj filecomp diskmap pictview winscp)
+set(SALLY_IMAGE_CODECS_DIR "$ENV{SALLY_IMAGE_CODECS_DIR}" CACHE PATH
+    "Pinned PictView image libraries (include/ and lib/); see cmake/dependencies/image-codecs")
 
 # The platform layer each plugin links its own copy of (hidden: a plugin never shares the host's
 # globals): the POSIX file system and the others, the Win32 calls the SDK names. Its paths take '\'
@@ -38,6 +40,7 @@ add_library(sal_plugin_platform_posix STATIC
   "${SAL_SHARED}/posix/SalWin32PosixFiles.cpp"
   "${SAL_SHARED}/posix/SalWin32PosixWindows.cpp"
   "${SAL_SHARED}/posix/SalWin32PosixGdi.cpp"
+  "${SAL_SHARED}/posix/SalWin32PosixDesktop.cpp"
   "${SAL_SHARED}/posix/SalWinLibPosix.cpp"
   "${SAL_SHARED}/posix/SalOleStoragePosix.cpp"
 )
@@ -208,7 +211,7 @@ function(sal_add_plugin)
         string(REGEX MATCH "^[ \t]*([A-Za-z_0-9]+)[ \t]+(BITMAP|ICON|CURSOR)[ \t]+\"([^\"]+)\"" _m "${_line}")
         set(_symbol "${CMAKE_MATCH_1}")
         string(TOLOWER "${CMAKE_MATCH_2}" _type)
-        set(_file "${CMAKE_MATCH_3}")
+        string(REGEX REPLACE "\\\\+" "/" _file "${CMAKE_MATCH_3}") # "res\\\\tb16.bmp"
         set(_number "")
         if(_symbol MATCHES "^[0-9]+$")
           set(_number "${_symbol}")
@@ -220,6 +223,7 @@ function(sal_add_plugin)
           endforeach()
         endif()
         if(_number STREQUAL "" OR NOT EXISTS "${_rc_dir}/${_file}")
+          message(WARNING "${_script}: ${_symbol} is not deployed (its number: '${_number}', its file: '${_file}')")
           continue()
         endif()
         get_filename_component(_ext "${_file}" EXT)
@@ -326,8 +330,10 @@ endif()
 
 # plugins.ver (rule/plugin-host/discovery): the number, then each bundled plugin as <number>:<path>. A profile
 # processes only lines newer than the number it last saw: a plugin added later takes the next number, so a Sally that
-# ran with the earlier ones installs it (DiskMap: 2)
+# ran with the earlier ones installs it (DiskMap: 2, Picture Viewer: 3)
 set(_sal_plugin_since_diskmap 2)
+set(_sal_plugin_since_pictview 3)
+set(_sal_plugin_since_winscp 4)
 get_property(_sal_plugin_rows GLOBAL PROPERTY SAL_POSIX_PLUGIN_ROWS)
 set(_sal_plugins_ver_top 1)
 set(_sal_plugins_ver_rows "")
@@ -345,3 +351,9 @@ endforeach()
 set(_sal_plugins_ver "${_sal_plugins_ver_top}\n${_sal_plugins_ver_rows}")
 file(GENERATE OUTPUT "${SAL_POSIX_PLUGIN_DIR}/plugins.ver" CONTENT "${_sal_plugins_ver}")
 install(FILES "${CMAKE_BINARY_DIR}/out/sally/qt/$<CONFIG>/plugins/plugins.ver" DESTINATION bin/plugins)
+if(APPLE)
+  set(_plugin_platform macos)
+else()
+  set(_plugin_platform linux)
+endif()
+sal_check_bundled_plugins(sally_qt_plugins "${SAL_POSIX_PLUGIN_DIR}" ${_plugin_platform})

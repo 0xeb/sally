@@ -47,7 +47,8 @@ std::string SelectReleaseAssetUrl(const GitHubReleaseInfo& release, GitHubAssetP
                                   std::string* assetName = nullptr);
 
 const GitHubReleaseAsset* FindPlatformAsset(const GitHubReleaseInfo& release, GitHubAssetPlatform platform);
-const GitHubReleaseAsset* FindChecksumsAsset(const GitHubReleaseInfo& release);
+const GitHubReleaseAsset* FindChecksumsAsset(const GitHubReleaseInfo& release,
+                                             const GitHubReleaseAsset* package = nullptr);
 
 const char* GetPlatformLabel(GitHubAssetPlatform platform);
 

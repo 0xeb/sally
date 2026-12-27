@@ -307,6 +307,22 @@ void QtListPopup::keyPressEvent(QKeyEvent* event)
     default:
         break;
     }
+    const QString typed = event->text();
+    if (!keyboardSelection_ && typed.size() == 1 && typed[0].isPrint() &&
+        (event->modifiers() & (Qt::ControlModifier | Qt::AltModifier)) == 0)
+    {
+        const int count = static_cast<int>(items_.size());
+        for (int step = 1; step <= count; step++)
+        {
+            const int row = (hot_ + step + count) % count;
+            if (QString::fromStdWString(items_[static_cast<size_t>(row)]).startsWith(typed, Qt::CaseInsensitive))
+            {
+                select(row);
+                return;
+            }
+        }
+        return;
+    }
     QWidget::keyPressEvent(event);
 }
 

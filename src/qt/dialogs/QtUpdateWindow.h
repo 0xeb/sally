@@ -5,11 +5,16 @@
 
 #include "QtDialogHost.h"
 
+#include "common/update/QtPackage.h"
+#include "common/update/QtUpdatePrepare.h"
+
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <string>
 
 class QProcess;
+class QThread;
 
 namespace sally::qt
 {
@@ -23,9 +28,12 @@ public:
     std::function<void()> supportSally;
     std::function<void()> supporterKey;
     std::function<void(const std::wstring& url)> openAddress;
+    std::function<std::string()> supporterToken;
+    std::function<void()> closeForUpdate;
 
     void Check();
     void CheckSilently();
+    void Closed();
     std::function<void(int exitCode)> silentDone;
     void ShowWhatsNew(const std::wstring& installRoot);
     void Command(std::uint32_t id) override;
@@ -47,6 +55,11 @@ private:
     void Show(View view);
     void Layout();
     void Answered(int exitCode, bool started, const std::string& body, const std::string& error);
+    bool CanInstall() const;
+    void StartInstall();
+    void Prepared(bool ok, const Sally::Update::QtPrepared& prepared);
+    void StartHelper(const Sally::Update::QtPrepared& prepared);
+    void StopInstall(const std::wstring& why);
 
     std::shared_ptr<const CLanguageCatalog> updater_;
     const CLanguageCatalog& sally_;
@@ -55,6 +68,13 @@ private:
     View view_ = View::Checking;
     bool offline_ = false;
     std::wstring releasePage_;
+    std::wstring package_;
+    Sally::Update::QtReleaseCheck release_;
+    std::wstring installRoot_;
+    bool closed_ = false;
+    bool installing_ = false;
+    std::atomic<bool> cancel_{false};
+    QThread* worker_ = nullptr;
     QProcess* fetch_ = nullptr;
     bool silent_ = false;
     void SilentEnd(int exitCode);

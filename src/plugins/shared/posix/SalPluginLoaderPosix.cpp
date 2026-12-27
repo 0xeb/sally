@@ -4,6 +4,7 @@
 #include "SalWin32Posix.h"
 #include "common/IModuleLoader.h"
 #include "common/SalModuleResources.h"
+#include "common/lang/LanguageServices.h"
 #include "linux/PosixPath.h"
 
 #include <dlfcn.h>
@@ -52,6 +53,20 @@ public:
             }
         }
         return false;
+    }
+    bool LoadStringResource(HMODULE module, UINT id, std::wstring& text) override
+    {
+        static const SalLanguageServices* const services = [] {
+            const auto get = reinterpret_cast<SalGetLanguageServicesFn>(dlsym(RTLD_DEFAULT, SAL_LANGUAGE_SERVICES_EXPORT));
+            return get != nullptr ? get() : nullptr;
+        }();
+        text.clear();
+        const wchar_t* found = nullptr;
+        size_t length = 0;
+        if (services == nullptr || !services->String(module, id, &found, &length) || found == nullptr)
+            return false;
+        text.assign(found, length);
+        return true;
     }
 };
 }

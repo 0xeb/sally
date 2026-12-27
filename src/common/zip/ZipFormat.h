@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <windows.h>
+#include "SalWinTypes.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -70,6 +70,7 @@ inline void StoreLe32(unsigned char* p, uint32_t value)
     p[3] = static_cast<unsigned char>((value >> 24) & 0xFF);
 }
 
+#ifdef _WIN32
 inline void FileTimeToZipDosTime(const FILETIME& utc, uint16_t& dosDate, uint16_t& dosTime)
 {
     FILETIME local;
@@ -84,5 +85,6 @@ inline void FileTimeToZipDosTime(const FILETIME& utc, uint16_t& dosDate, uint16_
     dosDate = static_cast<uint16_t>((0 << 9) | (1 << 5) | 1);
     dosTime = 0;
 }
+#endif
 
 }

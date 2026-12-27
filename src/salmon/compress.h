@@ -11,6 +11,7 @@ struct CCompressParams
 {
     BOOL Result = FALSE;
     std::wstring ErrorMessage;
+    std::wstring ReportName; // empty only for the historical batch caller
 };
 
 BOOL StartCompressThread(CCompressParams* params);

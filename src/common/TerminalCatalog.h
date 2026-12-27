@@ -164,7 +164,9 @@ inline TerminalCatalog DetectTerminals(TerminalPlatform platform, const Terminal
     TerminalCatalog catalog;
     if (platform == TerminalPlatform::Mac)
     {
-        const std::wstring open = L"/usr/bin/open";
+        std::wstring open = lookup.findOnPath ? lookup.findOnPath(L"open") : std::wstring();
+        if (open.empty())
+            open = L"/usr/bin/open";
         catalog.terminals.push_back({L"Terminal", L"Terminal", open, true});
         if (lookup.exists(L"/Applications/iTerm.app"))
             catalog.terminals.push_back({L"iTerm", L"iTerm", open, true});
