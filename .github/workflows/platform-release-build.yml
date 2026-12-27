@@ -20,6 +20,11 @@ on:
         type: boolean
         required: false
         default: true
+      macos_only:
+        description: Limit the Qt release build to macOS
+        type: boolean
+        required: false
+        default: false
       qt_channel:
         description: Qt prerelease channel tag (e.g. alpha, beta; leave empty for none)
         type: string
@@ -35,7 +40,7 @@ env:
 jobs:
   build:
     name: Build Native Windows ${{ matrix.arch }} Release
-    if: ${{ inputs.build_native }}
+    if: ${{ inputs.build_native && !inputs.macos_only }}
     runs-on: windows-2022
     strategy:
       fail-fast: false
@@ -118,7 +123,7 @@ jobs:
   build-qt-windows:
     name: Build Qt Windows ${{ matrix.arch }} Release
     needs: [build]
-    if: ${{ !cancelled() && inputs.build_qt && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    if: ${{ !cancelled() && inputs.build_qt && !inputs.macos_only && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: windows-2022
     strategy:
       fail-fast: false
@@ -319,7 +324,7 @@ jobs:
 
   build-qt-linux:
     name: Build Qt Linux ${{ matrix.arch }} Release
-    if: ${{ inputs.build_qt }}
+    if: ${{ inputs.build_qt && !inputs.macos_only }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -494,6 +499,14 @@ jobs:
           cmake --build --preset qt-macos
           sccache --show-stats
 
+      - name: Check out the packaging tools from the workflow revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .release-ci
+          sparse-checkout: cmake/scripts
+          persist-credentials: false
+
       - name: Verify and zip Sally.app
         run: |
           set -euo pipefail
@@ -501,18 +514,19 @@ jobs:
           SUFFIX="${CHANNEL:+-$CHANNEL}"
           PKG="sally-qt-macos-arm64-${{ inputs.ref }}$SUFFIX"
           APP="build-qt-macos/out/sally/qt/Release/Sally.app"
+          PACKAGER=".release-ci/cmake/scripts/package-macos.py"
           for req in Contents/MacOS/sally-qt Contents/Resources/lang/english.json Contents/Resources/fonts/fonts.conf Contents/Resources/plugins/plugins.ver; do
             test -e "$APP/$req" || { echo "Missing $APP/$req" >&2; exit 1; }
           done
+          python3 -B "$PACKAGER" "$APP" --qt "$QT_ROOT_DIR" --brotli "$(brew --prefix brotli)"
           codesign --verify --deep --strict "$APP"
-          # Ensure no unbundled Homebrew or runner Qt paths leak into the binary
-          if otool -L "$APP/Contents/MacOS/sally-qt" | tail -n +2 | grep -E '/opt/homebrew|/usr/local|/Users/'; then
-            echo "Unbundled library dependency detected in Sally.app" >&2
-            exit 1
-          fi
           mkdir -p dist
           ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/$PKG.zip"
           python3 -B cmake/scripts/verify-bundled-plugins.py --archive "dist/$PKG.zip" --platform macos --arch arm64
+          UNPACKED="$(mktemp -d "$RUNNER_TEMP/sally-package.XXXXXX")"
+          ditto -x -k "dist/$PKG.zip" "$UNPACKED"
+          codesign --verify --deep --strict "$UNPACKED/Sally.app"
+          python3 -B "$PACKAGER" "$UNPACKED/Sally.app" --verify
           ls -lh "dist/$PKG.zip"
 
       - name: Upload macOS Qt zip
