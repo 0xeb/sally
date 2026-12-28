@@ -4,6 +4,7 @@
 """Complete the macOS release bundle and check the relocated app without the build environment."""
 import argparse
 from pathlib import Path
+import plistlib
 import re
 import shutil
 import subprocess
@@ -30,6 +31,40 @@ def images(contents):
     yield from sorted(contents.rglob("*.dylib"))
     for framework in sorted((contents / "Frameworks").glob("*.framework")):
         yield framework / "Versions/A" / framework.stem
+
+
+def deployment_target(image):
+    output = subprocess.check_output(["otool", "-arch", "arm64", "-l", image], text=True)
+    for block in output.split("Load command ")[1:]:
+        if re.search(r"^\s*cmd LC_BUILD_VERSION\s*$", block, re.M):
+            if not re.search(r"^\s*platform\s+(?:1|macos)\s*$", block, re.M | re.I):
+                raise ValueError(f"Expected a macOS image in {image}")
+            field = "minos"
+        elif re.search(r"^\s*cmd LC_VERSION_MIN_MACOSX\s*$", block, re.M):
+            field = "version"
+        else:
+            continue
+        match = re.search(r"^\s*" + field + r"\s+(\d+)(?:\.(\d+))?(?:\.(\d+))?\s*$", block, re.M)
+        if match:
+            return tuple(map(int, match.groups("0")))
+    raise ValueError(f"Missing arm64 deployment target in {image}")
+
+
+def minimum_system(contents, update=False):
+    # The runner's Homebrew libraries can target a newer OS than the Qt kit.
+    highest = max(deployment_target(image) for image in images(contents))
+    if highest > (15, 0, 0):
+        raise ValueError(f"Bundle exceeds the macOS 15.0 release target: {highest}")
+    path = contents / "Info.plist"
+    info = plistlib.loads(path.read_bytes())
+    if "LSMinimumSystemVersionByArchitecture" in info:
+        raise ValueError("Unexpected per-architecture system requirements")
+    if update:
+        info["LSMinimumSystemVersion"] = "15.0"
+        path.write_bytes(plistlib.dumps(info, sort_keys=False))
+    elif info.get("LSMinimumSystemVersion") != "15.0":
+        raise ValueError("Expected a minimum system version of macOS 15.0")
+    print("Verified arm64 deployment targets for macOS 15.0.")
 
 
 def add_framework(qt, destination, name):
@@ -81,6 +116,7 @@ def complete(contents, qt, brotli):
             subprocess.run(["install_name_tool", *edits, image], check=True)
             if image.is_relative_to(contents / "Resources/plugins"):
                 subprocess.run(["codesign", "--force", "--sign", "-", image], check=True)
+    minimum_system(contents, update=True)
     for framework in sorted(frameworks.glob("*.framework")):
         subprocess.run(["codesign", "--force", "--sign", "-", framework], check=True)
     subprocess.run(["codesign", "--force", "--deep", "--sign", "-", contents.parent], check=True)
@@ -160,4 +196,5 @@ if __name__ == "__main__":
         complete(root, args.qt, args.brotli)
     verify(root)
     if args.verify:
+        minimum_system(root)
         launch(root)
