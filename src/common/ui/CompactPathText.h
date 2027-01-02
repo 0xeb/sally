@@ -2,11 +2,9 @@
 // SPDX-FileCopyrightText: 2001-2002 Jon Griffiths
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: LGPL-2.1-or-later
+
 #pragma once
 
-// Wine 11 dlls/shlwapi/path.c, PathCompactPathW, with dynamically owned text instead
-// of its MAX_PATH scratch array. The caller supplies the selected font's plain width.
-// Preserve the terminal component even when it cannot fit (native clips it at paint).
 #include <algorithm>
 #include <string>
 
@@ -22,7 +20,7 @@ std::wstring CompactPathText(const std::wstring& path, int width, const Measure&
             path[i + 1] != L'\\' && path[i + 1] != L'/')
             file = i + 1;
     if (file)
-        --file; // include the separator before the terminal component
+        --file;
     const std::wstring dots = L"...";
     const int dotsWidth = measure(dots);
     if (file)

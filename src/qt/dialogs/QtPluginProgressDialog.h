@@ -11,10 +11,6 @@ namespace sally::qt
 {
 class QtDialogProgressBar;
 
-// CZIPUnpackProgress (IDD_ZIPUNPACKPROG, two bars IDD_ZIPUNPACKPROG2): the progress window Sally lends to a plugin's
-// operation, modeless with its owner (the main window) disabled: the plugin's caption, its last five lines cut in
-// their middles, "Total:" (or "File:") and the second bar, Cancel asking first (Yes flags it; the plugin stops at its
-// next size update). What it shows is kept on the owner for the automation (pluginProgress* properties).
 class QtPluginProgressDialog final : public QtDialogHost, public QtPluginProgressWindow
 {
 public:

@@ -15,5 +15,3 @@ std::vector<VolumeEntry> SalVolumesFromMountInfo(const std::string& mountInfo, c
 
 std::vector<SmbMount> SalSmbMounts();
 std::vector<SmbMount> SalSmbMountsFromMountInfo(const std::string& mountInfo);
-
-bool SalTreeMountIsLocal(const std::string& path);

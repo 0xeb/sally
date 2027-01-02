@@ -4,9 +4,6 @@
 
 #pragma once
 
-// CommandExecutes, UserMenuArgsExecutes, ArgumentsExecutes and InitDirExecutes (execute.cpp; inherited from Open
-// Salamander's): what the arrows beside a program's Command, Arguments and Initial directory offer (TrackExecuteMenu)
-
 #include "lang/lang.rh"
 #include "texts.rh2"
 
@@ -17,19 +14,19 @@ namespace sally::qt
 {
 enum class QtExecuteKind : std::uint8_t
 {
-    Text,      // 'text' in place of the edit's selection
-    Browse,    // a program's file in place of the whole text
+    Text,
+    Browse,
     Separator,
-    Submenu,   // the rows after it up to SubmenuEnd are its own
+    Submenu,
     SubmenuEnd
 };
 
 struct QtExecuteItem
 {
     QtExecuteKind kind = QtExecuteKind::Separator;
-    std::uint32_t name = 0;        // the row's string
-    const wchar_t* text = nullptr; // what is put in
-    int back = 0;                  // EIF_CURSOR_1: the caret this many characters before its end
+    std::uint32_t name = 0;
+    const wchar_t* text = nullptr;
+    int back = 0;
 };
 
 namespace execute_items
@@ -49,7 +46,6 @@ inline std::vector<QtExecuteItem> CommandExecuteItems()
             Variable(IDS_EXECUTE_SYSDIR, L"$(SysDir)"), Variable(IDS_EXECUTE_SALDIR, L"$(SalDir)"), Line, Environment};
 }
 
-// InfoLineContentItems: the information line's variables
 inline std::vector<QtExecuteItem> InfoLineExecuteItems()
 {
     using namespace execute_items;
@@ -66,7 +62,6 @@ inline std::vector<QtExecuteItem> InitDirExecuteItems()
             Variable(IDS_EXECUTE_DRIVE, L"$(Drive)"), Variable(IDS_EXECUTE_PATH, L"$(Path)"), Line, Environment};
 }
 
-// 'userMenu': with the submenu of the panels' paths, the compared names and the lists
 inline std::vector<QtExecuteItem> ArgumentsExecuteItems(bool userMenu)
 {
     using namespace execute_items;

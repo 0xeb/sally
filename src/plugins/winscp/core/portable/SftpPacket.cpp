@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "SftpPacket.h"
 #include "SftpWire.h"
 #include <algorithm>
@@ -53,7 +54,6 @@ void SftpPacket::AddString(std::string_view value)
 {
     if (value.size() > MaxLength - 4)
         throw PacketError("SFTP string exceeds maximum length");
-    // A caller may pass a view into this packet. Capture before Grow reallocates.
     const std::string captured(value);
     Grow(4 + captured.size());
     PutCardinal(bytes_, static_cast<std::uint32_t>(captured.size()));

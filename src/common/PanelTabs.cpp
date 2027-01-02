@@ -200,6 +200,8 @@ std::size_t PanelTabSet::ReopenClosed()
     const std::uint32_t id = TakeId();
     if (!id) return npos;
     record.Lifetime = id; record.PairKey = 0; record.SyncMarker = 0; record.PendingLocation.reset();
+    if (record.TreeModeCompanion && !record.ShowFolders)
+        record.ShowFolders = true;
     record.ClearCopiedTreeIdentity();
     const std::size_t at = ActiveIndex + 1;
     Tabs.insert(Tabs.begin() + static_cast<std::ptrdiff_t>(at), std::move(record));

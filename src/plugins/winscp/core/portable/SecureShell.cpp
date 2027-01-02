@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "SecureShell.h"
 #include "SftpFramer.h"
 #include "PuttyBridge.h"
@@ -152,7 +153,6 @@ struct SecureShell::State
         try {
             auto packets = state.framer.Feed(data, length);
             for (auto& packet : packets) {
-                // Apply a session-wide bound as well as the per-packet bound.
                 if (packet.Bytes().size() > 8 * SftpPacket::MaxLength - state.queuedBytes)
                     throw PacketError("SFTP receive queue exceeded its bound");
                 state.queuedBytes += packet.Bytes().size();
@@ -186,9 +186,6 @@ struct SecureShell::State
                 state.pendingPromptToken = token; return;
             }
             if (state.callbacks.prompt) answer = state.callbacks.prompt(prompt);
-            // Even an immediate frontend answer resumes from the engine loop.
-            // Telnet's initial deferred negotiator callback must return before
-            // its prompt callback flushes/activates the outer proxy socket.
             std::promise<AuthenticationAnswer> ready;
             state.pendingPrompt = ready.get_future(); ready.set_value(std::move(answer));
             state.pendingPromptToken = token;
@@ -208,7 +205,7 @@ struct SecureShell::State
             const bool destination = SameHost(host, state.options.host) && static_cast<unsigned>(port) == state.options.port;
             if (!destination && (state.options.proxy.method != ProxyMethod::SshJump || !SameHost(host, state.options.proxy.host) || static_cast<unsigned>(port) != state.options.proxy.port))
                 throw ConnectionError("SSH host identity came from an unexpected route endpoint");
-            state.authenticationUpstream = false; // the jump's verified SSH negotiation has begun
+            state.authenticationUpstream = false;
             if (destination) state.authenticationProxy = false;
             if (destination) state.destinationPin = Sha256Pin(fingerprint); else state.proxyPin = Sha256Pin(fingerprint);
             if (state.options.proxy.method != ProxyMethod::None || state.options.fingerprint.find("SHA256:") != state.options.fingerprint.npos) {

@@ -11,17 +11,9 @@
 
 namespace sally::qt
 {
-// CFilterCriteriaDialog (IDD_FINDADVANCED, "Advanced Options"): Find's and the Copy/Move dialog's
-// criteria - the attributes (three-state: the indeterminate state does not care), the size at least
-// and at most with their units, the time ignored, "modified during" a span or "modified from - to";
-// the numbers with their up-downs, the units' names following the numbers; Reset to the defaults;
-// on OK the values checked (their limits, minimum against maximum, from against to) and handed back.
 class QtAdvancedOptionsDialog final : public QtDialogHost
 {
 public:
-    // 'enableDirectory': Find's (the Copy dialog's keeps the Directory box disabled); 'showError':
-    // gPrompter->ShowError
-    // 'date', 'time': the pickers' formats (the short date, the time) of a local time
     QtAdvancedOptionsDialog(const CLanguageCatalog& catalog, const SalFilterCriteria& criteria, bool enableDirectory,
                             std::function<void(const std::wstring& title, const std::wstring& text)> showError,
                             std::function<std::wstring(const SYSTEMTIME&)> date, std::function<std::wstring(const SYSTEMTIME&)> time,
@@ -42,7 +34,7 @@ private:
     void ReadControls(SalFilterCriteria& data) const;
     void FillUnits(std::uint32_t editId, std::uint32_t comboId, bool sizes);
     void EnableControls();
-    void ApplyDarkSkin(); // ApplyFilterCriteriaDialogTheme in Sally's dark mode
+    void ApplyDarkSkin();
     std::wstring String(std::uint32_t id) const;
 
     const CLanguageCatalog& catalog_;

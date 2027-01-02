@@ -6,7 +6,7 @@
 #include "QtConfigurationFont.h"
 #include "QtProfileManager.h"
 #include "common/PanelDestination.h"
-#include "common/PaneViewport.h" // PaneWheelLines
+#include "common/PaneViewport.h"
 #include "common/ui/TabPreferencesPage.h"
 #include "common/configuration/ConfigurationLayout.h"
 #include "common/configuration/ColorSearchMetadata.h"
@@ -24,29 +24,29 @@
 #include "../platform/QtCommandShells.h"
 #include "common/ui/DialogPalette.h"
 #include "common/ui/TreePropLayout.h"
-#include "common/HotPathState.h" // HotPathLiteralExpression
-#include "common/UserMenuExpansion.h" // ErrorTextId
+#include "common/HotPathState.h"
+#include "common/UserMenuExpansion.h"
 #include "common/ConfigValidation.h"
 #include "common/ConfigUserMenu.h"
 #include "common/configuration/DisabledOverlays.h"
 #include "common/configuration/OverlayChoices.h"
 #include "../platform/QtIconOverlays.h"
-#include "common/PluginMenuModel.h" // RemoveMenuAmpersands
+#include "common/PluginMenuModel.h"
 #include "common/ConfigViewer.h"
 #if defined(_WIN32)
 #include "common/Win32LongPathSetting.h"
 #endif
 #include "common/ui/DrawTextEllipsis.h"
 #include "common/ui/SchemeColorResolve.h"
-#include "../viewer/QtViewerWindow.h" // QtViewerColors
-#include "../mainwindow/QtMainFrameSpec.h" // QtMenuFontSpec
+#include "../viewer/QtViewerWindow.h"
+#include "../mainwindow/QtMainFrameSpec.h"
 #include "QtDialogListBox.h"
 #include "QtExecuteItems.h"
 #include "QtChangeIconDialog.h"
 #include "../platform/QtShellIcons.h"
 #include "QtLanguageSelectorDialog.h"
 #include "QtMasterPasswordDialog.h"
-#include "../app/QtSettings.h" // QtPasswordManager
+#include "../app/QtSettings.h"
 #include "lang/lang.rh"
 #include "resource.rh2"
 #include "texts.rh2"
@@ -70,7 +70,6 @@ namespace sally::qt
 {
 namespace
 {
-// common/sheets.cpp's _TPD_IDC_*
 constexpr std::uint32_t IdTree = 1, IdCaption = 3, IdOk = 5, IdHelp = 9, IdGrip = 10, IdSeparator = 11;
 constexpr std::uint32_t IdApply = 6, IdViewport = 4;
 constexpr std::uint32_t IdSearchOpen=12, IdSearchEdit=13, IdSearchList=15, IdSearchClear=16, IdSearchClose=17;
@@ -94,7 +93,7 @@ std::vector<std::wstring> ArchiverChoices(const CLanguageCatalog& catalog, const
 {
     std::vector<std::wstring> items;
     for (int i = 0; i < archives::ExternalArchiverCount; ++i)
-        items.push_back(String(catalog, archives::ExternalArchiverTitleFirst + i));
+        items.push_back(String(catalog, packers::PredefinedArchivers[i].titleId));
     return WithPluginChoices(std::move(items), plugins);
 }
 
@@ -111,13 +110,11 @@ SalLangControl Template(const char* name, std::uint32_t id, const wchar_t* cls, 
     return c;
 }
 
-// CConfigurationDlg's pages, in its order (the page numbers its modes and LastFocusedPage count):
-// each its template, its title (the template's caption; the alternate viewers' own), its group
 struct PageEntry
 {
     std::uint32_t dialog;
     int parent;
-    std::uint32_t title; // a string of its own, else 0: the template's caption
+    std::uint32_t title;
 };
 constexpr PageEntry PageEntries[] = {
     {IDD_CFGPAGE_GENERAL, -1, 0},       {IDD_CFGPAGE_PANELS, -1, 0},        {IDD_CFGPAGE_TABS, -1, 0}, {IDD_CFGPAGE_HISTORY, -1, 0},
@@ -136,7 +133,6 @@ enum PageIndex { PageGeneral, PagePanels, PageTabs, PageHistory, PageRecycle, Pa
                  PageSecurity, PageIconOverlays, PageViewersAndEditors, PageViewers, PageAltViewers, PageEditors, PageViewer,
                  PageArchivers, PageArchiveAssociations, PageArchiveLocations, PagePackers, PageUnpackers };
 static_assert(PageEntries[PageKeyboard].dialog == IDD_CFGPAGE_KEYBOARD && PageEntries[PageUnpackers].dialog == IDD_CFGPAGE_UNPACKERS);
-// CCfgPageKeyboard's ShellControls: the default shell, then the Ctrl, Shift and Alt + Num / slots
 constexpr std::uint32_t KeyboardShellControls[] = {IDC_SHELL_DEFAULT, IDC_SHELL_CTRL, IDC_SHELL_SHIFT, IDC_SHELL_ALT};
 
 std::wstring PageTitle(const CLanguageCatalog& catalog, const PageEntry& entry)
@@ -147,8 +143,6 @@ std::wstring PageTitle(const CLanguageCatalog& catalog, const PageEntry& entry)
     return dialog != nullptr ? dialog->Caption : std::wstring();
 }
 
-// CTreePropDialog::Execute's template: the dialog's own controls (the tree, the caption, the line,
-// the buttons, the grip); their places come from LayoutControls
 SalLangDialog HolderTemplate(const CLanguageCatalog& catalog,const QtConfigurationValues& values,int dpi)
 {
     SalLangDialog d;
@@ -158,7 +152,6 @@ SalLangDialog HolderTemplate(const CLanguageCatalog& catalog,const QtConfigurati
     d.Caption = String(catalog, IDS_CONFIGURATION);
     d.HasFont = true;
     d.Font = QtConfigurationFont(values.dialogFont, dpi, catalog.LangId());
-    // the dialog manager turns WS_BORDER into WS_EX_CLIENTEDGE (DS_3DLOOK)
     d.Controls.push_back(Template("_TPD_IDC_TREE", IdTree, L"SysTreeView32", L"",
                                  {"WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "TVS_DISABLEDRAGDROP", "TVS_HASBUTTONS",
                                   "TVS_LINESATROOT", "TVS_SHOWSELALWAYS", "TVS_FULLROWSELECT"},
@@ -185,7 +178,6 @@ SalLangDialog HolderTemplate(const CLanguageCatalog& catalog,const QtConfigurati
     return d;
 }
 
-// the tallest and widest page (Execute's maxPageRect), in dialog units
 SalLangRect LargestPage(const CLanguageCatalog& catalog)
 {
     SalLangRect largest;
@@ -211,13 +203,10 @@ QRect ToQRect(const DialogPixelRect& r)
     return QRect(r.x, r.y, r.cx, r.cy);
 }
 
-// CTPHCaptionWindow: the shaded bar with the page's name (a hundred steps from 50 below the face to
-// the face, DEFAULT_GUI_FONT a fifth larger; Sally's dark palette: the dialog's face, flat)
 class CaptionBar final : public QtDialogControl
 {
 public:
     using QtDialogControl::QtDialogControl;
-    // SetText: the window's own text stays empty (CTPHCaptionWindow keeps the page's name itself)
     void SetTitle(const std::wstring& title) { title_ = title; }
     void Paint(QImage& client, bool) const override
     {
@@ -246,11 +235,10 @@ public:
         if (title.empty())
             return;
         QtMenuFontSpec font;
-        font.face = L"Tahoma"; // DEFAULT_GUI_FONT under the oracle (MS Shell Dlg), its height times 1.2
+        font.face = L"Tahoma";
         font.pixelSize = 13;
         const QtGdiText text(font);
         const SalRgb ink = c.dark ? c.text : c.systemText;
-        // DrawText into the rectangle 8 pixels in (clipped to it), DT_VCENTER
         const QRect inside = r.adjusted(8, 0, 0, 0);
         const int y = (r.height() - text.Metrics().height) / 2;
         QImage cell = CopyLogicalRect(client, inside);
@@ -262,8 +250,6 @@ private:
     std::wstring title_;
 };
 
-// the child dialog of the page (#32770, DS_CONTROL): its controls follow it, it draws nothing of
-// its own over the dialog's face
 class PageFrame final : public QtDialogControl
 {
 public:
@@ -272,19 +258,12 @@ public:
     bool HitTest(const QPoint&) const override { return false; }
 };
 
-// The Change Drive page's letter rows (IDL_CHD_DRIVES, IDL_CHD_SEPARATORS): a list box of the 26 letters without
-// data (LBS_NODATA, LBS_MULTICOLUMN, LBS_MULTIPLESEL, LBS_OWNERDRAWFIXED, WS_BORDER) whose owner draws each
-// letter's cell (CCfgPageChangeDrive's WM_DRAWITEM), with CDriveListBox's subclass (a click beside the cells does
-// nothing; a double click is a click). Wine's list box: each cell a column (LB_SETCOLUMNWIDTH: the widest "x:"
-// plus 2), as tall as LB_SETITEMHEIGHT made it (the window less 4); a click toggles the cell under it and puts the
-// caret there, Space toggles the caret's, the arrows, Home and End move the caret only; a typed letter does nothing
-// (no LBS_WANTKEYBOARDINPUT: question/dlg-sally-cfgpage-changedrive/1).
 class DriveLetterList final : public QtDialogControl
 {
 public:
     using QtDialogControl::QtDialogControl;
     std::uint32_t Mask() const { return mask_; }
-    void SetMask(std::uint32_t mask) // SetDrivesToListbox: LB_SETSEL each, the caret back to the first
+    void SetMask(std::uint32_t mask)
     {
         mask_ = mask & ConfigDrivesMask;
         caret_ = 0;
@@ -292,7 +271,6 @@ public:
     }
     void SetCellWidth(int width) { cellWidth_ = std::max(1, width); }
 
-    // inside the frame: WS_BORDER in a DS_3DLOOK dialog is WS_EX_CLIENTEDGE (the style's ListBox frame)
     QRect Client() const { return rect_.adjusted(2, 2, -2, -2); }
     QRect Cell(int index) const
     {
@@ -304,8 +282,6 @@ public:
         const QtControlColors& c = host_.Painter().Colors();
         QPainter painter(&client);
         auto fill = [&painter](const QRect& r, SalRgb rgb) { painter.fillRect(r, QColor(rgb.R, rgb.G, rgb.B)); };
-        // the frame (the ListBox class's background over the window), the client in the list's brush
-        // (WM_CTLCOLORLISTBOX: the input colour in Sally's dark mode)
         painter.end();
         host_.Painter().ListViewFrame(client, rect_);
         painter.begin(&client);
@@ -335,7 +311,6 @@ public:
                     fill(r.adjusted(1, 1, -1, -1), focused ? c.highlight : c.systemFace);
                 ink = selected ? (focused ? c.highlightText : c.windowText) : c.grayText;
             }
-            // DrawText(" :", DT_CENTER | DT_VCENTER | DT_SINGLELINE) clipped to the cell
             const std::wstring letter{static_cast<wchar_t>(L'a' + i), L':'};
             const int w = text.PlainWidth(letter);
             QImage cell = CopyLogicalRect(client, r.intersected(inner));
@@ -346,17 +321,16 @@ public:
             painter.setClipRect(inner);
         }
         painter.end();
-        if (focused && caret_ >= 0) // ODS_FOCUS: DrawFocusRect over the caret's cell
+        if (focused && caret_ >= 0)
             host_.Painter().FocusRect(client, Cell(caret_).intersected(inner), inner.topLeft());
     }
     void KeyWishes(DialogKeyControl& key) const override
     {
-        key.wantsArrows = true; // WM_GETDLGCODE: DLGC_WANTARROWS | DLGC_WANTCHARS
+        key.wantsArrows = true;
         key.wantsChars = true;
     }
     bool KeyPress(int key, Qt::KeyboardModifiers, const std::wstring&) override
     {
-        // LISTBOX_HandleKeyDown in a multicolumn list of one row per column: the caret moves, Space toggles
         int caret = caret_;
         switch (key)
         {
@@ -375,7 +349,6 @@ public:
     }
     void MousePress(const QPoint& p, Qt::MouseButton button) override
     {
-        // CDriveListBox: the focus taken, a click outside every cell ignored
         if (!Enabled() || button != Qt::LeftButton)
             return;
         host_.SetFocusToId(id_);
@@ -387,7 +360,7 @@ public:
                 return;
             }
     }
-    void FocusChanged(bool) override { host_.Repaint(); } // LBN_SETFOCUS / KILLFOCUS: InvalidateRect
+    void FocusChanged(bool) override { host_.Repaint(); }
     SalAccessibleNode Accessible(bool focused) const override
     {
         SalAccessibleNode node = QtDialogControl::Accessible(focused);
@@ -421,15 +394,12 @@ private:
     int cellWidth_ = 16;
 };
 
-// the size grip (a scroll bar with SBS_SIZEBOX | SBS_SIZEBOXBOTTOMRIGHTALIGN): the style's size box;
-// a press starts the window's sizing at its bottom (CTreePropHolderDlg's WM_NCHITTEST: vertical only)
 class SizeGrip final : public QtDialogControl
 {
 public:
     using QtDialogControl::QtDialogControl;
     void Paint(QImage& client, bool) const override
     {
-        // WS_CLIPSIBLINGS: the siblings above it (the Help button) keep their pixels
         QImage cell = CopyLogicalRect(client, rect_);
         host_.Painter().SizeGrip(cell, LogicalImageRect(cell));
         QRegion shown(rect_);
@@ -455,14 +425,11 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
                                              int mode, const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(HolderTemplate(catalog,values,owner?qRound(96*owner->devicePixelRatioF()):96), painter, owner,
                    [&catalog, &values, owner](DialogLayout& layout, const QtGdiText& font, const DialogBaseUnits& base) {
-                       // WM_INITDIALOG: the tree as wide as its widest title (every group expanded), the
-                       // window as wide as the tree and the widest page, as tall as the user left it
                        const TreePropMetrics m = TreePropMetricsFor(base);
-                       // the text rectangles' widths (TreeView_GetItemRect with the text only)
                        int widest = 0;
                        for (const PageEntry& entry : PageEntries)
                            widest = std::max(widest, font.PlainWidth(PageTitle(catalog, entry)) + 4);
-                       const int treeWidth = TreePropTreeWidth(widest, m, 17); // SM_CXVSCROLL
+                       const int treeWidth = TreePropTreeWidth(widest, m, 17);
                        const DialogPixelRect page = DialogUnitsToPixels(LargestPage(catalog), base);
                        QScreen* screen = owner != nullptr && owner->window() != nullptr ? owner->window()->screen()
                                                                                          : QGuiApplication::primaryScreen();
@@ -532,7 +499,6 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
         pageOffset_.setX(PaneHScrollOffset(pageOffset_.x(),pageContent_.width(),pageViewport_.width(),Text().Metrics().height,code,pos));
         LayoutPageViewport();
     });
-    // the adjustment ran before the members were made: the tree's width is the laid-out tree's
     if (const QtDialogControl* laidTree = Control(IdTree))
         treeWidth_ = laidTree->Rect().width();
     ReplaceControl<CaptionBar>(IdCaption);
@@ -576,7 +542,6 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
             }
             else
             {
-                // Ellipse uses a half-open GDI rectangle, as does the diagonal LineTo.
                 const int d=size*2/3;
                 for(int yy=0;yy<d;++yy) for(int xx=0;xx<d;++xx)
                 {
@@ -590,7 +555,6 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
                 const QRect labelRect(h, 0, std::max(0, keyX - h - h / 3), h);
                 if (!labelRect.isEmpty())
                 {
-                    // DrawText clips even a glyph's subpixel overhang to the label rectangle.
                     const auto label = DrawTextEndEllipsis(String(catalog_, IDS_CFG_SEARCH_OPEN), labelRect.width(),
                         [this](const std::wstring& text) { return Text().PlainWidth(text); });
                     QImage labelCell = CopyLogicalRect(cell, labelRect);
@@ -602,10 +566,9 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
             if(p.isActive()) p.end();
             QPainter(&image).drawImage(r.topLeft(),cell);
             if(focused) Painter().FocusRect(image,r.adjusted(1,1,-1,-1),r.topLeft()); });
-    tree_->SetIndent(TreePropMetricsFor(BaseUnits()).indent); // TreeView_SetIndent, themed
+    tree_->SetIndent(TreePropMetricsFor(BaseUnits()).indent);
     if (Painter().Colors().dark)
     {
-        // DarkMode_ApplyListTreeThemeRecursive: the input colours, the style's TreeView class
         tree_->SetThemed(false);
         tree_->SetColors(Painter().Colors().window, Painter().Colors().windowText);
     }
@@ -680,7 +643,7 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
             else if(entry.dialog==IDD_CFGPAGE_KEYBOARD)
             {
                 for (const auto& shell : QtPlatformCommandShells().Choices([this](int id) { return String(catalog_, static_cast<std::uint32_t>(id)); }))
-                    for (auto id : KeyboardShellControls) // Windows Terminal's profiles by their names
+                    for (auto id : KeyboardShellControls)
                         searchIndex_.AddOptionValue(idx, id, shell.label);
                 for(auto id:{IDC_SHELL_DEFAULT,IDC_SHELL_CTRL,IDC_SHELL_SHIFT,IDC_SHELL_ALT})
 #ifdef Q_OS_WIN
@@ -702,14 +665,13 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
                      entry.dialog == IDD_CFGPAGE_EDITORS || entry.dialog == IDD_CFGPAGE_DRIVES ||
                      entry.dialog == IDD_CFGPAGE_KEYBOARD || entry.dialog == IDD_CFGPAGE_REGIONAL ||
                      entry.dialog == IDD_CFGPAGE_ARCHIVERSLOCATIONS;
-        // BuildAndMeasureTree: the groups expanded as the configuration left them
         const bool expanded = (pages_.size() == static_cast<size_t>(PageViewersAndEditors) && values_.viewersExpanded) ||
                               (pages_.size() == static_cast<size_t>(PageArchivers) && values_.packersExpanded);
         const int parentItem = page.parent >= 0 ? pages_[static_cast<size_t>(page.parent)].treeItem : -1;
         page.treeItem = tree_->InsertItem(page.title, parentItem, expanded);
         pages_.push_back(page);
     }
-    tree_->SetOnSelecting([this](int) { return ValidatePage(); }); // PSN_KILLACTIVE
+    tree_->SetOnSelecting([this](int) { return ValidatePage(); });
     tree_->SetOnSelected([this](int item) {
         UpdateNavigationScroll();
         for (size_t i = 0; i < pages_.size(); i++)
@@ -721,7 +683,6 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
             }
     });
     tree_->SetOnExpanded([this](int item, bool expanded) {
-        // TVN_ITEMEXPANDED: the group's state kept (*page->Expanded), on OK and Cancel alike
         if (item == pages_[PageViewersAndEditors].treeItem)
             values_.viewersExpanded = expanded;
         if (item == pages_[PageArchivers].treeItem)
@@ -729,8 +690,6 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
         tree_->RevealSelection();
         UpdateNavigationScroll();
     });
-    // CCfgPageHotPath(editMode, editIndex): mode 1 with a slot, its assignment shown (Config->SetW), its
-    // name edited once the page shows; without one the first slot
     if (mode == 1 && values.hotPathEdit >= 0 && values.hotPathEdit < HotPathsCount)
     {
         hotPathEditMode_ = true;
@@ -739,7 +698,6 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
         slot.name = values.hotPathAssigned.name;
         slot.path = values.hotPathAssigned.path;
     }
-    // CCfgPageKeyboard::Transfer (ttDataToWindow): the page's own copy of the shells
     shellDraft_[0] = values.shellDefault;
     std::copy(values.shellShortcuts.begin(), values.shellShortcuts.end(), shellDraft_.begin() + 1);
     int start = Mode(mode);
@@ -751,7 +709,6 @@ QtConfigurationDialog::QtConfigurationDialog(const CLanguageCatalog& catalog, co
     auto* timer=new QTimer(this);
     connect(timer,&QTimer::timeout,this,[this]{if(isVisible()) {RefreshApplyState();PollLongPaths();}});
     timer->start(200);
-    // the height left to the user, never below the tallest page (WM_GETMINMAXINFO: MinWindowSize)
     const auto m=TreePropMetricsFor(BaseUnits());
     const auto largest=DialogUnitsToPixels(LargestPage(catalog_),BaseUnits());
     const auto preferred=TreePropSizeFor(m,treeWidth_,largest.cx,DialogUnitsToPixels({0,0,0,275},BaseUnits()).cy,0,0,1<<20);
@@ -764,8 +721,6 @@ QtConfigurationDialog::~QtConfigurationDialog() = default;
 
 int QtConfigurationDialog::Mode(int mode) const
 {
-    // CConfigurationDlg: 0 the last page, 1 Hot Paths, 2 User Menu, 3 Internal Viewer, 4 Views, 5 Panels,
-    // 6 Drives, 7 Keyboard (Commands > Default Shell...)
     switch (mode)
     {
     case 1: return PageHotPaths;
@@ -788,7 +743,6 @@ void QtConfigurationDialog::SelectPage(int index)
 
 void QtConfigurationDialog::LayoutParts()
 {
-    // LayoutControls for the client's height now
     const TreePropMetrics m = TreePropMetricsFor(BaseUnits());
     const unsigned buttons[]={IdApply,DialogIdCancel,IdOk,IdHelp};
     const auto fit=configuration::FitPropertyLayout(width(),treeWidth_,4,m.buttonWidth,m.buttonHeight,m.buttonGap,
@@ -828,7 +782,6 @@ void QtConfigurationDialog::LayoutPageViewport()
     const auto units=DialogUnitsToPixels({0,0,200,14},BaseUnits());
     const int button=units.cy,gap=std::max(2,button/3);
     const bool planned=configuration::HasPageRows(id);
-    // CConfigurationDlg::MinimumPageContentWidth: the General page no narrower than its longest check box says
     int readable=natural.cx;
     if(id==IDD_CFGPAGE_GENERAL)
     {
@@ -890,7 +843,7 @@ void QtConfigurationDialog::LayoutPageViewport()
                              meta.Class==L"SysListView32" || meta.Class==L"ListBox";
             const bool wideStatic=meta.Class==L"Static" && ((c->Style()&0x1f)==0x10 || src.width()>natural.cx/2);
             const bool group=meta.Class==L"Button" && (c->Style()&15)==7;
-            const bool fullCheck=id==IDD_CFGPAGE_GENERAL && dynamic_cast<QtDialogCheck*>(c)!=nullptr; // StretchFullRowCheckboxes
+            const bool fullCheck=id==IDD_CFGPAGE_GENERAL && dynamic_cast<QtDialogCheck*>(c)!=nullptr;
             const bool stretch=src.right()+1>=natural.cx*9/10 && (field || wideStatic || group || fullCheck);
             const auto b=configuration::AnchorControl({src.x(),src.y(),src.width(),src.height()},
                 layout.Content.Width-natural.cx,0,stretch,!stretch && src.x()>natural.cx*2/3,false,false);
@@ -931,13 +884,12 @@ void QtConfigurationDialog::wheelEvent(QWheelEvent* event)
 {
     if (tree_->Visible() && tree_->Rect().contains(event->position().toPoint()) && navigationScroll_->isVisible() && event->angleDelta().y())
     {
-        // three rows a notch; a trackpad's smaller steps accumulate (PaneWheelLines)
         tree_->SetFirstVisibleRow(tree_->FirstVisibleRow() - PaneWheelLines(treeWheel_, event->angleDelta().y(), 3));
         UpdateNavigationScroll();
         event->accept();
         return;
     }
-    if (WheelToControl(event)) // a list or an edit of the page that scrolls itself takes it first
+    if (WheelToControl(event))
         return;
     if(pageViewport_.contains(event->position().toPoint()) && pageVertical_->isVisible() && event->angleDelta().y())
     {
@@ -1033,7 +985,6 @@ void QtConfigurationDialog::GoToResult(int index,bool focusOption)
     }
     else
     {
-        // browsing shows the setting, the keyboard stays in the results
         if (result.Control)
             for (size_t i = shown_.first; i < shown_.first + shown_.count; ++i)
                 if (ControlAtIndex(i)->Id() == static_cast<std::uint32_t>(result.Control) && ControlAtIndex(i)->Visible())
@@ -1050,7 +1001,7 @@ void QtConfigurationDialog::ClientResized()
     LayoutParts();
     int l=0,t=0,r=0,b=0;
     OwnFrameMargins(l,t,r,b);
-    values_.height=height()+t+b; // the profile keeps outer pixels
+    values_.height=height()+t+b;
 }
 
 void QtConfigurationDialog::ShowPage(int index)
@@ -1059,23 +1010,18 @@ void QtConfigurationDialog::ShowPage(int index)
     if (page.dialog == nullptr)
         return;
     current_ = index;
-    // the page's help (F1, Help): its template's id, the page's HelpID (sheets.cpp:856-884)
     SetHelpId(index >= 0 && static_cast<size_t>(index) < std::size(PageEntries) ? PageEntries[index].dialog : 0);
     pages_[static_cast<size_t>(index)].visited = true;
-    values_.lastPage = index; // Configuration.LastFocusedPage
+    values_.lastPage = index;
     originalBounds_.clear();
     elasticControls_.clear();
     pageOffset_={};
     const QRect area=PageArea();
     const auto natural=DialogUnitsToPixels(page.dialog->Rect,BaseUnits());
-    // SelectPage: the child dialog (#32770) placed right after the tree (SetWindowPos(HTreeView)), its
-    // controls after it; a page visited before keeps its hidden window (gone from where it was, back here)
     if (QtDialogControl* old = pages_[static_cast<size_t>(index)].frame)
         for (size_t i = 0; i < ControlCount(); i++)
             if (ControlAtIndex(i) == old)
                 RemoveControls(i, 1);
-    // the page's window text is its template's caption (the Alternate Viewers page's is "Viewers": PSP_USETITLE names
-    // only its tree item and the caption bar)
     SalLangControl frame = Template("CPropSheetPage", 0, L"#32770", page.dialog->Caption, {"WS_CHILD", "WS_VISIBLE"},
                                    {"WS_EX_CONTROLPARENT"});
     QtDialogControl* pageFrame = InsertControl(IdTree, frame, 0x50000000, QRect(area.topLeft(),QSize(natural.cx,natural.cy)), [this](const DialogControlLayout& item) {
@@ -1142,7 +1088,7 @@ void QtConfigurationDialog::ShowPage(int index)
         IconOverlaysToControls();
     else
         for (size_t i = shown_.first; i < shown_.first + shown_.count; i++)
-            ControlAtIndex(i)->SetEnabled(false); // a page the Qt build does not run yet
+            ControlAtIndex(i)->SetEnabled(false);
     auto& tracked=pages_[index];
     for(size_t i=shown_.first;i<shown_.first+shown_.count;++i)
         originalBounds_.push_back(ControlAtIndex(i)->Rect().translated(-area.topLeft()));
@@ -1163,12 +1109,10 @@ configuration::DraftState QtConfigurationDialog::CaptureDraft() const
     }
     if (current_ == PageKeyboard)
     {
-        // the shells chosen, not their lists' rows (a refresh changes those alone)
         for (const ShellTarget& target : shellDraft_)
             snapshot.Append(static_cast<DWORD>(target.kind), target.profileGuid, target.profileName);
         return snapshot;
     }
-    // the lists' pages: their models; the fields only show the selected row, so choosing another row changes nothing
     if (current_ == PageUserMenu)
     {
         for (const UserMenuItemValue& i : userMenu_)
@@ -1251,7 +1195,7 @@ configuration::DraftState QtConfigurationDialog::CaptureDraft() const
     for(size_t i=shown_.first;i<shown_.first+shown_.count;++i)
     {
         const auto* c=ControlAtIndex(i);
-        if(c->Id()==IDC_LONGPATH_ENABLE && current_==PageGeneral) continue; // Windows' setting, changed at once
+        if(c->Id()==IDC_LONGPATH_ENABLE && current_==PageGeneral) continue;
         if(const auto* check=dynamic_cast<const QtDialogCheck*>(c)) snapshot.Append(c->Id(),check->CheckState());
         else if(const auto* combo=dynamic_cast<const QtDialogListCombo*>(c))
         {
@@ -1267,7 +1211,7 @@ void QtConfigurationDialog::RefreshApplyState()
 {
     if(current_<0) return;
     auto& page=pages_[current_];
-    if(current_==PageColors) ColorsStoreRuleAttributes(); // a box's click alone is not reported
+    if(current_==PageColors) ColorsStoreRuleAttributes();
     page.lastDraft=CaptureDraft();
     const bool dirty=std::any_of(pages_.begin(),pages_.end(),[](const auto& p){return p.applied && p.lastDraft!=*p.applied;});
     if(Control(IdApply)->Enabled()!=dirty) Control(IdApply)->SetEnabled(dirty);
@@ -1361,8 +1305,6 @@ void QtConfigurationDialog::LeavePage()
         ArchiveAssocFromControls();
     if (current_ == PagePackers || current_ == PageUnpackers)
         PackersFromControls();
-    // SetWindowPos(SWP_HIDEWINDOW): the page's window stays, hidden; its controls go with it here (its values
-    // are kept by the page's own copy)
     RemoveControls(shown_.first, shown_.count);
     if (QtDialogControl* frame = pages_[static_cast<size_t>(current_)].frame)
         frame->SetVisible(false);
@@ -1370,11 +1312,8 @@ void QtConfigurationDialog::LeavePage()
     current_ = -1;
 }
 
-// ---- Panels ------------------------------------------------------------------------------------
-
 void QtConfigurationDialog::PanelsToControls()
 {
-    // CCfgPagePanels::Transfer, ttDataToWindow
     auto check = [this](std::uint32_t id, bool on) {
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             box->SetChecked(on);
@@ -1411,7 +1350,6 @@ void QtConfigurationDialog::PanelsToControls()
 
 void QtConfigurationDialog::PanelsFromControls()
 {
-    // CCfgPagePanels::Transfer, ttDataFromWindow
     auto checked = [this](std::uint32_t id, bool& value) {
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             value = box->Checked();
@@ -1424,7 +1362,7 @@ void QtConfigurationDialog::PanelsFromControls()
     checked(IDC_INCLUDEDIRS, panels_.includeDirs);
     checked(IDC_DISABLEDANDD, panels_.useDragDropMinTime);
     int delay = panels_.dragDropMinTime;
-    if (EditNumber(IDE_DRAGDROPDELAY, delay)) // checked by ValidatePage first
+    if (EditNumber(IDE_DRAGDROPDELAY, delay))
         panels_.dragDropMinTime = delay;
     checked(IDC_QUICKSEARCH_ALT, panels_.quickSearchEnterAlt);
     checked(IDE_PRIMARYCTXMENU, panels_.primaryContextMenu);
@@ -1437,8 +1375,6 @@ void QtConfigurationDialog::PanelsFromControls()
     checked(IDC_SORTDIRSBYNAME, panels_.sortDirsByName);
 }
 
-// ---- General ------------------------------------------------------------------------------------
-
 #if defined(_WIN32)
 struct QtConfigurationDialog::LongPaths
 {
@@ -1448,7 +1384,6 @@ struct QtConfigurationDialog::LongPaths
 
 void QtConfigurationDialog::ShowLongPaths()
 {
-    // RefreshLongPathSetting: checked, unchecked, or neither when it cannot be read or does not exist
     if (!longPaths_)
         longPaths_ = std::make_unique<LongPaths>();
     const auto state = longPaths_->model.State = longPaths_->windows.Read();
@@ -1464,7 +1399,7 @@ void QtConfigurationDialog::ShowLongPaths()
 
 void QtConfigurationDialog::ChangeLongPaths()
 {
-    ShowLongPaths(); // the box shows Windows' state, not the click
+    ShowLongPaths();
     if (!longPaths_->model.CanChange())
         return;
     const bool requested = longPaths_->model.State != configuration::LongPathState::Enabled;
@@ -1473,7 +1408,7 @@ void QtConfigurationDialog::ChangeLongPaths()
                         String(catalog_, requested ? IDS_LONGPATH_ENABLED : IDS_LONGPATH_DISABLED) + L"\n\n" + String(catalog_, IDS_LONGPATH_CONFIRM),
                         QtSystemIcon::Question, Painter(), this,
                         [self, requested](int answer) {
-                            if (!self || !self->longPaths_->model.Begin(answer == 6 /* IDYES */, requested))
+                            if (!self || !self->longPaths_->model.Begin(answer == 6  , requested))
                                 return;
                             const DWORD error = self->longPaths_->windows.Begin(reinterpret_cast<HWND>(self->winId()), requested);
                             if (!self)
@@ -1522,7 +1457,6 @@ void QtConfigurationDialog::GeneralToControls()
 {
     LoadProfileChoices();
     ShowLongPaths();
-    // CCfgPageGeneral::Transfer, ttDataToWindow
     auto check = [this](std::uint32_t id, bool on) {
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             box->SetChecked(on);
@@ -1596,7 +1530,6 @@ void QtConfigurationDialog::LoadProfileChoices()
 
 void QtConfigurationDialog::GeneralFromControls()
 {
-    // CCfgPageGeneral::Transfer, ttDataFromWindow
     auto checked = [this](std::uint32_t id, bool& value) {
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             value = box->Checked();
@@ -1624,19 +1557,14 @@ void QtConfigurationDialog::GeneralFromControls()
 
 void QtConfigurationDialog::EnableGeneralControls()
 {
-    // CCfgPageGeneral::EnableControls: the seconds while the tolerance is used (the asynchronous copy:
-    // Windows 7 and later, always here)
     const auto* use = dynamic_cast<const QtDialogCheck*>(Control(IDC_TIMERESOLUTION));
     if (QtDialogControl* seconds = Control(IDE_TIMERESOLUTION))
         seconds->SetEnabled(use != nullptr && use->Checked());
     Repaint();
 }
 
-// ---- History ------------------------------------------------------------------------------------
-
 void QtConfigurationDialog::HistoryToControls()
 {
-    // CCfgPageHistory::Transfer, ttDataToWindow
     auto check = [this](std::uint32_t id, bool on) {
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             box->SetChecked(on);
@@ -1662,7 +1590,6 @@ void QtConfigurationDialog::HistoryFromControls()
 
 void QtConfigurationDialog::EnableHistoryControls()
 {
-    // CCfgPageHistory::EnableControls (common/ConfigHistory.h): a box disabled is unchecked
     ConfigHistoryValues shown;
     HistoryFromControls();
     shown = history_;
@@ -1681,11 +1608,8 @@ void QtConfigurationDialog::EnableHistoryControls()
     Repaint();
 }
 
-// ---- Recycle Bin ----------------------------------------------------------------------------------
-
 void QtConfigurationDialog::RecycleToControls()
 {
-    // CCfgPageSystem::Transfer, ttDataToWindow; WM_INITDIALOG: the mask hints link
     const std::uint32_t radios[] = {IDR_RECYCLE1, IDR_RECYCLE2, IDR_RECYCLE3};
     if (recycle_.useRecycleBin >= 0 && recycle_.useRecycleBin <= 2)
         if (QtDialogControl* radio = Control(radios[recycle_.useRecycleBin]))
@@ -1712,16 +1636,12 @@ void QtConfigurationDialog::RecycleFromControls()
     for (int mode = 0; mode < 3; mode++)
         if (const auto* radio = dynamic_cast<const QtDialogCheck*>(Control(radios[mode])); radio != nullptr && radio->Checked())
             recycle_.useRecycleBin = mode;
-    // the masks count only in their own mode; unused ones are not checked, so not kept either
     if (const QtDialogControl* masks = Control(IDE_RECYCLEMASKS); masks != nullptr && recycle_.useRecycleBin == 2)
         recycle_.masks = masks->Text();
 }
 
-// ---- Main Window ---------------------------------------------------------------------------------
-
 void QtConfigurationDialog::MainWindowToControls()
 {
-    // CCfgPageMainWindow::Transfer, ttDataToWindow
     auto check = [this](std::uint32_t id, bool on) {
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             box->SetChecked(on);
@@ -1799,14 +1719,13 @@ void QtConfigurationDialog::ConfigurationFontPreview()
 
 void QtConfigurationDialog::PanelFontPreview()
 {
-    // LoadControls: the chosen font, else the system's, drawn at the field's own size
     auto* field = dynamic_cast<QtDialogEdit*>(Control(IDE_PANELFONT));
     if (!field)
         return;
     const auto& font = appearance_.panelFont.custom ? appearance_.panelFont.font : values_.systemPanelFont;
     const auto current = QtConfigurationFont(displayedFont_, qRound(devicePixelRatioF() * 96), catalog_.LangId());
     field->SetFont(QtDialogFont(font.face, current.Size, font.weight, font.italic != 0));
-    auto described = font; // the size in points
+    auto described = font;
     described.height = -configuration::FontPoints(font.height, qRound(devicePixelRatioF() * 96));
     field->SetText(sally::viewer::ViewerFontDescription(String(catalog_, IDS_FONTDESCRIPTION), described,
                                                         String(catalog_, appearance_.panelFont.custom ? IDS_FONTDESCRIPTION_CST
@@ -1834,7 +1753,6 @@ void QtConfigurationDialog::ConfigurationFontMenu(bool panel)
         }
         else if (id == 2 && self->chooseFont_)
         {
-            // a first panel font starts from the system's
             const bool fresh = panel && setting().font == configuration::FontSetting().font;
             self->chooseFont_(fresh ? self->values_.systemPanelFont : setting().font, false, [self, setting, show](const auto& font) {
                 if (self && self->current_ == PageAppearance)
@@ -1851,10 +1769,6 @@ void QtConfigurationDialog::ConfigurationFontMenu(bool panel)
 
 void QtConfigurationDialog::AppearanceToControls()
 {
-    // CCfgPageAppearance::Transfer, ttDataToWindow (dialogs_plugins_manager.cpp:2858-2889): the Theme's "Light",
-    // "Dark", "System" and the mode, Single click, Full row select and Highlight focused row, the thumbnails' size
-    // (EM_LIMITTEXT 4), the information line's content (checked at OK: ValidatePage). The icon tincture, the panel caption and its
-    // maximize button, the panel font and the application's icon
     const auto choices = [this](std::uint32_t id, std::vector<std::wstring> labels, int selected) {
         if (auto* combo = dynamic_cast<QtDialogListCombo*>(Control(id)))
         {
@@ -1882,7 +1796,7 @@ void QtConfigurationDialog::AppearanceToControls()
         });
     }
     if (auto* box = dynamic_cast<QtDialogCheck*>(Control(IDC_SINGLECLICK)))
-        box->SetChecked(appearance_.singleClick); // Configuration.SingleClick
+        box->SetChecked(appearance_.singleClick);
     if (auto* box = dynamic_cast<QtDialogCheck*>(Control(IDC_FULLROWSELECT)))
         box->SetChecked(appearance_.fullRowSelect);
     if (auto* box = dynamic_cast<QtDialogCheck*>(Control(IDC_FULLROWHIGHLIGHT)))
@@ -1895,18 +1809,17 @@ void QtConfigurationDialog::AppearanceToControls()
         box->SetChecked(appearance_.panelCaption);
     if (auto* box = dynamic_cast<QtDialogCheck*>(Control(IDC_PANELZOOM)))
         box->SetChecked(appearance_.panelZoom);
-    // MainWindowIcons (native's list shows each icon before its name)
     choices(IDC_TITLEBAR_ICON_INDEX, {String(catalog_, IDS_SALAMANDERICON_DEFAULT), String(catalog_, IDS_SALAMANDERICON_RED),
                                       String(catalog_, IDS_SALAMANDERICON_GREEN), String(catalog_, IDS_SALAMANDERICON_BLUE),
                                       String(catalog_, IDS_APPLICATIONICON_BLUE), String(catalog_, IDS_APPLICATIONICON_GECKO)},
             values_.mainWindowIconIndex);
     if (auto* browse = dynamic_cast<QtDialogPushButton*>(Control(IDC_INFOLINEBROWSE)))
-        browse->SetSallyButton(QtDialogPushButton::SallyRightArrow); // ChangeToArrowButton
+        browse->SetSallyButton(QtDialogPushButton::SallyRightArrow);
     ConfigurationFontPreview();
     PanelFontPreview();
     if (QtDialogControl* size = Control(IDC_THUMBNAILSIZE))
         size->SetText(std::to_wstring(appearance_.thumbnailSize));
-    if (QtDialogControl* line = Control(IDC_INFOLINECONTENT)) // ti.EditLineW (:2878)
+    if (QtDialogControl* line = Control(IDC_INFOLINECONTENT))
         line->SetText(appearance_.infoLineContent);
     if (auto* mode = dynamic_cast<QtDialogListCombo*>(Control(IDC_THEME_MODE)))
     {
@@ -1930,7 +1843,7 @@ Sally::Artwork::IdentityStyle QtConfigurationDialog::IdentityFromControls() cons
     if (const QtDialogControl* shade = Control(IDC_IDENTITY_SHADE))
         if (const std::wstring text = shade->Text(); !text.empty() && text.size() < 6 &&
                                                      std::all_of(text.begin(), text.end(), [](wchar_t c) { return c >= L'0' && c <= L'9'; }))
-            style.Shade = static_cast<int>(std::wcstol(text.c_str(), nullptr, 10)); // out of range: Normalize's default
+            style.Shade = static_cast<int>(std::wcstol(text.c_str(), nullptr, 10));
     Sally::Artwork::Normalize(style);
     return style;
 }
@@ -1940,7 +1853,6 @@ void QtConfigurationDialog::AppearanceFromControls()
     appearance_.identity = IdentityFromControls();
     if (auto* box=dynamic_cast<QtDialogCheck*>(Control(IDC_SHOWTABBAR)))
         values_.showTabs=box->Checked();
-    // ttDataFromWindow: CB_GETCURSEL, anything else Light
     if (auto* mode = dynamic_cast<QtDialogListCombo*>(Control(IDC_THEME_MODE)))
         appearance_.themeMode = ConfigNormalizeThemeMode(mode->Selected());
     if (auto* box = dynamic_cast<QtDialogCheck*>(Control(IDC_SINGLECLICK)))
@@ -1957,25 +1869,18 @@ void QtConfigurationDialog::AppearanceFromControls()
         appearance_.panelZoom = box->Checked();
     if (auto* icon = dynamic_cast<QtDialogListCombo*>(Control(IDC_TITLEBAR_ICON_INDEX)))
         values_.mainWindowIconIndex = std::max(0, icon->Selected());
-    // ti.EditLine's number (wcstol: no digits 0), then THUMBNAIL_SIZE_MIN..MAX (:2879-2882)
     if (QtDialogControl* size = Control(IDC_THUMBNAILSIZE))
         appearance_.thumbnailSize = ConfigClampThumbnailSize(static_cast<int>(std::wcstol(size->Text().c_str(), nullptr, 10)));
     if (QtDialogControl* line = Control(IDC_INFOLINECONTENT))
         appearance_.infoLineContent = line->Text();
 }
 
-// ---- Colors ------------------------------------------------------------------------------------
-
 void QtConfigurationDialog::ColorsToControls()
 {
-    // CCfgPageColors::Transfer, ttDataToWindow: "Scheme" with Sally, Windows Explorer, Norton Commander, DOS Navigator
-    // and Custom, the current one selected; "Item" with the seven groups, the first selected; LoadColors
-    // (dialogs_highlight_registry.cpp:3312-3342). The highlighting rules are not run by the Qt build yet: shown as
-    // native's template, greyed
     for (size_t i = shown_.first; i < shown_.first + shown_.count; i++)
         ControlAtIndex(i)->SetEnabled(false);
-    for (std::uint32_t id : {static_cast<std::uint32_t>(IDC_C_SCHEME), 1150u /* Scheme */, static_cast<std::uint32_t>(IDC_C_ITEM),
-                             1151u /* Item */})
+    for (std::uint32_t id : {static_cast<std::uint32_t>(IDC_C_SCHEME), 1150u  , static_cast<std::uint32_t>(IDC_C_ITEM),
+                             1151u  })
         if (QtDialogControl* c = Control(id))
             c->SetEnabled(true);
     if (auto* scheme = dynamic_cast<QtDialogListCombo*>(Control(IDC_C_SCHEME)))
@@ -1986,7 +1891,6 @@ void QtConfigurationDialog::ColorsToControls()
         scheme->SetItems(std::move(labels));
         scheme->SetSelected(colors_.scheme <= 4 ? static_cast<int>(colors_.scheme) : 4);
         scheme->SetSelChange([this](int index) {
-            // CBN_SELCHANGE: the buttons show the chosen scheme's colours
             colors_.scheme = index >= 0 && index <= 3 ? static_cast<DWORD>(index) : 4;
             ColorsShowButtons();
         });
@@ -2003,7 +1907,6 @@ void QtConfigurationDialog::ColorsToControls()
             ColorsShowButtons();
         });
     }
-    // CColorArrowButton: each a colour sample with its menu arrow (as the Viewer page's)
     for (std::uint32_t id : {std::uint32_t(IDC_C_ITEM1_C), std::uint32_t(IDC_C_ITEM2_C), std::uint32_t(IDC_C_ITEM3_C),
                              std::uint32_t(IDC_C_ITEM4_C), std::uint32_t(IDC_C_ITEM5_C)})
         if (auto* button = dynamic_cast<QtDialogPushButton*>(Control(id)))
@@ -2022,13 +1925,10 @@ SalRgb RgbOf(DWORD c)
     return {static_cast<unsigned char>(c & 0xFF), static_cast<unsigned char>((c >> 8) & 0xFF),
             static_cast<unsigned char>((c >> 16) & 0xFF)};
 }
-} // namespace
+}
 
 void QtConfigurationDialog::ColorsShowButtons()
 {
-    // LoadColors: the group's labels and buttons (a button without a label hidden), each button showing its colours
-    // from the selected scheme's table (Custom: the working colours), each as the panels draw it (an automatic colour
-    // in the dark theme its dark default: ResolvePanelColor)
     const sally::colors::SchemeTable* predefined = sally::colors::PredefinedScheme(colors_.scheme);
     const sally::colors::SchemeTable& table = predefined != nullptr ? *predefined : colors_.user;
     const bool dark = Painter().Colors().dark;
@@ -2064,10 +1964,6 @@ void QtConfigurationDialog::ColorsShowButtons()
 
 void QtConfigurationDialog::ColorsButtonMenu(int index)
 {
-    // the button's menu (dialogs_highlight_registry.cpp:3649-3801): a single colour's Custom color... / Automatic
-    // color; a pair's the same for the text, a separator, the same for the background; checked the colour's kind,
-    // "Automatic" greyed where the item has none (unless checked). A command first makes the scheme Custom
-    // (to-custom), then Custom opens ChooseColor, Automatic sets the flag (common/ui/ColorsPageModel.h)
     const QtDialogControl* button = Control(ColorItemButtons[index]);
     if (!openCheckMenu_ || button == nullptr)
         return;
@@ -2093,7 +1989,6 @@ void QtConfigurationDialog::ColorsButtonMenu(int index)
     openCheckMenu_(rows, r, [self, spec](unsigned id) {
         if (self == nullptr || id == 0 || self->current_ != PageColors)
             return;
-        // to-custom only when a colour really changes: the working colours from the predefined scheme, Custom selected
         const auto apply = [self, spec](sally::colors::ColorCommand command, DWORD rgb) {
             if (sally::colors::ApplyToScheme(self->colors_.scheme, self->colors_.user.data(), spec, command, rgb))
                 if (auto* scheme = dynamic_cast<QtDialogListCombo*>(self->Control(IDC_C_SCHEME)))
@@ -2125,11 +2020,9 @@ void QtConfigurationDialog::ColorsButtonMenu(int index)
 
 void QtConfigurationDialog::ColorsFromControls()
 {
-    // ttDataFromWindow: CB_GETCURSEL - 0-3 a predefined scheme, else Custom (UserColors); the Custom colours are
-    // left as they are (dialogs_highlight_registry.cpp:3348-3360); a rule's line being edited ends first
     if (auto* list = dynamic_cast<QtDialogListBox*>(Control(IDC_C_LIST)); list != nullptr && list->Editing())
         list->EndEdit(true);
-    ColorsStoreRuleAttributes(); // StoreMasks on OK
+    ColorsStoreRuleAttributes();
     if (auto* scheme = dynamic_cast<QtDialogListCombo*>(Control(IDC_C_SCHEME)))
     {
         const int index = scheme->Selected();
@@ -2139,19 +2032,16 @@ void QtConfigurationDialog::ColorsFromControls()
 
 namespace
 {
-// the attributes' three-state boxes and their FILE_ATTRIBUTE_* bits (CCfgPageColors::LoadMasks / StoreMasks)
 constexpr std::pair<std::uint32_t, DWORD> RuleAttributeBoxes[] = {
     {IDC_C_ARCHIVE, 0x00000020}, {IDC_C_READONLY, 0x00000001}, {IDC_C_HIDDEN, 0x00000002}, {IDC_C_SYSTEM, 0x00000004},
     {IDC_C_COMPRESSED, 0x00000800}, {IDC_C_ENCRYPTED, 0x00004000}, {IDC_C_DIRECTORY, 0x00000010}};
 constexpr std::uint32_t RuleLabels[5] = {IDC_C_MASK1_L, IDC_C_MASK2_L, IDC_C_MASK3_L, IDC_C_MASK4_L, IDC_C_MASK5_L};
 constexpr std::uint32_t RuleButtonIds[5] = {IDC_C_MASK1_C, IDC_C_MASK2_C, IDC_C_MASK3_C, IDC_C_MASK4_C, IDC_C_MASK5_C};
-constexpr int BoxUnchecked = 0, BoxChecked = 1, BoxDontCare = 2; // BST_UNCHECKED, BST_CHECKED, BST_INDETERMINATE
-} // namespace
+constexpr int BoxUnchecked = 0, BoxChecked = 1, BoxDontCare = 2;
+}
 
 void QtConfigurationDialog::ColorsRulesToControls()
 {
-    // the rules' edit list box (CEditListBox, the header's Modify / New / Delete / Up / Down over "Masks Priority
-    // List:"), a row per rule and the empty one; the first selected; LoadMasks, EnableControls (:3335-3344)
     colorsRuleLoading_ = true;
     auto* list = ReplaceControl<QtDialogListBox>(IDC_C_LIST);
     auto* header = ReplaceControl<QtDialogToolbarHeader>(IDC_C_LIST_HEADER);
@@ -2171,12 +2061,10 @@ void QtConfigurationDialog::ColorsRulesToControls()
     list->SetDrawRow([this](QImage& image, const QRect& r, int row, bool selected, bool focused) {
         AssociationDrawRow(image, r, row, selected, focused);
     });
-    // the line's text as its name (native's list box gives MSAA each line's text); the empty line unnamed
     list->SetRowName([this](int row) { return AssociationRowText(row).value_or(std::wstring()); });
     list->SetSelChange([this](int) {
         ColorsLoadRule();
     });
-    // CEditListBox's drag list: a rule's line (not the empty one) dragged and dropped onto another moves it there
     list->SetDragList(
         [this](int row) {
             colorsRuleDragFrom_ = row >= 0 && row < static_cast<int>(colors_.rules.size()) ? row : -1;
@@ -2184,20 +2072,17 @@ void QtConfigurationDialog::ColorsRulesToControls()
         },
         [](const QPoint&) {},
         [this, list](const QPoint&) {
-            // the row in the list's own terms (the point is the dialog's, the list is nested in the page); below the
-            // rules (the empty line, past the end) the last place; the same row: a plain click, nothing moves
             const int to = list->DropRow();
             const int count = static_cast<int>(colors_.rules.size());
             ColorsRuleMoveTo(colorsRuleDragFrom_, to < 0 || to >= count ? count - 1 : to);
             colorsRuleDragFrom_ = -1;
         });
     list->SetOnKey([this, list](int key, Qt::KeyboardModifiers modifiers, const std::wstring& typed) {
-        // CEditListBox's WM_KEYDOWN (F2 edits, Insert a new line, Delete) and WM_CHAR (a character starts the edit)
         if (key == Qt::Key_F2)
             ColorsRuleEdit(std::wstring());
         else if (key == Qt::Key_Insert)
         {
-            list->SetCurSel(static_cast<int>(colors_.rules.size())); // OnNew: the empty row
+            list->SetCurSel(static_cast<int>(colors_.rules.size()));
             ColorsLoadRule();
             ColorsRuleEdit(std::wstring());
         }
@@ -2213,8 +2098,6 @@ void QtConfigurationDialog::ColorsRulesToControls()
         return true;
     });
     list->SetOnEndEdit([this, list](int row, const std::wstring* text) {
-        // the empty row's text a new rule (CHighlightMasksItem(): every attribute don't care, every colour "Don't
-        // change"), another row's its masks
         if (text != nullptr && row >= 0)
         {
             if (row >= static_cast<int>(colors_.rules.size()))
@@ -2231,17 +2114,17 @@ void QtConfigurationDialog::ColorsRulesToControls()
     header->SetOnButton([this, list](int button) {
         if (FocusedId() != IDC_C_LIST)
             SetFocusToId(IDC_C_LIST);
-        if (button == 1) // TLBHDR_MODIFY
+        if (button == 1)
             ColorsRuleEdit(std::wstring());
-        else if (button == 2) // TLBHDR_NEW
+        else if (button == 2)
         {
             list->SetCurSel(static_cast<int>(colors_.rules.size()));
             ColorsLoadRule();
             ColorsRuleEdit(std::wstring());
         }
-        else if (button == 3) // TLBHDR_DELETE
+        else if (button == 3)
             ColorsRuleDelete();
-        else if (button == 5 || button == 6) // TLBHDR_UP, TLBHDR_DOWN
+        else if (button == 5 || button == 6)
             ColorsRuleMove(button == 5);
         Repaint();
     });
@@ -2252,7 +2135,7 @@ void QtConfigurationDialog::ColorsRulesToControls()
         if (QtDialogControl* label = Control(RuleLabels[i]))
             label->SetText(String(catalog_, static_cast<std::uint32_t>(sally::colors::RuleButtonLabels[i])));
     for (std::uint32_t id : {static_cast<std::uint32_t>(IDC_C_LIST), static_cast<std::uint32_t>(IDC_C_LIST_HEADER),
-                             1152u /* When name agrees... */, 1153u, 1154u /* the group's title */, 1155u /* the note */})
+                             1152u  , 1153u, 1154u  , 1155u  })
         if (QtDialogControl* c = Control(id))
             c->SetEnabled(true);
     list->SetCurSel(0);
@@ -2269,7 +2152,6 @@ int QtConfigurationDialog::ColorsRuleSelected() const
 
 void QtConfigurationDialog::ColorsRuleEdit(const std::wstring& typed)
 {
-    // OnBeginEdit: the selected rule's masks (the empty row: nothing), all selected; a typed character replaces them
     auto* list = dynamic_cast<QtDialogListBox*>(Control(IDC_C_LIST));
     if (list == nullptr || list->Selected() < 0)
         return;
@@ -2287,7 +2169,7 @@ void QtConfigurationDialog::ColorsRuleDelete()
         return;
     ColorsStoreRuleAttributes();
     colors_.rules.erase(colors_.rules.begin() + index);
-    colorsRuleShown_ = -1; // the boxes' rule is gone: nothing to keep when the next one loads
+    colorsRuleShown_ = -1;
     list->DeleteRow(index);
     list->SetCurSel(index);
     ColorsLoadRule();
@@ -2301,8 +2183,6 @@ void QtConfigurationDialog::ColorsRuleMove(bool up)
 
 void QtConfigurationDialog::ColorsRuleMoveTo(int from, int to)
 {
-    // Alt+Up/Down, the header's Up/Down, a dragged line (CEditListBox's drag list): the rule taken out and put in at
-    // 'to', selected there; its boxes kept first (the indexes change under them)
     auto* list = dynamic_cast<QtDialogListBox*>(Control(IDC_C_LIST));
     const int count = static_cast<int>(colors_.rules.size());
     if (list == nullptr || from < 0 || from >= count || to < 0 || to >= count || to == from)
@@ -2319,10 +2199,6 @@ void QtConfigurationDialog::ColorsRuleMoveTo(int from, int to)
 
 void QtConfigurationDialog::ColorsLoadRule()
 {
-    // LoadMasks and EnableControls: the selected rule's attributes in the three-state boxes (valid: checked when set,
-    // unchecked when clear; not valid: don't care) and its five buttons; with no rule (the empty row) both disabled.
-    // The rule shown until now keeps its boxes first (StoreMasks on LBN_SELCHANGE: a box's click alone is not
-    // reported to the page)
     ColorsStoreRuleAttributes();
     colorsRuleLoading_ = true;
     const int index = ColorsRuleSelected();
@@ -2363,8 +2239,6 @@ void QtConfigurationDialog::ColorsLoadRule()
 
 void QtConfigurationDialog::ColorsStoreRuleAttributes()
 {
-    // StoreMasks: a box checked sets the bit, unchecked clears it, don't care leaves it out of the valid ones; into
-    // the rule the boxes show
     const int index = colorsRuleShown_;
     if (colorsRuleLoading_ || index < 0 || index >= static_cast<int>(colors_.rules.size()))
         return;
@@ -2380,10 +2254,6 @@ void QtConfigurationDialog::ColorsStoreRuleAttributes()
 
 void QtConfigurationDialog::ColorsRuleButtonMenu(int index)
 {
-    // a rule's button (:3706-3801): Custom color of text... / Don't change color of text (the Highlighted part's:
-    // Automatic color of text), a separator, the background's two; nothing greyed. A command first makes the scheme
-    // Custom (to-custom runs for the rule buttons too: question/dlg-sally-cfgpage-colors/1), then Custom opens
-    // ChooseColor, Don't change sets the flag (common/ui/HighlightRulesModel.h)
     const QtDialogControl* button = Control(RuleButtonIds[index]);
     const int rule = ColorsRuleSelected();
     if (!openCheckMenu_ || button == nullptr || rule < 0)
@@ -2401,7 +2271,6 @@ void QtConfigurationDialog::ColorsRuleButtonMenu(int index)
     openCheckMenu_(rows, r, [self, index, rule](unsigned id) {
         if (self == nullptr || id == 0 || self->current_ != PageColors || rule >= static_cast<int>(self->colors_.rules.size()))
             return;
-        // a rule's colours are its own: the panels' scheme and custom colours stay as they are
         const auto command = static_cast<sally::colors::ColorCommand>(id);
         sally::colors::HighlightRule& target = self->colors_.rules[static_cast<size_t>(rule)];
         if (command == sally::colors::DontChangeFg || command == sally::colors::DontChangeBk)
@@ -2445,43 +2314,37 @@ void QtConfigurationDialog::MainWindowFromControls()
 
 void QtConfigurationDialog::EnableMainWindowControls()
 {
-    // CCfgPageMainWindow::EnableControls
     const auto* use = dynamic_cast<const QtDialogCheck*>(Control(IDC_TITLEBAR_PREFIX));
     if (QtDialogControl* prefix = Control(IDC_TITLEBAR_PREFIX_TEXT))
         prefix->SetEnabled(ConfigMainWindowPrefixEnabled(use != nullptr && use->Checked()));
     Repaint();
 }
 
-// ---- Confirmations -----------------------------------------------------------------------------
-
 void QtConfigurationDialog::ConfirmationsToControls()
 {
-    // WM_INITDIALOG: the tree (CMyTreeView) with its images - CreateCheckboxImagelist's unchecked and checked
-    // boxes (the style's glyph centred in a 16-pixel cell of the window's colour), the warning and question
-    // icons - then InitTree, the first question selected, the elastic layout; Transfer
     auto* tree = ReplaceControl<QtDialogTree>(IDC_CNFRM_TREE);
     if (tree == nullptr)
         return;
     tree->SetNested(true);
     tree->SetPlain(true);
     const QtControlColors& c = Painter().Colors();
-    if (c.dark) // DarkMode_ApplyListTreeThemeRecursive: the input colours
+    if (c.dark)
         tree->SetColors(c.window, c.windowText);
     const SalRgb back = c.window;
     std::vector<QImage> images;
     for (bool checked : {false, true})
     {
         QImage cell(16, 16, QImage::Format_RGB32);
-        cell.fill(QColor(c.systemWindow.R, c.systemWindow.G, c.systemWindow.B)); // COLOR_WINDOW
+        cell.fill(QColor(c.systemWindow.R, c.systemWindow.G, c.systemWindow.B));
         QtCheckLook look;
         look.checked = checked;
         const QSize glyph = Painter().CheckGlyphSize(look);
         Painter().CheckGlyph(cell, QRect((16 - glyph.width()) / 2, (16 - glyph.height()) / 2, glyph.width(), glyph.height()), look);
         images.push_back(cell);
     }
-    for (QtSystemIcon icon : {QtSystemIcon::Exclamation, QtSystemIcon::Question}) // IDI_EXCLAMATION, IDI_QUESTION
+    for (QtSystemIcon icon : {QtSystemIcon::Exclamation, QtSystemIcon::Question})
     {
-        QImage drawn; // LoadIconWithScaleDown (16), ImageList_AddIcon, ImageList_DrawEx over the tree's colour
+        QImage drawn;
         if (!QtDrawImageListSystemIcon(icon, 16, back, drawn))
         {
             drawn = QImage(16, 16, QImage::Format_RGB32);
@@ -2516,10 +2379,9 @@ void QtConfigurationDialog::ConfirmationsToControls()
     }
     tree->Select(confirmationSelected_ >= 0 ? confirmationSelected_ : confirmationItems_.front());
     tree->SetOnSelected([this](int item) { confirmationSelected_ = item; });
-    // TVN_SELCHANGED by the mouse, NM_CLICK and NM_DBLCLK on the selected item: ChangeSelected
     tree->SetOnItemClick([this](int item) { ConfirmationToggle(item); });
     tree->SetOnChar([this, tree](const std::wstring& typed) {
-        if (typed != L" ") // WM_USER_CHAR: Space toggles; the others are not the tree's either (no letter search)
+        if (typed != L" ")
             return true;
         ConfirmationToggle(tree->Selected());
         return true;
@@ -2529,7 +2391,6 @@ void QtConfigurationDialog::ConfirmationsToControls()
 
 void QtConfigurationDialog::ConfirmationToggle(int treeItem)
 {
-    // ChangeSelected: a question's check turned over (a group's row has none)
     auto* tree = dynamic_cast<QtDialogTree*>(Control(IDC_CNFRM_TREE));
     for (size_t i = 0; tree != nullptr && i < confirmationItems_.size(); i++)
         if (confirmationItems_[i] == treeItem)
@@ -2541,12 +2402,8 @@ void QtConfigurationDialog::ConfirmationToggle(int treeItem)
         }
 }
 
-// ---- Hot Paths ---------------------------------------------------------------------------------
-
 void QtConfigurationDialog::ApplyElasticLayout()
 {
-    // CElasticLayout::LayoutCtrls: the controls below the resized ones' lowest bottom (SplitY) keep their
-    // distance from the page's bottom (the envelope of them pinned to it), the resized ones take the rest
     std::vector<QtDialogControl*> grown;
     for (std::uint32_t id : elasticControls_)
         if (QtDialogControl* control = Control(id))
@@ -2586,8 +2443,6 @@ void QtConfigurationDialog::ApplyElasticLayout()
 
 void QtConfigurationDialog::HotPathsToControls()
 {
-    // WM_INITDIALOG: the list (full row select, check boxes; Name and Hot Key), the header above it with
-    // Modify, Delete, Up and Down, the browse arrow, the elastic layout; then Transfer
     hotPathLoading_ = true;
     auto* list = ReplaceControl<QtDialogListView>(IDC_HOTPATH_LIST);
     auto* header = ReplaceControl<QtDialogToolbarHeader>(IDC_HOTPATH_HEADER);
@@ -2602,7 +2457,7 @@ void QtConfigurationDialog::HotPathsToControls()
     ElasticLayout(IDC_HOTPATH_LIST);
     list->SetFullRowSelect(true);
     list->SetCheckBoxes(true);
-    list->SetEnterToOwner(false); // Enter is the dialog's (OK)
+    list->SetEnterToOwner(false);
     list->InsertColumn(String(catalog_, IDS_HOTPATH_NAME), false);
     list->InsertColumn(String(catalog_, IDS_HOTPATH_HOTKEY), false);
     list->SetColumnWidth(0, 1);
@@ -2618,19 +2473,16 @@ void QtConfigurationDialog::HotPathsToControls()
     list->SetItemCount(HotPathsCount);
     for (int i = 0; i < HotPathsCount; i++)
         list->SetItemChecked(i, hotPaths_.items[static_cast<size_t>(i)].visible);
-    // the Name column the client's width, Hot Key the rest (LVSCW_AUTOSIZE_USEHEADER of the last column),
-    // then Name the client less it
     const int client = list->RowsWidth();
     list->SetColumnWidth(0, client);
     list->SetColumnWidth(1, -2);
     list->SetColumnWidth(0, client - list->ColumnWidth(1));
     list->SetItemState(hotPathSelected_, true, true);
     if (auto* browse = dynamic_cast<QtDialogPushButton*>(Control(IDC_HOTPATH_BROWSE)))
-        browse->SetSallyButton(QtDialogPushButton::SallyRightArrow); // ChangeToArrowButton
+        browse->SetSallyButton(QtDialogPushButton::SallyRightArrow);
     if (auto* autoConfig = dynamic_cast<QtDialogCheck*>(Control(IDC_HOTPATH_AUTOCONFIG)))
         autoConfig->SetChecked(hotPaths_.autoConfig);
     list->SetOnChanged([this, list] {
-        // LVN_ITEMCHANGED: a newly selected slot's path loaded, the header's buttons
         if (hotPathLoading_)
             return;
         int selected = -1;
@@ -2650,7 +2502,6 @@ void QtConfigurationDialog::HotPathsToControls()
         HotPathEnableHeader();
     });
     list->SetOnEndLabelEdit([this](int item, const std::wstring* text) {
-        // LVN_ENDLABELEDIT: the name cleaned, an empty one clearing the path
         hotPathLabelEdit_ = false;
         if (text != nullptr)
         {
@@ -2661,7 +2512,6 @@ void QtConfigurationDialog::HotPathsToControls()
         HotPathEnableHeader();
     });
     list->SetOnKeyDown([this, list](int key, Qt::KeyboardModifiers modifiers) {
-        // LVN_KEYDOWN: F2 edits the name, Delete clears the slot, Alt+Up and Alt+Down move it, Insert edits
         const int index = hotPathSelected_;
         if (key == Qt::Key_F2)
         {
@@ -2689,27 +2539,25 @@ void QtConfigurationDialog::HotPathsToControls()
         return false;
     });
     list->SetOnChar([this, list](const std::wstring& typed) {
-        // WM_USER_CHAR: a character starts editing the name with it
         if (hotPathLabelEdit_)
             return false;
         list->EditLabel(hotPathSelected_);
         list->TypeIntoEdit(typed);
         return true;
     });
-    list->SetOnDoubleClick([this, list](int) { list->EditLabel(hotPathSelected_); }); // CMyListView's WM_LBUTTONDBLCLK
+    list->SetOnDoubleClick([this, list](int) { list->EditLabel(hotPathSelected_); });
     header->SetOnButton([this, list](int button) {
-        // the header's commands: the focus to the list first
         if (FocusedId() != IDC_HOTPATH_LIST)
             SetFocusToId(IDC_HOTPATH_LIST);
-        if (button == 1) // TLBHDR_MODIFY
+        if (button == 1)
             list->EditLabel(hotPathSelected_);
-        else if (button == 3) // TLBHDR_DELETE
+        else if (button == 3)
         {
             ConfigHotPathClear(hotPaths_, hotPathSelected_);
             HotPathLoadControls();
             HotPathEnableHeader();
         }
-        else if (button == 5 || button == 6) // TLBHDR_UP, TLBHDR_DOWN
+        else if (button == 5 || button == 6)
             HotPathMove(button == 5);
         Repaint();
     });
@@ -2718,7 +2566,6 @@ void QtConfigurationDialog::HotPathsToControls()
     HotPathEnableHeader();
     if (hotPathEditMode_)
     {
-        // WM_PAINT's "horrible mess": once the dialog shows, the list focused and the slot's name in edit
         hotPathEditMode_ = false;
         QPointer<QtConfigurationDialog> self(this);
         QTimer::singleShot(0, this, [self] {
@@ -2741,7 +2588,6 @@ void QtConfigurationDialog::HotPathsFromControls()
 
 void QtConfigurationDialog::HotPathLoadControls()
 {
-    // LoadControls: the selected slot's path into Path; EnableControls: Path and its button for a named slot
     hotPathLoading_ = true;
     const int index = hotPathSelected_;
     if (auto* path = dynamic_cast<QtDialogEdit*>(Control(IDC_HOTPATH_PATH)))
@@ -2762,7 +2608,6 @@ void QtConfigurationDialog::HotPathEnableHeader()
 
 void QtConfigurationDialog::HotPathMove(bool up)
 {
-    // OnMove: the slot swapped with its neighbour (its check with it), the selection following it
     auto* list = dynamic_cast<QtDialogListView*>(Control(IDC_HOTPATH_LIST));
     if (list == nullptr)
         return;
@@ -2784,8 +2629,6 @@ void QtConfigurationDialog::HotPathMove(bool up)
 
 void QtConfigurationDialog::PathBrowseMenu(std::uint32_t buttonId, std::uint32_t editId)
 {
-    // TrackExecuteMenu(HotPathItems / CommandExecutes): Browse... replaces the path, the directories' variables replace the
-    // selection, an environment variable's brackets with the caret between them
     const QtDialogControl* button = Control(buttonId);
     if (!openMenu_ || button == nullptr)
         return;
@@ -2836,14 +2679,12 @@ void QtConfigurationDialog::PathBrowseMenu(std::uint32_t buttonId, std::uint32_t
         const int caret = path->SelectionEnd();
         self->EditUpdated(editId);
         self->SetFocusToId(editId);
-        path->SetEditSelection(caret, caret); // SetFocus selects nothing: between the brackets
+        path->SetEditSelection(caret, caret);
         self->Repaint(); });
 }
 
 void QtConfigurationDialog::ExecuteMenu(std::uint32_t buttonId)
 {
-    // TrackExecuteMenu of the User Menu, Viewers and Editors pages: the arrow's rows at its right top; a variable takes the
-    // place of the edit's selection, a browsed file that of the whole text, its $ doubled (EIF_BROWSE_TEMPLATE)
     const QtDialogControl* button = Control(buttonId);
     if (!openRows_ || button == nullptr)
         return;
@@ -2910,18 +2751,15 @@ void QtConfigurationDialog::ExecuteMenu(std::uint32_t buttonId)
         target->ReplaceSelection(item.text, item.back);
         const int caret = target->SelectionEnd();
         done();
-        target->SetEditSelection(caret, caret); // SetFocus selects nothing: the next one goes after this one
+        target->SetEditSelection(caret, caret);
     });
 }
-
-// ---- the edit lists ------------------------------------------------------------------------------
 
 void QtConfigurationDialog::WireEditList(QtDialogListBox& list, QtDialogToolbarHeader& header, EditList commands)
 {
     const auto c = std::make_shared<const EditList>(std::move(commands));
     QtDialogListBox* box = &list;
     const auto edit = [c, box](const std::wstring& typed) {
-        // OnBeginEdit: the row's text selected whole, a typed character replacing it
         const int row = box->Selected();
         if (row < 0 || !c->modify(row))
             return;
@@ -2929,7 +2767,7 @@ void QtConfigurationDialog::WireEditList(QtDialogListBox& list, QtDialogToolbarH
         if (!typed.empty())
             box->TypeIntoEdit(typed);
     };
-    const auto begin = [c, box, edit] { // OnNew: the empty row
+    const auto begin = [c, box, edit] {
         box->SetCurSel(c->count());
         c->select(box->Selected());
         edit(std::wstring());
@@ -2961,7 +2799,7 @@ void QtConfigurationDialog::WireEditList(QtDialogListBox& list, QtDialogToolbarH
             const bool added = row >= c->count();
             c->store(added ? c->count() : row, *text);
             if (added)
-                box->InsertRow(-1); // the empty row again
+                box->InsertRow(-1);
         }
         c->select(row);
     });
@@ -2975,7 +2813,7 @@ void QtConfigurationDialog::WireEditList(QtDialogListBox& list, QtDialogToolbarH
         [](const QPoint&) {},
         [this, c, box, from](const QPoint&) {
             const int to = box->DropRow() < 0 || box->DropRow() >= c->count() ? c->count() - 1 : box->DropRow();
-            if (*from >= 0 && *from == box->Selected() && to != *from) // the same row: a plain click
+            if (*from >= 0 && *from == box->Selected() && to != *from)
                 c->move(to);
             *from = -1;
             Repaint();
@@ -2983,19 +2821,17 @@ void QtConfigurationDialog::WireEditList(QtDialogListBox& list, QtDialogToolbarH
     header.SetOnButton([this, c, edit, begin, move](int button) {
         if (FocusedId() != c->id)
             SetFocusToId(c->id);
-        if (button == 1) // TLBHDR_MODIFY
+        if (button == 1)
             edit(std::wstring());
-        else if (button == 2) // TLBHDR_NEW
+        else if (button == 2)
             begin();
-        else if (button == 3) // TLBHDR_DELETE
+        else if (button == 3)
             c->remove();
-        else if (button == 5 || button == 6) // TLBHDR_UP, TLBHDR_DOWN
+        else if (button == 5 || button == 6)
             move(button == 5);
         Repaint();
     });
 }
-
-// ---- User Menu -----------------------------------------------------------------------------------
 
 int QtConfigurationDialog::UserMenuSelected() const
 {
@@ -3006,9 +2842,6 @@ int QtConfigurationDialog::UserMenuSelected() const
 
 void QtConfigurationDialog::UserMenuToControls()
 {
-    // WM_INITDIALOG: the edit list box (CEditListBox: the items and the empty row after them, each with its
-    // icon), its header over "Menu Contents:" (Modify, New, Delete, Up, Down), the browse arrows, the elastic
-    // layout; then Transfer: the first item selected, LoadControls, EnableButtons
     userMenuLoading_ = true;
     auto* list = ReplaceControl<QtDialogListBox>(IDL_MENUITEMS);
     auto* header = ReplaceControl<QtDialogToolbarHeader>(IDS_USHEADER);
@@ -3021,7 +2854,6 @@ void QtConfigurationDialog::UserMenuToControls()
         tips.push_back(String(catalog_, tip));
     header->Align(list->Rect(), ConfigHeaderModify | ConfigHeaderNew | ConfigHeaderDelete | ConfigHeaderUp | ConfigHeaderDown, tips);
     ElasticLayout(IDL_MENUITEMS);
-    // the rows: the larger of the small icon and the font, and 2 (CEditListBox's WM_MEASUREITEM)
     list->SetItemHeight(std::max(Text().Metrics().height, 16) + 2);
     list->SetBackground(Painter().Colors().window);
     list->ResetContent();
@@ -3037,7 +2869,6 @@ void QtConfigurationDialog::UserMenuToControls()
                    : userMenu_[static_cast<size_t>(row)].name;
     });
     list->SetSelChange([this](int row) {
-        // LBN_SELCHANGE: OnSelChanged, LoadControls, EnableButtons
         userMenuRow_ = row;
         UserMenuLoadControls();
         UserMenuEnableButtons();
@@ -3060,12 +2891,12 @@ void QtConfigurationDialog::UserMenuToControls()
     };
     commands.modify = [this](int row) { return ConfigUserMenuCommandsAt(userMenu_, row).modify; };
     commands.remove = [this] { UserMenuDelete(); };
-    commands.move = [this](int to) { UserMenuMove(to < UserMenuSelected()); }; // one place for a dragged row too (MoveItem)
+    commands.move = [this](int to) { UserMenuMove(to < UserMenuSelected()); };
     WireEditList(*list, *header, std::move(commands));
     list->SetEditInset(16 + 2);
     for (std::uint32_t id : {IDB_BROWSECOMMAND, IDB_BROWSEARGUMENTS, IDB_BROWSEINITDIR})
         if (auto* browse = dynamic_cast<QtDialogPushButton*>(Control(id)))
-            browse->SetSallyButton(QtDialogPushButton::SallyRightArrow); // ChangeToArrowButton
+            browse->SetSallyButton(QtDialogPushButton::SallyRightArrow);
     UserMenuFitRuleTitle();
     if (auto* edit = dynamic_cast<QtDialogEdit*>(Control(IDE_UM_SHOWWHEN_FILE)))
         edit->SetCue(String(catalog_, IDS_UM_FILEMASK_CUE));
@@ -3091,12 +2922,11 @@ std::wstring QtConfigurationDialog::UserMenuRuleNote(int row) const
 
 void QtConfigurationDialog::UserMenuFitRuleTitle()
 {
-    // the check box sits on the group's frame as its title: only as wide as its text, so the frame shows after it
     QtDialogControl* check = Control(IDC_UM_SHOWWHEN);
     const QtDialogControl* group = Control(IDC_UM_SHOWWHEN_GROUP);
     if (check == nullptr || group == nullptr)
         return;
-    const auto units = DialogUnitsToPixels({0, 0, 14, 4}, BaseUnits()); // the box with its gap, and spare room
+    const auto units = DialogUnitsToPixels({0, 0, 14, 4}, BaseUnits());
     const QRect box = check->Rect(), frame = group->Rect();
     const int width = std::min(Text().TextWidth(check->Text()) + static_cast<int>(units.cx + units.cy),
                                frame.right() + 1 - box.left() - static_cast<int>(units.cy));
@@ -3105,8 +2935,6 @@ void QtConfigurationDialog::UserMenuFitRuleTitle()
 
 void QtConfigurationDialog::UserMenuDrawRow(QImage& image, const QRect& r, int row, bool selected, bool focused) const
 {
-    // CEditListBox's WM_DRAWITEM: the fill (the highlight when selected; the dark theme's inactive selection while
-    // the list has no focus), the item's name after the icon's place, vertically centred
     const QtControlColors& c = Painter().Colors();
     const SalRgb highlight = c.dark ? DialogDarkHighlight : c.highlight;
     const SalRgb highlightText = c.dark ? SalRgb{255, 255, 255} : c.highlightText;
@@ -3127,7 +2955,7 @@ void QtConfigurationDialog::UserMenuDrawRow(QImage& image, const QRect& r, int r
     QRect textRect(r.left() + imageWidth, r.top(), std::max(0, r.width() - imageWidth), r.height());
     const int textY = textRect.height() / 2 - Text().Metrics().height / 2;
     const auto measure = [this](const std::wstring& part) { return Text().PlainWidth(part); };
-    const auto plain = [&measure](std::wstring part, int width) { // DT_NOPREFIX | DT_END_ELLIPSIS
+    const auto plain = [&measure](std::wstring part, int width) {
         if (measure(part) <= width)
             return part;
         while (!part.empty() && measure(part + L"...") > width)
@@ -3137,8 +2965,6 @@ void QtConfigurationDialog::UserMenuDrawRow(QImage& image, const QRect& r, int r
     std::wstring name = text;
     if (const std::wstring rule = UserMenuRuleNote(row); !rule.empty())
     {
-        // the rule's note at the row's right end, at most half the row, so the name stays readable; 4 pixels of
-        // margin on each side of both (DRAWTEXTPARAMS)
         constexpr int margin = 4;
         const int half = (r.width() - 16) / 2;
         const int noteWidth = std::min(measure(rule) + 2 * margin, half);
@@ -3161,7 +2987,6 @@ void QtConfigurationDialog::UserMenuDrawRow(QImage& image, const QRect& r, int r
 
 void QtConfigurationDialog::UserMenuLoadControls()
 {
-    // LoadControls: the item's fields (empty for the empty row), the arguments and the directory selected whole
     userMenuLoading_ = true;
     const int index = UserMenuSelected();
     const UserMenuItemValue* item = index >= 0 ? &userMenu_[static_cast<size_t>(index)] : nullptr;
@@ -3195,7 +3020,6 @@ void QtConfigurationDialog::UserMenuLoadControls()
 
 void QtConfigurationDialog::UserMenuChangeIcon()
 {
-    // IDB_UM_CHANGEICON: the item's own icon, else its program's file; OK keeps "file,index"
     const int index = UserMenuSelected();
     if (index < 0 || QtChangeIconDialog::Template(catalog_) == nullptr)
         return;
@@ -3236,7 +3060,6 @@ void QtConfigurationDialog::UserMenuChangeIcon()
 
 void QtConfigurationDialog::UserMenuStoreControls()
 {
-    // StoreControls: the fields into the selected item, its type from the two boxes
     const int index = UserMenuSelected();
     if (userMenuLoading_ || index < 0)
         return;
@@ -3268,7 +3091,7 @@ void QtConfigurationDialog::UserMenuStoreControls()
     const bool ruleChanged = item.showWhenEnabled != before.showWhenEnabled || item.showWhenFile != before.showWhenFile ||
                              item.showWhenFolder != before.showWhenFolder;
     if (ruleChanged)
-        Repaint(); // the row's note
+        Repaint();
     if (ruleChanged || item.command != before.command || item.arguments != before.arguments || item.initDir != before.initDir ||
         item.type != before.type || item.useWindow != before.useWindow || item.throughShell != before.throughShell ||
         item.closeShell != before.closeShell || item.showInToolbar != before.showInToolbar)
@@ -3277,9 +3100,6 @@ void QtConfigurationDialog::UserMenuStoreControls()
 
 void QtConfigurationDialog::UserMenuEnableButtons()
 {
-    // EnableButtons: a real item (not the empty row, not a submenu's end) enables the fields; a separator or a
-    // submenu has no command; the shell's boxes follow Execute Through Shell and Open Shell Window; a disabled
-    // edit or box is cleared
     const bool oldLoading = userMenuLoading_;
     userMenuLoading_ = true;
     const int index = UserMenuSelected();
@@ -3319,7 +3139,6 @@ void QtConfigurationDialog::UserMenuEnableButtons()
     const bool openShell = checked(IDC_OUTPUTWND);
     enable(IDC_CLOSESHELL, command && throughShell && openShell, true);
     enable(IDC_UM_TOOLBAR, valid, false);
-    // the rule's text stays in its fields while they are disabled
     const bool canRule = valid && !separator && ConfigUserMenuCanHaveRule(userMenu_, index);
     const bool ruleOn = canRule && checked(IDC_UM_SHOWWHEN);
     enable(IDC_UM_SHOWWHEN, canRule, false);
@@ -3344,8 +3163,6 @@ void QtConfigurationDialog::UserMenuEnableHeader()
 
 void QtConfigurationDialog::UserMenuClicked(std::uint32_t id)
 {
-    // BN_CLICKED: the Submenu box adds the submenu's end after the item or deletes it; then EnableButtons and
-    // StoreControls
     if (userMenuLoading_)
         return;
     if (id == IDC_UM_SUBMENU)
@@ -3373,7 +3190,6 @@ void QtConfigurationDialog::UserMenuClicked(std::uint32_t id)
 
 void QtConfigurationDialog::UserMenuDelete()
 {
-    // EDTLBN_DELETEITEM: the item gone (a submenu with its end), the next row selected
     const int index = UserMenuSelected();
     auto* list = dynamic_cast<QtDialogListBox*>(Control(IDL_MENUITEMS));
     if (index < 0 || list == nullptr || !ConfigUserMenuCommandsAt(userMenu_, index).remove)
@@ -3398,7 +3214,6 @@ void QtConfigurationDialog::UserMenuDelete()
 
 void QtConfigurationDialog::UserMenuMove(bool up)
 {
-    // EDTLBN_MOVEITEM: the item swapped with its neighbour (a submenu as a block), the selection following it
     const int index = UserMenuSelected();
     auto* list = dynamic_cast<QtDialogListBox*>(Control(IDL_MENUITEMS));
     const ConfigUserMenuCommands can = ConfigUserMenuCommandsAt(userMenu_, index);
@@ -3437,13 +3252,12 @@ void QtConfigurationDialog::EditUpdated(std::uint32_t id)
     }
     if(id==IdSearchEdit){UpdateSettingsSearch();return;}
     if (id == IDE_DRVSPEC_ONERRGOTO && current_ == PageDrives && !drivesLoading_)
-        drivesRescueChanged_ = true; // EN_CHANGE: IfPathIsInaccessibleGoToChanged
+        drivesRescueChanged_ = true;
     if ((id == IDC_VIEW_LEFT_WIDTH || id == IDC_VIEW_RIGHT_WIDTH) && current_ == PageViews && !viewLoading_)
     {
-        // EN_CHANGE of a width: the number into the selected column's width for that panel
         const int row = ViewColumnRow();
         int width = 0;
-        if (viewSelected_ >= 2 && row >= 0 && EditNumber(id, width) && width >= 0 && width <= 0xffff) // else the last good one
+        if (viewSelected_ >= 2 && row >= 0 && EditNumber(id, width) && width >= 0 && width <= 0xffff)
         {
             ViewColumnConfig& c = views_.items[static_cast<size_t>(viewSelected_)].columns[static_cast<size_t>(row)];
             (id == IDC_VIEW_LEFT_WIDTH ? c.leftWidth : c.rightWidth) = static_cast<unsigned>(width);
@@ -3454,16 +3268,14 @@ void QtConfigurationDialog::EditUpdated(std::uint32_t id)
     if ((id == IDE_COMMAND || id == IDE_ARGUMENTS || id == IDE_INITDIR) &&
         (current_ == PageViewers || current_ == PageAltViewers || current_ == PageEditors))
     {
-        if (associationLoading_) // DisableNotification
+        if (associationLoading_)
             return;
-        // EN_CHANGE: EnableControls, StoreControls
         AssociationEnableControls();
         AssociationStoreControls();
         return;
     }
     if (current_ == PagePackers || current_ == PageUnpackers)
     {
-        // EN_CHANGE: StoreControls, EnableControls (dialogsp.cpp:303-309, 701-707; DisableNotification: loading)
         if (packersLoading_)
             return;
         PackersStoreControls();
@@ -3473,14 +3285,12 @@ void QtConfigurationDialog::EditUpdated(std::uint32_t id)
     if ((id == IDE_COMMAND || id == IDE_ARGUMENTS || id == IDE_INITDIR || id == IDE_UM_SHOWWHEN_FILE || id == IDE_UM_SHOWWHEN_FOLDER) &&
         current_ == PageUserMenu)
     {
-        if (userMenuLoading_) // DisableNotification
+        if (userMenuLoading_)
             return;
-        // EN_CHANGE: StoreControls, EnableButtons
         UserMenuStoreControls();
         UserMenuEnableButtons();
         return;
     }
-    // EN_CHANGE of Path: StoreControls, Dirty
     if (id != IDC_HOTPATH_PATH || current_ != PageHotPaths || hotPathLoading_)
         return;
     if (const QtDialogControl* path = Control(IDC_HOTPATH_PATH); path != nullptr && hotPathSelected_ >= 0)
@@ -3496,8 +3306,6 @@ bool QtConfigurationDialog::EditNumber(std::uint32_t id, int& value)
 
 bool QtConfigurationDialog::ValidatePage()
 {
-    // ValidateData: Validate, then Transfer's own number checks (EditLine), the first wrong value
-    // reported (gPrompter->ShowError; WinLib's "Invalid number." with Sally's name) and focused
     auto fail = [this](std::uint32_t id, const std::wstring& title, std::uint32_t text) {
         QtMessageBox::Start(title, String(catalog_, text), QtSystemIcon::Exclamation, Painter(), this);
         SetFocusToId(id);
@@ -3505,7 +3313,6 @@ bool QtConfigurationDialog::ValidatePage()
     };
     int number = 0;
     if (current_ == PageKeyboard)
-        // CCfgPageKeyboard::Validate: an assigned shortcut whose key is a plugin command's
         for (size_t slot = 1; slot < shellDraft_.size(); ++slot)
             if (shellDraft_[slot].kind != ShellTargetKind::Unassigned && shellConflicts && shellConflicts(slot - 1))
                 return fail(KeyboardShellControls[slot], String(catalog_, IDS_CONFIGURATION), IDS_SHELL_SHORTCUT_CONFLICT);
@@ -3528,16 +3335,12 @@ bool QtConfigurationDialog::ValidatePage()
     }
     if (current_ == PageAppearance)
     {
-        // the shade first: 0 to 100, else the field again
         if (const QtDialogControl* shade = Control(IDC_IDENTITY_SHADE);
             shade != nullptr && (shade->Text().empty() || shade->Text().size() > 3 || std::wcstol(shade->Text().c_str(), nullptr, 10) > 100))
         {
             SetFocusToId(IDC_IDENTITY_SHADE);
             return false;
         }
-        // CCfgPageAppearance::Validate (dialogs_plugins_manager.cpp:2914-2924): ValidateInfoLineItems - the shared check
-        // over the information line's names; its error said (ReportWideVarError's text), the field focused with the
-        // wrong part selected
         const auto* line = dynamic_cast<const QtDialogEdit*>(Control(IDC_INFOLINECONTENT));
         sally::unicode::WideVarError error;
         if (line != nullptr && !sally::unicode::ValidateWideVarNames(line->Text().c_str(), PaneInfoLineNames(), error))
@@ -3553,8 +3356,6 @@ bool QtConfigurationDialog::ValidatePage()
     }
     if (current_ == PageHotPaths && hotPathsDirty_)
     {
-        // CCfgPageHotPath::Validate: the first named slot whose path is empty or has a bad variable selected,
-        // its error said, Path focused with the wrong part selected
         ConfigHotPathProblem problem;
         if (!ConfigHotPathsValid(hotPaths_, problem))
         {
@@ -3579,8 +3380,6 @@ bool QtConfigurationDialog::ValidatePage()
     }
     if (current_ == PageUserMenu)
     {
-        // CCfgPageUserMenu::Validate: the first wrong item selected, its error said (gPrompter->ShowError), the
-        // field focused with the wrong part selected (EM_SETSEL)
         ConfigUserMenuProblem problem;
         if (!ConfigUserMenuValid(userMenu_, problem))
         {
@@ -3605,7 +3404,7 @@ bool QtConfigurationDialog::ValidatePage()
                     text.replace(at, 2, problem.argument);
                 QtMessageBox::Start(String(catalog_, IDS_ERRORTITLE), text, QtSystemIcon::Exclamation, Painter(), this);
             }
-            SetFocusToId(edit); // ti.ErrorOn
+            SetFocusToId(edit);
             if (auto* field = dynamic_cast<QtDialogEdit*>(Control(edit)))
                 field->SetEditSelection(problem.position1, problem.position2);
             Repaint();
@@ -3617,11 +3416,10 @@ bool QtConfigurationDialog::ValidatePage()
     if (current_ == PageArchiveLocations && !ValidateArchiveLocations())
         return false;
     if (((current_ == PageViewers || current_ == PageAltViewers || current_ == PageEditors) && !AssociationValidate()) ||
-        ((current_ == PagePackers || current_ == PageUnpackers) && !PackersValidate())) // CCfgPage(Un)Packers::Validate
+        ((current_ == PagePackers || current_ == PageUnpackers) && !PackersValidate()))
         return false;
     if (current_ == PageRecycle)
     {
-        // CCfgPageSystem::Validate: the masks' syntax, the wrong character selected
         const ConfigRecycleValues kept = recycle_;
         RecycleFromControls();
         const ConfigRecycleValues shown = recycle_;
@@ -3637,8 +3435,6 @@ bool QtConfigurationDialog::ValidatePage()
     }
     if (current_ == PageColors)
     {
-        // CCfgPageColors::Validate (:3558-3578): every rule's masks; a bad one selected, "File mask is syntactically
-        // incorrect." and its line open for editing
         if (auto* list = dynamic_cast<QtDialogListBox*>(Control(IDC_C_LIST)); list != nullptr && list->Editing())
             list->EndEdit(true);
         for (size_t i = 0; i < colors_.rules.size(); i++)
@@ -3657,20 +3453,14 @@ bool QtConfigurationDialog::ValidatePage()
 
 void QtConfigurationDialog::EnablePanelsControls()
 {
-    // CCfgPagePanels::EnableControls
     const auto* use = dynamic_cast<const QtDialogCheck*>(Control(IDC_DISABLEDANDD));
     if (QtDialogControl* delay = Control(IDE_DRAGDROPDELAY))
         delay->SetEnabled(ConfigPanelsDragDelayEnabled(use != nullptr && use->Checked()));
     Repaint();
 }
 
-// ---- Views ------------------------------------------------------------------------------------
-
 void QtConfigurationDialog::ViewsToControls()
 {
-    // WM_INITDIALOG: Defined Views (full row select; Name, Mode, Hot Key) with its header's Modify, Delete,
-    // Up and Down, Available Columns (full row select, check boxes; Name) with a header of no buttons, both
-    // lists elastic; then Transfer: the ten slots, the columns' widths, the view selected (LoadControls)
     viewLoading_ = true;
     auto* list = ReplaceControl<QtDialogListView>(IDC_VIEW_LIST);
     auto* header = ReplaceControl<QtDialogToolbarHeader>(IDC_VIEWLIST_HEADER);
@@ -3689,12 +3479,12 @@ void QtConfigurationDialog::ViewsToControls()
     header->Align(list->Rect(), ConfigHeaderModify | ConfigHeaderDelete | ConfigHeaderUp | ConfigHeaderDown, tips);
     header2->Align(columns->Rect(), 0, tips);
     list->SetFullRowSelect(true);
-    list->SetEnterToOwner(false); // Enter is the dialog's (OK)
+    list->SetEnterToOwner(false);
     columns->SetFullRowSelect(true);
     columns->SetCheckBoxes(true);
     columns->SetEnterToOwner(false);
     list->InsertColumn(String(catalog_, IDS_HOTPATH_NAME), false);
-    list->SetColumnWidth(0, 1); // dummy
+    list->SetColumnWidth(0, 1);
     list->InsertColumn(String(catalog_, IDS_VIEW_MODE), false);
     list->SetColumnWidth(1, -2);
     list->InsertColumn(String(catalog_, IDS_HOTPATH_HOTKEY), false);
@@ -3703,7 +3493,6 @@ void QtConfigurationDialog::ViewsToControls()
     columns->InsertColumn(String(catalog_, IDS_COLUMN_NAME), false);
     columns->SetColumnWidth(0, 1);
     ElasticLayout({IDC_VIEW_LIST, IDC_VIEW_LIST2});
-    // the slots' modes (VIEW_MODE_TREE ... VIEW_MODE_TILES) and hot keys (Alt+1 ... Alt+9, Alt+0)
     std::array<std::wstring, 7> modes;
     const std::uint32_t modeIds[6] = {IDS_TREE_VIEW_NAME, IDS_BRIEF_VIEW_NAME, IDS_DETAILED_VIEW_NAME,
                                       IDS_ICONS_VIEW_NAME, IDS_THUMBNAILS_VIEW_NAME, IDS_TILES_VIEW_NAME};
@@ -3722,7 +3511,6 @@ void QtConfigurationDialog::ViewsToControls()
         },
         nullptr);
     list->SetItemCount(ViewTemplateCount);
-    // the columns' widths: Name its widest text and 30, Mode its widest, Hot Key the rest
     list->SetColumnWidth(0, -2);
     list->SetColumnWidth(0, list->ColumnWidth(0) + 30);
     list->SetColumnWidth(1, -2);
@@ -3737,7 +3525,6 @@ void QtConfigurationDialog::ViewsToControls()
     list->SetItemState(viewSelected_, true, true);
     if (ViewTemplates::PageColumnsListed(viewSelected_))
     {
-        // the page shown again: its columns' selection as it was left (the first time Name)
         columns->SetItemCount(ViewTemplates::PageColumnRows);
         const int row = viewColumn_ >= 0 && viewColumn_ < ViewTemplates::PageColumnRows ? viewColumn_ : 0;
         columns->SetItemState(row, true, true);
@@ -3745,7 +3532,6 @@ void QtConfigurationDialog::ViewsToControls()
     }
 
     list->SetOnChanged([this, list] {
-        // LVN_ITEMCHANGED: a newly selected view loaded, the header's buttons
         if (viewLoading_)
             return;
         int selected = -1;
@@ -3765,7 +3551,6 @@ void QtConfigurationDialog::ViewsToControls()
         ViewEnableHeader();
     });
     list->SetOnEndLabelEdit([this](int item, const std::wstring* text) {
-        // LVN_ENDLABELEDIT: the name cleaned; an undefined slot named starts with Name only
         viewLabelEdit_ = false;
         if (text != nullptr && views_.Rename(item, *text))
         {
@@ -3776,7 +3561,6 @@ void QtConfigurationDialog::ViewsToControls()
         Repaint();
     });
     list->SetOnKeyDown([this, list](int key, Qt::KeyboardModifiers modifiers) {
-        // LVN_KEYDOWN: F2 renames (OnModify), Delete deletes, Alt+Up and Alt+Down move, Insert renames
         if (key == Qt::Key_F2)
         {
             if ((views_.PageButtons(viewSelected_) & ConfigHeaderModify) != 0)
@@ -3804,7 +3588,6 @@ void QtConfigurationDialog::ViewsToControls()
         return false;
     });
     list->SetOnChar([this, list](const std::wstring& typed) {
-        // CMyListView: every character to the page (no quick search); WM_USER_CHAR starts the rename with it
         if (!viewLabelEdit_)
         {
             list->EditLabel(viewSelected_);
@@ -3812,39 +3595,35 @@ void QtConfigurationDialog::ViewsToControls()
         }
         return true;
     });
-    list->SetOnDoubleClick([list](int item) { list->EditLabel(item); }); // CMyListView's WM_LBUTTONDBLCLK
+    list->SetOnDoubleClick([list](int item) { list->EditLabel(item); });
     header->SetOnButton([this, list](int button) {
-        // the header's commands: the focus to the list first
         if (FocusedId() != IDC_VIEW_LIST)
             SetFocusToId(IDC_VIEW_LIST);
-        if (button == 1 && (views_.PageButtons(viewSelected_) & ConfigHeaderModify) != 0) // TLBHDR_MODIFY
+        if (button == 1 && (views_.PageButtons(viewSelected_) & ConfigHeaderModify) != 0)
         {
             viewsDirty_ = true;
             list->EditLabel(viewSelected_);
         }
-        else if (button == 3) // TLBHDR_DELETE
+        else if (button == 3)
             ViewDelete();
-        else if (button == 5 || button == 6) // TLBHDR_UP, TLBHDR_DOWN
+        else if (button == 5 || button == 6)
             ViewMove(button == 5);
         Repaint();
     });
 
     columns->SetOnChecking([this](int item) {
-        // LVN_ITEMCHANGING: "disagree :-)", Name stays shown
         if (item != 0)
             return true;
         ViewBeep();
         return false;
     });
     columns->SetOnChecked([this](int, bool) {
-        // LVN_ITEMCHANGED of a check box: StoreControls, EnableControls
         if (viewLoading_)
             return;
         ViewStoreControls();
         ViewEnableControls();
     });
     columns->SetOnChanged([this] {
-        // LVN_ITEMCHANGED of the selection: a newly selected column's widths loaded
         if (viewLoading_)
             return;
         const int row = ViewColumnRow();
@@ -3857,7 +3636,6 @@ void QtConfigurationDialog::ViewsToControls()
             viewColumn_ = row;
     });
     columns->SetOnDoubleClick([this, columns](int item) {
-        // NM_DBLCLK on the selected row: its check toggled (Name refused)
         if (item < 0 || item != ViewColumnRow())
             return;
         if (item == 0)
@@ -3893,8 +3671,6 @@ int QtConfigurationDialog::ViewColumnRow() const
 
 void QtConfigurationDialog::ViewLoadControls()
 {
-    // LoadControls: Available Columns filled (Name selected) for a view with columns, emptied for the
-    // others; the view's checks and Smart Modes, the selected column's fixed flags and widths
     auto* columns = dynamic_cast<QtDialogListView*>(Control(IDC_VIEW_LIST2));
     if (columns == nullptr)
         return;
@@ -3940,7 +3716,6 @@ void QtConfigurationDialog::ViewLoadControls()
 
 void QtConfigurationDialog::ViewStoreControls()
 {
-    // StoreControls: the checked columns are the view's (the tree and Brief never)
     const auto* columns = dynamic_cast<const QtDialogListView*>(Control(IDC_VIEW_LIST2));
     if (columns == nullptr || viewSelected_ < 2)
         return;
@@ -3953,8 +3728,6 @@ void QtConfigurationDialog::ViewStoreControls()
 
 void QtConfigurationDialog::ViewEnableControls()
 {
-    // EnableControls: the columns for a named view with columns; the fixed widths for its selected column
-    // (cleared without one), a width only while its box is checked; the Smart Modes (cleared when off)
     const bool loading = viewLoading_;
     viewLoading_ = true;
     const bool enable = views_.PageColumnsEnabled(viewSelected_);
@@ -3997,14 +3770,12 @@ void QtConfigurationDialog::ViewEnableControls()
 
 void QtConfigurationDialog::ViewEnableHeader()
 {
-    // GetEnabledFunctions: nothing while a name is edited
     if (auto* header = dynamic_cast<QtDialogToolbarHeader*>(Control(IDC_VIEWLIST_HEADER)))
         header->EnableButtons(viewLabelEdit_ ? 0u : views_.PageButtons(viewSelected_));
 }
 
 void QtConfigurationDialog::ViewDelete()
 {
-    // OnDelete: a named user view's name cleared (the slot undefined), the page loaded again
     if (viewLabelEdit_ || !views_.Delete(viewSelected_))
         return;
     viewsDirty_ = true;
@@ -4015,7 +3786,6 @@ void QtConfigurationDialog::ViewDelete()
 
 void QtConfigurationDialog::ViewMove(bool up)
 {
-    // OnMove: the view exchanged with its neighbour among the user slots, the selection following it
     auto* list = dynamic_cast<QtDialogListView*>(Control(IDC_VIEW_LIST));
     if (list == nullptr || viewLabelEdit_)
         return;
@@ -4037,8 +3807,6 @@ void QtConfigurationDialog::ViewMove(bool up)
 
 void QtConfigurationDialog::ViewClicked(std::uint32_t id)
 {
-    // BN_CLICKED of a fixed width or a Smart Mode: the selected column's flag or the view's mode for that
-    // panel, then EnableControls
     if (viewLoading_ || (id != IDC_VIEW_LEFT_FIXED && id != IDC_VIEW_RIGHT_FIXED && id != IDC_VIEW_LEFT_SMARTMODE &&
                          id != IDC_VIEW_RIGHT_SMARTMODE))
         return;
@@ -4062,26 +3830,18 @@ void QtConfigurationDialog::ViewClicked(std::uint32_t id)
 
 void QtConfigurationDialog::ViewBeep()
 {
-    // MessageBeep(MB_ICONASTERISK); counted for the automation (a display without sound is not heard)
     QApplication::beep();
     setProperty("beeps", property("beeps").toInt() + 1);
 }
 
-// ---- Change Drive Menu and Drive Bar -------------------------------------------------------------
-
 void QtConfigurationDialog::ChangeDriveToControls()
 {
-    // WM_INITDIALOG: the letter rows' cells as wide as the widest "x:" plus 2 (InitList), the Hot Path and Plugin FS
-    // hints; then Transfer
-    // (IDC_STATIC_6, _7, _8: statics.rh2's IDC_STATIC_1 + 5, + 6, + 7)
     CondenseStatics({1150u + 5, std::uint32_t(IDS_CHD_HOTPATHS), 1150u + 6, std::uint32_t(IDS_CHD_PLUGINS), 1150u + 7});
     ChangeDriveRows();
 }
 
 void QtConfigurationDialog::CondenseStatics(std::initializer_list<std::uint32_t> ids)
 {
-    // CondenseStaticTexts: the sentence's statics one after another from the first one's left, each as wide as its
-    // text (a trailing space dropped), a space between them
     int pos = -1;
     for (std::uint32_t id : ids)
         if (QtDialogControl* part = Control(id))
@@ -4125,7 +3885,6 @@ void QtConfigurationDialog::ChangeDriveRows()
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             box->SetChecked(on);
     };
-    // Plugins.GetFirstNethoodPluginFSName: with the Network plugin the Network check box is disabled
     if (values_.networkPlugin)
         if (QtDialogControl* network = Control(IDC_CHD_SHOWNET))
             network->SetEnabled(false);
@@ -4145,14 +3904,11 @@ void QtConfigurationDialog::ChangeDriveFromControls()
     checked(IDC_CHD_SHOWANOTHER, changeDrive_.showAnother);
     checked(IDC_CHD_SHOWNET, changeDrive_.showNet);
     checked(IDC_CHD_SHOWCLOUDSTORAGE, changeDrive_.cloudStorage);
-    // GetDrivesFromListbox: the letters selected (the bits above Z dropped)
     if (const auto* list = dynamic_cast<const DriveLetterList*>(Control(IDL_CHD_DRIVES)))
         changeDrive_.visibleDrives = list->Mask();
     if (const auto* list = dynamic_cast<const DriveLetterList*>(Control(IDL_CHD_SEPARATORS)))
         changeDrive_.separatedDrives = list->Mask();
 }
-
-// ---- Drives ---------------------------------------------------------------------------------------
 
 namespace
 {
@@ -4173,8 +3929,6 @@ constexpr std::pair<std::uint32_t, bool ConfigDrivesValues::*> DrivesChecks[] = 
 
 void QtConfigurationDialog::DrivesToControls()
 {
-    // CCfgPageDrives::Transfer, ttDataToWindow: the boxes, the rescue path (GetIfPathIsInaccessibleGoToW: Documents'
-    // while the default is used); the field's text kept by the page once it was shown
     for (const auto& [id, value] : DrivesChecks)
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             box->SetChecked(drives_.*value);
@@ -4198,8 +3952,6 @@ void QtConfigurationDialog::DrivesFromControls()
 
 void QtConfigurationDialog::DrivesBrowse()
 {
-    // IDB_BROWSECOMMAND: GetTargetDirectoryW ("Select Path", IDS_BROWSEONERRGOTOTEXT) from the field's text; the
-    // chosen folder written into the field (EN_CHANGE: edited)
     const QtDialogControl* field = Control(IDE_DRVSPEC_ONERRGOTO);
     if (!browseFolder_ || field == nullptr)
         return;
@@ -4215,8 +3967,6 @@ void QtConfigurationDialog::DrivesBrowse()
         self->Repaint();
     });
 }
-
-// ---- Keyboard -------------------------------------------------------------------------------------
 
 void QtConfigurationDialog::TabsToControls()
 {
@@ -4267,8 +4017,6 @@ void QtConfigurationDialog::TabsFromControls()
 
 void QtConfigurationDialog::KeyboardToControls()
 {
-    // CCfgPageKeyboard's WM_INITDIALOG: the sentence and its "help" link condensed (IDC_STATIC_2: statics.rh2's
-    // IDC_STATIC_1 + 1); the link opens the keyboard topic without dismissing the sheet
     CondenseStatics({1150u + 1, std::uint32_t(IDC_KEYBOARD_SHORTCUTS)});
     if (auto* link = dynamic_cast<QtDialogLink*>(Control(IDC_KEYBOARD_SHORTCUTS)))
         link->SetAction([]
@@ -4288,8 +4036,6 @@ bool QtConfigurationDialog::ShellAvailable(const ShellTarget& target) const
 
 void QtConfigurationDialog::ShellProfilesToControls(bool force)
 {
-    // RefreshShellProfiles: the installed targets read again (IDC_SHELL_REFRESH: even when nothing seems
-    // changed), each list rebuilt around the page's own choice - never the choice itself
     QtCommandShells& shells = QtPlatformCommandShells();
     shells.Refresh(force);
     const auto offered = shells.Choices([this](int id)
@@ -4339,8 +4085,6 @@ void QtConfigurationDialog::ShellProfilesToControls(bool force)
             continue;
         combo->SetItems(std::move(labels));
         combo->SetSelected(rows.selected);
-        // the widest label in the page's font, the scroll bar and the list's edges (SM_CXVSCROLL, 4 SM_CXEDGE),
-        // never wider than the monitor's work area
         int dropped = widest + ScrollWidth() + 4 * 2;
         if (QScreen* screen = QGuiApplication::screenAt(mapToGlobal(combo->Rect().center())))
             dropped = std::min(dropped, screen->availableGeometry().width());
@@ -4351,7 +4095,6 @@ void QtConfigurationDialog::ShellProfilesToControls(bool force)
 
 void QtConfigurationDialog::ShellChanged(size_t slot, int row)
 {
-    // CBN_SELCHANGE: the row's target becomes the page's choice
     if (slot < shellRows_.size() && row >= 0 && static_cast<size_t>(row) < shellRows_[slot].size())
         shellDraft_[slot] = shellRows_[slot][static_cast<size_t>(row)].target;
     UpdateShellStatus();
@@ -4371,8 +4114,6 @@ void QtConfigurationDialog::UpdateShellStatus()
     Repaint();
 }
 
-// ---- Language ---------------------------------------------------------------------------------------
-
 void QtConfigurationDialog::RegionalToControls()
 {
     if (QtDialogControl* field = Control(IDE_LANGUAGE))
@@ -4382,7 +4123,6 @@ void QtConfigurationDialog::RegionalToControls()
 
 void QtConfigurationDialog::RegionalLanguage()
 {
-    // CLanguageSelectorDialog on the page's choice; OK: the field again and the focus on the dialog's OK
     if (QtLanguageSelectorDialog::Template(catalog_) == nullptr)
         return;
     auto* selector = new QtLanguageSelectorDialog(catalog_, language_, Painter(), this);
@@ -4394,7 +4134,7 @@ void QtConfigurationDialog::RegionalLanguage()
         self->language_ = selector->PersistedName();
         if (self->current_ == PageRegional)
             self->RegionalToControls();
-        self->SetFocusToId(IdOk); // WM_NEXTDLGCTL to _TPD_IDC_OK
+        self->SetFocusToId(IdOk);
         self->Repaint();
     });
 }
@@ -4470,13 +4210,8 @@ void QtConfigurationDialog::RegionalConversionTables()
     });
 }
 
-// ---- Internal Viewer ----------------------------------------------------------------------------
-
 void QtConfigurationDialog::ViewerToControls()
 {
-    // WM_INITDIALOG: Font's arrow (BTF_RIGHTARROW), the two colour buttons (CColorArrowButton with the arrow), the mask
-    // hint; then Transfer (ttDataToWindow): LoadControls, the boxes, the tab size, the window position (with "Save on
-    // close" the kept placement forgotten), the masks, the colours
     if (auto* font = dynamic_cast<QtDialogPushButton*>(Control(IDB_VIEWERFONT)))
         font->SetSallyButton(QtDialogPushButton::SallyRightArrow);
     for (std::uint32_t id : {std::uint32_t(IDC_IV_NORMAL_TEXT), std::uint32_t(IDC_IV_SELECTED_TEXT)})
@@ -4514,8 +4249,6 @@ void QtConfigurationDialog::ViewerToControls()
 
 void QtConfigurationDialog::ViewerFromControls()
 {
-    // Transfer (ttDataFromWindow): the boxes, the tab size (checked by Validate first), the position, the masks; the
-    // font and the colours are the page's own copies already
     auto checked = [this](std::uint32_t id, bool& value) {
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             value = box->Checked();
@@ -4537,9 +4270,6 @@ void QtConfigurationDialog::ViewerFromControls()
 
 void QtConfigurationDialog::ViewerLoadFont()
 {
-    // LoadControls: the read-only field in the viewer's font (the custom one, else GetDefaultViewerLogFont) at the
-    // field's own font height (GetWindowFontHeight), its text IDS_FONTDESCRIPTION with the points of the font's
-    // height, the face (LocalViewerLogFont's, whichever is used) and default or custom
     auto* edit = dynamic_cast<QtDialogEdit*>(Control(IDE_VIEWERFONT));
     if (edit == nullptr)
         return;
@@ -4558,7 +4288,6 @@ void QtConfigurationDialog::ViewerLoadFont()
 
 void QtConfigurationDialog::ViewerShowColors()
 {
-    // NormalText->SetColor, SelectedText->SetColor: the page's colours as UpdateViewerColors resolves them
     const std::array<SalRgb, 4> c = QtViewerColors(viewer_, Painter().Colors());
     if (auto* normal = dynamic_cast<QtDialogPushButton*>(Control(IDC_IV_NORMAL_TEXT)))
         normal->SetColorSample(c[sally::viewer::ViewerFgNormal], c[sally::viewer::ViewerBkNormal]);
@@ -4568,8 +4297,6 @@ void QtConfigurationDialog::ViewerShowColors()
 
 void QtConfigurationDialog::ViewerFontMenu()
 {
-    // IDB_VIEWERFONT: Use default font (checked when it is) and Use custom font... at the button's right top; the
-    // custom one through ChooseFont (CF_FIXEDPITCHONLY, from the page's font)
     const QtDialogControl* button = Control(IDB_VIEWERFONT);
     if (!openCheckMenu_ || button == nullptr)
         return;
@@ -4599,9 +4326,6 @@ void QtConfigurationDialog::ViewerFontMenu()
 
 void QtConfigurationDialog::ViewerColorMenu(bool normal)
 {
-    // a colour button: Custom color of text... / Automatic color of text, a separator, the background's two (the
-    // custom one checked unless SCF_DEFAULT); a custom colour through ChooseColor from the button's own, the
-    // automatic one the theme's again
     const QtDialogControl* button = Control(normal ? IDC_IV_NORMAL_TEXT : IDC_IV_SELECTED_TEXT);
     if (!openCheckMenu_ || button == nullptr)
         return;
@@ -4644,14 +4368,11 @@ void QtConfigurationDialog::ViewerColorMenu(bool normal)
 
 bool QtConfigurationDialog::ViewerValidate()
 {
-    // CCfgPageViewer::Validate: the tab size (EditLine: "Invalid number.", then the range on its leading digits:
-    // "Tab size must be in range 1 to 30."), then the Text and the Hex masks ("File mask is syntactically
-    // incorrect.", the field focused, the wrong character selected)
     int size = 0;
     const bool number = EditNumber(IDC_TABSIZE, size);
     if (!number || !sally::viewer::TabSizeValid(size))
     {
-        if (!number) // one message: what is no number has no range
+        if (!number)
             QtMessageBox::Start(L"Sally", String(catalog_, IDS_INVALIDNUMBER), QtSystemIcon::Exclamation, Painter(), this);
         else
             QtMessageBox::Start(String(catalog_, IDS_ERRORTITLE), String(catalog_, IDS_BADTABSIZE), QtSystemIcon::Exclamation,
@@ -4676,8 +4397,6 @@ bool QtConfigurationDialog::ViewerValidate()
     }
     return true;
 }
-
-// ---- Archivers (IDD_CFGPAGE_ARCHIVERS) ---------------------------------------------------------
 
 void QtConfigurationDialog::ArchiveLocationsToControls()
 {
@@ -4745,7 +4464,6 @@ bool QtConfigurationDialog::ValidateArchiveLocations()
 
 void QtConfigurationDialog::ArchiversToControls()
 {
-    // CCfgPageArchivers::Transfer (dialogsp.cpp:25-33)
     auto set = [this](std::uint32_t id, bool on) {
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             box->SetChecked(on);
@@ -4771,12 +4489,8 @@ void QtConfigurationDialog::ArchiversFromControls()
     values_.subdirByArchive = get(IDC_ARCH_ARCHIVENAME);
 }
 
-// ---- Packers in Pack Dialog Box, Unpackers in Unpack Dialog Box ---------------------------------
-
 void QtConfigurationDialog::PackersToControls()
 {
-    // CCfgPagePackers / CCfgPageUnpackers, WM_INITDIALOG and Transfer (dialogsp.cpp:58-87, 469-500): the edit list
-    // box with the entries' titles and the empty row after them, the first entry selected.
     const bool packers = current_ == PagePackers;
     const auto loadText = [this](int id) { return String(catalog_, static_cast<std::uint32_t>(id)); };
     if (packers && !values_.packers)
@@ -4794,8 +4508,8 @@ void QtConfigurationDialog::PackersToControls()
                                              values_.pakPluginIndex, true);
     }
     packersLoading_ = true;
-    auto* list = ReplaceControl<QtDialogListBox>(packers ? IDC_P1_LIST : IDC_P2_LIST); // dialogsp.cpp:286, 682
-    auto* header = ReplaceControl<QtDialogToolbarHeader>(packers ? IDC_P1_NAME : IDC_P2_NAME); // MakeHeader :289, 685
+    auto* list = ReplaceControl<QtDialogListBox>(packers ? IDC_P1_LIST : IDC_P2_LIST);
+    auto* header = ReplaceControl<QtDialogToolbarHeader>(packers ? IDC_P1_NAME : IDC_P2_NAME);
     if (list == nullptr || header == nullptr)
         return;
     list->SetNested(true);
@@ -4804,7 +4518,7 @@ void QtConfigurationDialog::PackersToControls()
     for (std::uint32_t tip : {IDS_EDTLB_MODIFY, IDS_EDTLB_NEW, IDS_EDTLB_DELETE, IDS_EDTLB_SORT, IDS_EDTLB_UP, IDS_EDTLB_DOWN})
         tips.push_back(String(catalog_, tip));
     header->Align(list->Rect(), ConfigHeaderModify | ConfigHeaderNew | ConfigHeaderDelete | ConfigHeaderUp | ConfigHeaderDown, tips);
-    ElasticLayout(packers ? IDC_P1_LIST : IDC_P2_LIST); // ElasticVerticalLayout(1, IDC_P1_LIST) :296, 694
+    ElasticLayout(packers ? IDC_P1_LIST : IDC_P2_LIST);
     list->SetItemHeight(std::max(Text().Metrics().height + 4, 16));
     list->SetBackground(Painter().Colors().window);
     list->ResetContent();
@@ -4816,13 +4530,10 @@ void QtConfigurationDialog::PackersToControls()
     });
     list->SetRowName([this](int row) { return AssociationRowText(row).value_or(std::wstring()); });
     list->SetSelChange([this](int) {
-        // LBN_SELCHANGE: LoadControls, EnableControls (dialogsp.cpp:311-316, 709-714)
         PackersLoadControls();
         PackersEnableControls();
     });
     list->SetOnKey([this, list](int key, Qt::KeyboardModifiers modifiers, const std::wstring& typed) {
-        // CEditListBox's WM_KEYDOWN (F2 edits, Insert a new entry, Delete) and WM_CHAR (a character starts the edit
-        // with it), Alt+Up and Alt+Down move the entry - as the Archives Associations page's list
         if (key == Qt::Key_F2)
             PackersEdit(std::wstring());
         else if (key == Qt::Key_Insert)
@@ -4839,32 +4550,28 @@ void QtConfigurationDialog::PackersToControls()
         return true;
     });
     list->SetOnEndEdit([this](int row, const std::wstring* text) { PackersEndEdit(row, text); });
-    list->SetDoubleClick([this] { PackersEdit(std::wstring()); }); // CEditListBox's WM_LBUTTONDBLCLK
+    list->SetDoubleClick([this] { PackersEdit(std::wstring()); });
     header->SetOnButton([this, packers, list](int button) {
         if (FocusedId() != (packers ? IDC_P1_LIST : IDC_P2_LIST))
             SetFocusToId(packers ? IDC_P1_LIST : IDC_P2_LIST);
-        if (button == 1) // TLBHDR_MODIFY
+        if (button == 1)
             PackersEdit(std::wstring());
-        else if (button == 2) // TLBHDR_NEW
+        else if (button == 2)
             PackersNew();
-        else if (button == 3) // TLBHDR_DELETE: EDTLBN_DELETEITEM (dialogsp.cpp:417-424, 801-808)
+        else if (button == 3)
             PackersDelete();
-        else if (button == 5 || button == 6) // TLBHDR_UP, TLBHDR_DOWN: EDTLBN_MOVEITEM2 (:407-415, 791-799)
+        else if (button == 5 || button == 6)
             PackersMove(button == 5);
         Repaint();
     });
-    // ChangeToArrowButton (dialogsp.cpp:291-294, 687-688); their menus come with part c
     for (std::uint32_t id : packers ? std::vector<std::uint32_t>{IDC_P1_CPCMD_BROWSE, IDC_P1_CPARG_BROWSE, IDC_P1_MVCMD_BROWSE, IDC_P1_MVARG_BROWSE}
                                     : std::vector<std::uint32_t>{IDC_P2_EXCMD_BROWSE, IDC_P2_EXARG_BROWSE})
         if (auto* browse = dynamic_cast<QtDialogPushButton*>(Control(id)))
             browse->SetSallyButton(QtDialogPushButton::SallyRightArrow);
-    // Transfer: "External Program" (IDS_PUT_EXTERNAL) then the plugins that pack or unpack (GetCustomPackerIndex,
-    // dialogsp.cpp:63-77, 474-488)
     if (auto* type = dynamic_cast<QtDialogListCombo*>(Control(packers ? IDC_P1_TYPE : IDC_P2_TYPE)))
     {
         type->SetItems(WithPluginChoices({String(catalog_, IDS_PUT_EXTERNAL)}, packers ? values_.customPackPlugins : values_.customUnpackPlugins));
         type->SetSelChange([this](int) {
-            // CBN_SELCHANGE: StoreControls, EnableControls (dialogsp.cpp:303-309, 701-707)
             PackersStoreControls();
             PackersEnableControls();
         });
@@ -4877,9 +4584,6 @@ void QtConfigurationDialog::PackersToControls()
 
 void QtConfigurationDialog::PackersCommandMenu(std::uint32_t buttonId, std::uint32_t editId)
 {
-    // TrackExecuteMenu(CmdCustomPackers) (dialogsp.cpp:320-345, 718-723; pack_format_config.cpp:340-357): the
-    // archivers' program variables (common/PackerConfig.h PackerPrograms), separator, and "Browse for Executable"
-    // (EXECUTE_BROWSE, IDS_PACK_EXE_BROWSE)
     const QtDialogControl* button = Control(buttonId);
     if (!openMenu_ || button == nullptr)
         return;
@@ -4923,7 +4627,7 @@ void QtConfigurationDialog::PackersCommandMenu(std::uint32_t buttonId, std::uint
             return;
         const std::wstring text = std::wstring(L"$(") + table[chosen - 1].variable + L")";
         edit->SetText(text);
-        self->EditUpdated(editId); // EN_CHANGE: StoreControls
+        self->EditUpdated(editId);
         self->SetFocusToId(editId);
         edit->SetEditSelection(static_cast<int>(text.size()), static_cast<int>(text.size()));
         self->Repaint();
@@ -4932,8 +4636,6 @@ void QtConfigurationDialog::PackersCommandMenu(std::uint32_t buttonId, std::uint
 
 void QtConfigurationDialog::PackersArgumentsMenu(std::uint32_t buttonId, std::uint32_t editId)
 {
-    // TrackExecuteMenu(ArgsCustomPackers) (dialogsp.cpp:327-345, 725-730; common/PackerConfig.h PackerArguments):
-    // inserts $(Variable) replacing the current selection in the Arguments edit
     const QtDialogControl* button = Control(buttonId);
     if (!openMenu_ || button == nullptr)
         return;
@@ -4956,7 +4658,7 @@ void QtConfigurationDialog::PackersArgumentsMenu(std::uint32_t buttonId, std::ui
         const std::wstring text = std::wstring(L"$(") + table[chosen - 1].variable + L")";
         edit->ReplaceSelection(text);
         const int caret = edit->SelectionEnd();
-        self->EditUpdated(editId); // EN_CHANGE: StoreControls
+        self->EditUpdated(editId);
         self->SetFocusToId(editId);
         edit->SetEditSelection(caret, caret);
         self->Repaint();
@@ -4965,7 +4667,6 @@ void QtConfigurationDialog::PackersArgumentsMenu(std::uint32_t buttonId, std::ui
 
 void QtConfigurationDialog::PackersFromControls()
 {
-    // an edit still open is kept (as ArchiveAssocFromControls)
     auto* list = dynamic_cast<QtDialogListBox*>(Control(current_ == PagePackers ? IDC_P1_LIST : IDC_P2_LIST));
     if (list != nullptr && list->Editing())
         list->EndEdit(true);
@@ -4973,7 +4674,6 @@ void QtConfigurationDialog::PackersFromControls()
 
 void QtConfigurationDialog::PackersNew()
 {
-    // OnNew: the empty row selected and its name edited (as the Archives Associations page)
     auto* list = dynamic_cast<QtDialogListBox*>(Control(current_ == PagePackers ? IDC_P1_LIST : IDC_P2_LIST));
     if (list == nullptr)
         return;
@@ -4986,7 +4686,6 @@ void QtConfigurationDialog::PackersNew()
 
 void QtConfigurationDialog::PackersEdit(const std::wstring& typed)
 {
-    // OnBeginEdit: the selected entry's name (the empty row: nothing), all selected; a typed character replaces it
     auto* list = dynamic_cast<QtDialogListBox*>(Control(current_ == PagePackers ? IDC_P1_LIST : IDC_P2_LIST));
     if (list == nullptr || list->Selected() < 0)
         return;
@@ -5005,10 +4704,6 @@ void QtConfigurationDialog::PackersEndEdit(int row, const std::wstring* text)
     auto* list = dynamic_cast<QtDialogListBox*>(Control(current_ == PagePackers ? IDC_P1_LIST : IDC_P2_LIST));
     if (list == nullptr)
         return;
-    // EDTLBN_GETDISPINFO, edtlbSetData (dialogsp.cpp:371-392, 755-776): the empty row's name a new External Program
-    // - a packer with "Support long names" and "Pack to archive and then delete from disk" checked, an unpacker with
-    // "Support long names" - no extension and empty commands; another row's its new name (SetPackerTitle); then
-    // LoadControls, EnableControls
     const bool packers = current_ == PagePackers;
     const int count = packers ? values_.packers->Count() : values_.unpackers->Count();
     if (text != nullptr && row >= 0)
@@ -5024,7 +4719,7 @@ void QtConfigurationDialog::PackersEndEdit(int row, const std::wstring* text)
                 e.supportMove = true;
                 const int index = values_.packers->Add(false);
                 values_.packers->items[static_cast<size_t>(index)] = sally::packers::PackerEntry::Filled(e, false);
-                if (values_.packers->preferred == -1) // SetPacker: the first valid entry becomes the preferred one
+                if (values_.packers->preferred == -1)
                     values_.packers->preferred = index;
             }
             else
@@ -5066,21 +4761,19 @@ void QtConfigurationDialog::PackersSetText(std::uint32_t id, const std::wstring&
     {
         edit->SetText(value);
         if (selectAll)
-            edit->SetEditSelection(0, -1); // EM_SETSEL 0, -1: so a pick from the arrow's menu replaces it
+            edit->SetEditSelection(0, -1);
     }
 }
 
 void QtConfigurationDialog::PackersSetChecked(std::uint32_t id, bool checked)
 {
-    // CheckDlgButton(..., checked ? BST_CHECKED : BST_UNCHECKED)
     if (auto* box = dynamic_cast<QtDialogPushButton*>(Control(id)))
         box->SetChecked(checked);
 }
 
 bool QtConfigurationDialog::PackersChecked(std::uint32_t id) const
 {
-    // IsDlgButtonChecked(...) == BST_CHECKED
-    const auto* box = dynamic_cast<const QtDialogPushButton*>(Control(id)); // BS_AUTOCHECKBOX: a button
+    const auto* box = dynamic_cast<const QtDialogPushButton*>(Control(id));
     return box != nullptr && box->Checked();
 }
 
@@ -5091,9 +4784,6 @@ std::wstring QtConfigurationDialog::PackersText(std::uint32_t id) const
 
 void QtConfigurationDialog::PackersLoadControls()
 {
-    // LoadControls (dialogsp.cpp:121-179, 546-594): the extension, the type in the combo (External Program: 0; a
-    // plugin's entry: 1 + its position in customPackPlugins/customUnpackPlugins, -1 when unlisted), an external
-    // entry's commands (the arguments selected whole), the options; no entry: everything empty
     packersLoading_ = true;
     const int index = PackersSelected();
     auto comboFor = [](int type, bool external, const std::vector<std::pair<int, std::wstring>>& plugins) {
@@ -5142,10 +4832,6 @@ void QtConfigurationDialog::PackersLoadControls()
 
 void QtConfigurationDialog::PackersStoreControls()
 {
-    // StoreControls (dialogsp.cpp:181-237, 596-642): the fields into the selected entry at once (Dirty); External
-    // Program keeps the commands and options, the move ones only with "Pack to archive and then delete from disk"
-    // (Entry::Filled: what SetPacker/SetUnpacker keep); a plugin combo selection maps to -pluginIndex - 1; an
-    // unlisted selection (-1) keeps the entry's stored type unchanged
     const int index = PackersSelected();
     if (packersLoading_ || index < 0)
         return;
@@ -5190,8 +4876,6 @@ void QtConfigurationDialog::PackersStoreControls()
 
 void QtConfigurationDialog::PackersEnableControls()
 {
-    // EnableControls (dialogsp.cpp:239-275, 644-671): the extension and the combo with an entry; External Program
-    // enables the commands with their arrows and the options, the move ones only while checked
     if (packersLoading_)
         return;
     const bool valid = PackersSelected() >= 0;
@@ -5213,8 +4897,6 @@ void QtConfigurationDialog::PackersEnableControls()
         enable({IDC_P2_EXT, IDC_P2_TYPE}, valid);
         enable({IDC_P2_EXCMD, IDC_P2_EXCMD_BROWSE, IDC_P2_EXARG, IDC_P2_EXARG_BROWSE, IDC_P2_LONG, IDC_P2_ANSI}, copy);
     }
-    // CEditListBox's commands, as AssociationEnableHeader: New always, Modify and Delete on an entry, Up and Down
-    // where it can move
     const int index = PackersSelected();
     const int count = current_ == PagePackers ? values_.packers->Count() : values_.unpackers->Count();
     unsigned mask = ConfigHeaderNew;
@@ -5233,7 +4915,6 @@ void QtConfigurationDialog::PackersEnableControls()
 
 void QtConfigurationDialog::PackersDelete()
 {
-    // EDTLBN_DELETEITEM: DeletePacker / DeleteUnpacker (the preferred entry follows), the next row selected
     const int index = PackersSelected();
     auto* list = dynamic_cast<QtDialogListBox*>(Control(current_ == PagePackers ? IDC_P1_LIST : IDC_P2_LIST));
     if (index < 0 || list == nullptr)
@@ -5256,7 +4937,6 @@ void QtConfigurationDialog::PackersDelete()
 
 void QtConfigurationDialog::PackersMove(bool up)
 {
-    // EDTLBN_MOVEITEM2: MovePacker / MoveUnpacker to the neighbour's place, the selection following it
     const int index = PackersSelected();
     auto* list = dynamic_cast<QtDialogListBox*>(Control(current_ == PagePackers ? IDC_P1_LIST : IDC_P2_LIST));
     const int count = current_ == PagePackers ? values_.packers->Count() : values_.unpackers->Count();
@@ -5280,10 +4960,6 @@ void QtConfigurationDialog::PackersMove(bool up)
 
 bool QtConfigurationDialog::PackersValidate()
 {
-    // Validate (dialogsp.cpp:91-118, 503-544), in order: an external entry needs a non-blank command (the packers'
-    // move command too while moving is on): "The path is invalid." (ValidatePathIsNotEmpty); an unpacker's masks,
-    // trailing spaces cut, must not be empty nor wrong: "File mask is syntactically incorrect." (IDS_INCORRECTSYNTAX)
-    // with the bad character selected; the entry selected and the field focused
     const bool packers = current_ == PagePackers;
     auto* list = dynamic_cast<QtDialogListBox*>(Control(packers ? IDC_P1_LIST : IDC_P2_LIST));
     auto blank = [](const std::wstring& s) { return s.find_first_not_of(L' ') == std::wstring::npos; };
@@ -5292,7 +4968,6 @@ bool QtConfigurationDialog::PackersValidate()
             list->SetCurSel(i);
         PackersLoadControls();
         PackersEnableControls();
-        // gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(...)), as AssociationValidate shows it
         QtMessageBox::Start(String(catalog_, IDS_ERRORTITLE), String(catalog_, message), QtSystemIcon::Exclamation, Painter(), this);
         SetFocusToId(field);
         if (errorPos >= 0)
@@ -5325,14 +5000,12 @@ bool QtConfigurationDialog::PackersValidate()
         if (masks.empty())
             return fail(i, IDC_P2_EXT, IDS_INCORRECTSYNTAX, -1);
         int errorPos = 0;
-        MaskGroup group; // CMaskGroup::PrepareMasks (dialogsp.cpp:532-534), as the page's other mask fields check
+        MaskGroup group;
         if (!group.Prepare(masks, false, errorPos))
             return fail(i, IDC_P2_EXT, IDS_INCORRECTSYNTAX, errorPos);
     }
     return true;
 }
-
-// ---- Viewers, Alternate Viewers, Editors ---------------------------------------------------------
 
 int QtConfigurationDialog::AssociationKind() const
 {
@@ -5355,10 +5028,6 @@ int QtConfigurationDialog::AssociationSelected() const
 
 void QtConfigurationDialog::AssociationsToControls()
 {
-    // WM_INITDIALOG: the edit list box (CEditListBox: rows of max(tmHeight + 4, 16), the masks and the empty row after
-    // them) with its header (Modify, New, Delete, Up, Down) over "File masks priority list", the browse arrows, the
-    // list elastic; Transfer: the viewer types into the combo (External Viewer, Internal Viewer, the plugins'
-    // viewers: none in the Qt build), the first line selected, LoadControls, EnableControls
     associationLoading_ = true;
     const int kind = AssociationKind();
     auto* list = ReplaceControl<QtDialogListBox>(IDL_FILEMASKS);
@@ -5380,10 +5049,8 @@ void QtConfigurationDialog::AssociationsToControls()
     list->SetDrawRow([this](QImage& image, const QRect& r, int row, bool selected, bool focused) {
         AssociationDrawRow(image, r, row, selected, focused);
     });
-    // the line's text as its name (native's list box gives MSAA each line's text); the empty line unnamed
     list->SetRowName([this](int row) { return AssociationRowText(row).value_or(std::wstring()); });
     list->SetSelChange([this](int row) {
-        // LBN_SELCHANGE: LoadControls, EnableControls
         associationRow_[AssociationKind()] = row;
         AssociationLoadControls();
         AssociationEnableControls();
@@ -5393,7 +5060,6 @@ void QtConfigurationDialog::AssociationsToControls()
     commands.count = [this] { return AssociationCount(AssociationKind()); };
     commands.text = [this](int line) { return AssociationRowText(line).value_or(std::wstring()); };
     commands.store = [this](int line, const std::wstring& text) {
-        // a new line: an external viewer or an editor, "$(Name)" in $(FullPath), its command still to be given
         const int which = AssociationKind();
         if (which == 2)
         {
@@ -5421,12 +5087,11 @@ void QtConfigurationDialog::AssociationsToControls()
     WireEditList(*list, *header, std::move(commands));
     for (std::uint32_t id : {IDB_BROWSECOMMAND, IDB_BROWSEARGUMENTS, IDB_BROWSEINITDIR})
         if (auto* browse = dynamic_cast<QtDialogPushButton*>(Control(id)))
-            browse->SetSallyButton(QtDialogPushButton::SallyRightArrow); // ChangeToArrowButton
+            browse->SetSallyButton(QtDialogPushButton::SallyRightArrow);
     if (auto* type = dynamic_cast<QtDialogListCombo*>(Control(IDC_VIEW_TYPE)))
     {
         type->SetItems({String(catalog_, IDS_VIEWER_EXTERNAL), String(catalog_, IDS_VIEWER_INTERNAL)});
         type->SetSelChange([this](int) {
-            // CBN_SELCHANGE: EnableControls, StoreControls
             AssociationEnableControls();
             AssociationStoreControls();
         });
@@ -5442,10 +5107,8 @@ void QtConfigurationDialog::AssociationsToControls()
 
 std::optional<std::wstring> QtConfigurationDialog::AssociationRowText(int row) const
 {
-    // an edit list's line: the masks (a highlighting rule's, a viewer's or editor's) or the archive's extension; none
-    // for the empty line after the last - what the line draws and what it is named to an assistive technology
     const int kind = AssociationKind();
-    if (current_ == PagePackers || current_ == PageUnpackers) // the packers' and unpackers' titles
+    if (current_ == PagePackers || current_ == PageUnpackers)
     {
         if (current_ == PagePackers)
         {
@@ -5458,7 +5121,7 @@ std::optional<std::wstring> QtConfigurationDialog::AssociationRowText(int row) c
         return values_.unpackers->items[static_cast<size_t>(row)].title;
     }
     const bool archives = current_ == PageArchiveAssociations;
-    const bool rules = current_ == PageColors; // the Colors page's highlighting rules: the same edit list box
+    const bool rules = current_ == PageColors;
     const int count = rules      ? static_cast<int>(colors_.rules.size())
                       : archives ? static_cast<int>(values_.archiveAssociations.size())
                                  : AssociationCount(kind);
@@ -5473,16 +5136,11 @@ std::optional<std::wstring> QtConfigurationDialog::AssociationRowText(int row) c
 
 void QtConfigurationDialog::AssociationDrawRow(QImage& image, const QRect& r, int row, bool selected, bool focused) const
 {
-    // CEditListBox::OnDrawItem (DarkMode_GetColors): the fill - the highlight when selected in the focused list, the
-    // inactive selection (COLOR_3DFACE; dark: its own) when selected otherwise, else the input background; the
-    // empty row a focus rectangle from 4 pixels in to a third of the row; a line's masks in the input text (the
-    // highlight text when selected and focused), 4 pixels in, centred, ellipsis at the end; the caret's row the
-    // focus rectangle while the list has the focus
     const QtControlColors& c = Painter().Colors();
     const SalRgb highlight = c.dark ? DialogDarkHighlight : c.highlight;
     const SalRgb highlightText = c.dark ? SalRgb{255, 255, 255} : c.highlightText;
     const SalRgb inactive = c.dark ? DialogDarkInactiveSelection : c.face;
-    const SalRgb input = c.window, inputText = c.windowText; // the dark palette's input colours in the dark
+    const SalRgb input = c.window, inputText = c.windowText;
     const SalRgb back = selected ? (focused ? highlight : inactive) : input;
     QPainter(&image).fillRect(r, QColor(back.R, back.G, back.B));
     const std::optional<std::wstring> text = AssociationRowText(row);
@@ -5496,7 +5154,6 @@ void QtConfigurationDialog::AssociationDrawRow(QImage& image, const QRect& r, in
         const std::wstring& masks = *text;
         const SalRgb ink = selected && focused ? highlightText : inputText;
         const QRect textRect(r.left() + 4, r.top(), std::max(0, r.width() - 8), r.height());
-        // DT_NOPREFIX: the '&' doubled for the ellipsis' prefix handling
         std::wstring literal;
         for (wchar_t ch : masks)
             literal += ch == L'&' ? std::wstring(L"&&") : std::wstring(1, ch);
@@ -5521,8 +5178,6 @@ void QtConfigurationDialog::AssociationDrawRow(QImage& image, const QRect& r, in
 
 void QtConfigurationDialog::AssociationLoadControls()
 {
-    // LoadControls: the line's type in the combo (no line: none), its command, arguments (selected whole) and folder
-    // (selected whole)
     associationLoading_ = true;
     const int kind = AssociationKind();
     const int index = AssociationSelected();
@@ -5566,7 +5221,6 @@ void QtConfigurationDialog::AssociationLoadControls()
 
 void QtConfigurationDialog::AssociationStoreControls()
 {
-    // StoreControls: the fields into the selected line (Dirty), a viewer's type from the combo
     const int kind = AssociationKind();
     const int index = AssociationSelected();
     if (associationLoading_ || index < 0)
@@ -5599,8 +5253,6 @@ void QtConfigurationDialog::AssociationStoreControls()
 
 void QtConfigurationDialog::AssociationEnableControls()
 {
-    // EnableControls: the combo with a line; the command, the arguments, the folder and their buttons for an external
-    // viewer (the Editors page: with a line)
     const int kind = AssociationKind();
     const bool valid = AssociationSelected() >= 0;
     bool external = valid;
@@ -5620,7 +5272,6 @@ void QtConfigurationDialog::AssociationEnableControls()
 
 void QtConfigurationDialog::AssociationEnableHeader()
 {
-    // CEditListBox's commands: Delete on a line, Up and Down where it can move, Modify and New always
     const int index = AssociationSelected();
     const int count = AssociationCount(AssociationKind());
     unsigned mask = ConfigHeaderNew | ConfigHeaderModify;
@@ -5638,7 +5289,6 @@ void QtConfigurationDialog::AssociationEnableHeader()
 
 void QtConfigurationDialog::AssociationDelete()
 {
-    // EDTLBN_DELETEITEM: the line gone, the next row selected
     const int kind = AssociationKind();
     const int index = AssociationSelected();
     auto* list = dynamic_cast<QtDialogListBox*>(Control(IDL_FILEMASKS));
@@ -5661,7 +5311,6 @@ void QtConfigurationDialog::AssociationDelete()
 
 void QtConfigurationDialog::AssociationMoveTo(int to)
 {
-    // EDTLBN_MOVEITEM2: the line taken out and put in at 'to', the selection following it
     const int kind = AssociationKind();
     const int index = AssociationSelected();
     auto* list = dynamic_cast<QtDialogListBox*>(Control(IDL_FILEMASKS));
@@ -5685,8 +5334,6 @@ void QtConfigurationDialog::AssociationMoveTo(int to)
 
 bool QtConfigurationDialog::AssociationValidate()
 {
-    // CCfgPageViewers::Validate / CCfgPageEditors::Validate, after a change: the first wrong line selected, its error
-    // said, the field focused with the wrong part selected (the masks opened for editing there)
     const int kind = AssociationKind();
     if (!associationsDirty_[kind])
         return true;
@@ -5718,21 +5365,14 @@ bool QtConfigurationDialog::AssociationValidate()
     SetFocusToId(edit);
     if (auto* field = dynamic_cast<QtDialogEdit*>(Control(edit)))
         field->SetEditSelection(problem.position1, problem.position2);
-    else if (auto* list = dynamic_cast<QtDialogListBox*>(Control(edit))) // EditLB->OnBeginEdit: the masks at the error
+    else if (auto* list = dynamic_cast<QtDialogListBox*>(Control(edit)))
         list->EditRow(AssociationRowText(problem.index).value_or(std::wstring()), problem.position1, problem.position2);
     Repaint();
     return false;
 }
 
-// ---- Archives Associations in Panels ----------------------------------------------------------
-
 void QtConfigurationDialog::ArchiveAssocToControls()
 {
-    // CCfgPageArchivesAssoc, WM_INITDIALOG: the edit list box (ELB_ITEMINDEXES) with its header over "File
-    // Extensions" (MakeHeader), the hint link (IDS_EXTENDED_MASKS_HINT), the list elastic; Transfer (ttDataToWindow):
-    // "List and Unpack:" the external archivers' titles then the plugins that list archives, "Delete and Pack:" the
-    // archivers, the plugins that pack and "-- not supported --"; a row per line and the empty one, the first selected
-    // (dialogsp.cpp:1063-1112, 1199-1221)
     archiveLoading_ = true;
     auto* list = ReplaceControl<QtDialogListBox>(IDC_P4_LIST);
     auto* header = ReplaceControl<QtDialogToolbarHeader>(IDC_P4_NAME);
@@ -5753,22 +5393,18 @@ void QtConfigurationDialog::ArchiveAssocToControls()
     list->SetDrawRow([this](QImage& image, const QRect& r, int row, bool selected, bool focused) {
         AssociationDrawRow(image, r, row, selected, focused);
     });
-    // the line's text as its name (native's list box gives MSAA each line's text); the empty line unnamed
     list->SetRowName([this](int row) { return AssociationRowText(row).value_or(std::wstring()); });
     list->SetSelChange([this](int row) {
-        // LBN_SELCHANGE: LoadControls, EnableControls
         archiveRow_ = row;
         ArchiveAssocLoadControls();
         ArchiveAssocEnableControls();
     });
     list->SetOnKey([this, list](int key, Qt::KeyboardModifiers modifiers, const std::wstring& typed) {
-        // CEditListBox's WM_KEYDOWN (F2 edits, Insert a new line, Delete) and WM_CHAR (a character starts the edit
-        // with it), Alt+Up and Alt+Down move the line
         if (key == Qt::Key_F2)
             ArchiveAssocEdit(std::wstring());
         else if (key == Qt::Key_Insert)
         {
-            list->SetCurSel(static_cast<int>(values_.archiveAssociations.size())); // OnNew: the empty row
+            list->SetCurSel(static_cast<int>(values_.archiveAssociations.size()));
             archiveRow_ = list->Selected();
             ArchiveAssocLoadControls();
             ArchiveAssocEdit(std::wstring());
@@ -5785,8 +5421,6 @@ void QtConfigurationDialog::ArchiveAssocToControls()
         return true;
     });
     list->SetOnEndEdit([this, list](int row, const std::wstring* text) {
-        // EDTLBN_GETDISPINFO, edtlbSetData: the empty row's text a new line (its lister the first archiver, packing not
-        // supported: SetFormat(index, text, FALSE, 0, 0)), another row's its extensions; then the empty row again
         if (text != nullptr && row >= 0)
         {
             if (row >= static_cast<int>(values_.archiveAssociations.size()))
@@ -5801,22 +5435,22 @@ void QtConfigurationDialog::ArchiveAssocToControls()
         ArchiveAssocLoadControls();
         ArchiveAssocEnableControls();
     });
-    list->SetDoubleClick([this] { ArchiveAssocEdit(std::wstring()); }); // CEditListBox's WM_LBUTTONDBLCLK
+    list->SetDoubleClick([this] { ArchiveAssocEdit(std::wstring()); });
     header->SetOnButton([this, list](int button) {
         if (FocusedId() != IDC_P4_LIST)
             SetFocusToId(IDC_P4_LIST);
-        if (button == 1) // TLBHDR_MODIFY
+        if (button == 1)
             ArchiveAssocEdit(std::wstring());
-        else if (button == 2) // TLBHDR_NEW
+        else if (button == 2)
         {
             list->SetCurSel(static_cast<int>(values_.archiveAssociations.size()));
             archiveRow_ = list->Selected();
             ArchiveAssocLoadControls();
             ArchiveAssocEdit(std::wstring());
         }
-        else if (button == 3) // TLBHDR_DELETE
+        else if (button == 3)
             ArchiveAssocDelete();
-        else if (button == 5 || button == 6) // TLBHDR_UP, TLBHDR_DOWN
+        else if (button == 5 || button == 6)
             ArchiveAssocMove(button == 5);
         Repaint();
     });
@@ -5837,7 +5471,6 @@ void QtConfigurationDialog::ArchiveAssocToControls()
         {
             combo->SetItems(*items);
             combo->SetSelChange([this](int) {
-                // CBN_SELCHANGE: StoreControls, EnableControls
                 ArchiveAssocStoreControls();
                 ArchiveAssocEnableControls();
             });
@@ -5865,7 +5498,6 @@ int QtConfigurationDialog::ArchiveAssocSelected() const
 
 void QtConfigurationDialog::ArchiveAssocEdit(const std::wstring& typed)
 {
-    // OnBeginEdit: the selected line's extensions (the empty row: nothing), all selected; a typed character replaces them
     auto* list = dynamic_cast<QtDialogListBox*>(Control(IDC_P4_LIST));
     if (list == nullptr || list->Selected() < 0)
         return;
@@ -5877,13 +5509,10 @@ void QtConfigurationDialog::ArchiveAssocEdit(const std::wstring& typed)
 
 void QtConfigurationDialog::ArchiveAssocLoadControls()
 {
-    // LoadControls: "List and Unpack:" the line's archiver (a plugin by its place among the plugins that list, after
-    // the archivers), "Delete and Pack:" its packer or "-- not supported --" (the last); the empty row: neither
     archiveLoading_ = true;
     const int index = ArchiveAssocSelected();
     int unpack = -1, pack = -1;
     auto place = [](const std::vector<std::pair<int, std::wstring>>& plugins, int value) {
-        // GetPanelViewCount / GetPanelEditCount: the plugin's place, -1 when it is not among them
         const int plugin = sally::archives::ArchiverPlugin(value);
         if (plugin < 0)
             return value;
@@ -5909,8 +5538,6 @@ void QtConfigurationDialog::ArchiveAssocLoadControls()
 
 void QtConfigurationDialog::ArchiveAssocStoreControls()
 {
-    // StoreControls: the combos' choices into the selected line (a plugin's -index - 1; the packer past the plugins:
-    // packing not supported)
     const int index = ArchiveAssocSelected();
     if (archiveLoading_ || index < 0)
         return;
@@ -5942,8 +5569,6 @@ void QtConfigurationDialog::ArchiveAssocStoreControls()
 
 void QtConfigurationDialog::ArchiveAssocEnableControls()
 {
-    // EnableControls: the combos with a line; the header as CEditListBox's enabler (New always, Modify and Delete on a
-    // line, Up and Down where it can move)
     const int index = ArchiveAssocSelected();
     const int count = static_cast<int>(values_.archiveAssociations.size());
     for (std::uint32_t id : {std::uint32_t(IDC_P4_VIEW), std::uint32_t(IDC_P4_EDIT)})
@@ -5965,7 +5590,6 @@ void QtConfigurationDialog::ArchiveAssocEnableControls()
 
 void QtConfigurationDialog::ArchiveAssocDelete()
 {
-    // EDTLBN_DELETEITEM: Config->DeleteFormat, the next row selected
     const int index = ArchiveAssocSelected();
     auto* list = dynamic_cast<QtDialogListBox*>(Control(IDC_P4_LIST));
     if (index < 0 || list == nullptr)
@@ -5981,7 +5605,6 @@ void QtConfigurationDialog::ArchiveAssocDelete()
 
 void QtConfigurationDialog::ArchiveAssocMove(bool up)
 {
-    // EDTLBN_MOVEITEM2: Config->MoveFormat, the selection following the line
     const int index = ArchiveAssocSelected();
     auto* list = dynamic_cast<QtDialogListBox*>(Control(IDC_P4_LIST));
     const int to = index + (up ? -1 : 1);
@@ -5995,12 +5618,10 @@ void QtConfigurationDialog::ArchiveAssocMove(bool up)
     ArchiveAssocEnableControls();
 }
 
-// ---- the holder --------------------------------------------------------------------------------
-
 void QtConfigurationDialog::Clicked(std::uint32_t id)
 {
     if (current_ == PageRecycle && (id == IDR_RECYCLE1 || id == IDR_RECYCLE2 || id == IDR_RECYCLE3))
-        if (QtDialogControl* masks = Control(IDE_RECYCLEMASKS)) // only "files matching the masks" uses them
+        if (QtDialogControl* masks = Control(IDE_RECYCLEMASKS))
         {
             masks->SetEnabled(id == IDR_RECYCLE3);
             Repaint();
@@ -6008,11 +5629,10 @@ void QtConfigurationDialog::Clicked(std::uint32_t id)
     (void)id;
     if ((current_ == PagePackers || current_ == PageUnpackers) && !packersLoading_)
     {
-        // BN_CLICKED: StoreControls, EnableControls (dialogsp.cpp:303-309, 701-707)
         PackersStoreControls();
         PackersEnableControls();
     }
-    if (current_ == PagePanels) // BN_CLICKED: EnableControls
+    if (current_ == PagePanels)
         EnablePanelsControls();
     if (current_ == PageGeneral && id == IDC_LONGPATH_ENABLE)
     {
@@ -6034,8 +5654,6 @@ void QtConfigurationDialog::Clicked(std::uint32_t id)
             }
     if (current_ == PageAppearance && (id == IDC_FULLROWSELECT || id == IDC_FULLROWHIGHLIGHT))
     {
-        // BN_CLICKED (dialogs_plugins_manager.cpp:2979-2990): the two exclude each other - the one checked clears
-        // the other
         auto* clicked = dynamic_cast<QtDialogCheck*>(Control(id));
         auto* other = dynamic_cast<QtDialogCheck*>(Control(id == IDC_FULLROWSELECT ? IDC_FULLROWHIGHLIGHT : IDC_FULLROWSELECT));
         if (clicked != nullptr && other != nullptr && clicked->Checked())
@@ -6052,11 +5670,8 @@ void QtConfigurationDialog::Clicked(std::uint32_t id)
         SecurityClicked(id);
 }
 
-// ---- Security -----------------------------------------------------------------------------------
-
 void QtConfigurationDialog::IconOverlaysToControls()
 {
-    // CCfgPageIconOvrls: every handler registered in Windows, checked unless its name is in the disabled list
     auto* list = ReplaceControl<QtDialogListView>(IDC_ICONOVRLS_LIST);
     auto* header = ReplaceControl<QtDialogToolbarHeader>(IDC_ICONOVRLS_HEADER);
     if (list == nullptr || header == nullptr)
@@ -6105,7 +5720,6 @@ void QtConfigurationDialog::IconOverlaysFromControls()
 
 void QtConfigurationDialog::SecurityToControls()
 {
-    // WM_INITDIALOG: the information text; the box from the password manager (not Transfer: it acts at once)
     if (QtDialogControl* info = Control(IDC_STATIC_2))
         info->SetText(String(catalog_, QtPasswordManager().Damaged() ? IDS_MASTERPASSWORD_STORE_DAMAGED : IDS_CFGSEC_MASTERPWD_INFO));
     if (auto* box = dynamic_cast<QtDialogCheck*>(Control(IDC_SEC_ENABLE_MASTERPWD)))
@@ -6125,7 +5739,6 @@ void QtConfigurationDialog::SecurityEnableControls()
 
 void QtConfigurationDialog::SecurityNotify()
 {
-    // NotifyAboutMasterPasswordChange: ShowInfo for both, set and removed, titled "Master Password Changed"
     const bool set = QtPasswordManager().IsUsingMasterPassword();
     QtMessageBox::Start(String(catalog_, IDS_MASTERPASSWORD_CHANGED_TITLE),
                         String(catalog_, set ? IDS_MASTERPASSWORD_SET : IDS_MASTERPASSWORD_REMOVED),
@@ -6141,8 +5754,6 @@ void QtConfigurationDialog::SecurityClicked(std::uint32_t id)
     if (box == nullptr)
         return;
     SecurityEnableControls();
-    // the box checked: Change (Cancel unchecks it again); unchecked: Remove (OK removes it, Cancel checks it again);
-    // the button: Change (when it ended with no master password, the box unchecked and the focus moved to it)
     const bool checking = id == IDC_SEC_ENABLE_MASTERPWD && box->Checked();
     const Kind kind = id == IDC_SEC_CHANGE_MASTERPWD || checking ? Kind::Change : Kind::Remove;
     if (QtMasterPasswordDialog::Template(catalog_, kind) == nullptr)
@@ -6158,7 +5769,6 @@ void QtConfigurationDialog::SecurityClicked(std::uint32_t id)
         const bool ok = result == static_cast<int>(DialogIdOk);
         if (ok && kind == Kind::Remove)
         {
-            // SetMasterPassword(NULL)
             const RegistryResult removed = self->changeMasterPassword              ? self->changeMasterPassword(std::string())
                                            : QtPasswordManager().SetMaster({}, {}) ? RegistryResult::Ok()
                                                                                    : RegistryResult::Error(ERROR_INVALID_STATE);
@@ -6185,7 +5795,7 @@ void QtConfigurationDialog::SecurityClicked(std::uint32_t id)
             self->SecurityNotify();
         }
         else if (id == IDC_SEC_ENABLE_MASTERPWD && check != nullptr)
-            check->SetChecked(kind == Kind::Remove); // Cancel: the box back as it was
+            check->SetChecked(kind == Kind::Remove);
         self->SecurityEnableControls();
         self->Repaint();
     });
@@ -6204,8 +5814,6 @@ bool QtConfigurationDialog::ForwardedKey(std::uint32_t id, int key, Qt::Keyboard
         GoToResult(std::max(0,searchList_->Selected()),true);
         return true;
     }
-    // the holder's message loop: Ctrl+Tab and Ctrl+Shift+Tab step through the pages (OnCtrlTab), the
-    // focus kept on the tree or put on the page's first tab stop
     const bool ctrl = (modifiers & Qt::ControlModifier) != 0;
     if (!ctrl || (key != Qt::Key_Tab && key != Qt::Key_Backtab))
         return false;
@@ -6214,7 +5822,6 @@ bool QtConfigurationDialog::ForwardedKey(std::uint32_t id, int key, Qt::Keyboard
     SelectPage(TreePropCtrlTab(current_, PageCount(), shift));
     if (!onTree)
     {
-        // GetNextDlgTabItem(the page, NULL): its first tab stop, else the tree
         for (size_t i = shown_.first; i < shown_.first + shown_.count; i++)
         {
             const QtDialogControl* control = ControlAtIndex(i);
@@ -6277,7 +5884,7 @@ void QtConfigurationDialog::Command(std::uint32_t id)
     }
     if (current_ == PageKeyboard && id == IDC_SHELL_REFRESH)
     {
-        ShellProfilesToControls(true); // the catalog only; never the page's choices
+        ShellProfilesToControls(true);
         return;
     }
     if(current_ == PageKeyboard && id == IDC_ACTION_KEYBOARD && editShortcuts)
@@ -6287,12 +5894,11 @@ void QtConfigurationDialog::Command(std::uint32_t id)
     }
     if (current_ == PageSecurity && id == IDC_SEC_CHANGE_MASTERPWD)
     {
-        SecurityClicked(id); // a push button's BN_CLICKED
+        SecurityClicked(id);
         return;
     }
     if (id == IdOk || id == DialogIdOk || id == IdApply)
     {
-        // _TPD_IDC_OK: the shown page checked (ValidateData), every visited page's values taken
         if (!ValidatePage())
             return;
         if(current_==PageTabs) TabsFromControls();
@@ -6340,26 +5946,21 @@ void QtConfigurationDialog::Command(std::uint32_t id)
             ArchiveAssocFromControls();
         if (current_ == PagePackers || current_ == PageUnpackers)
             PackersFromControls();
-        // CCfgPageViewer::Transfer (ttDataFromWindow): the kept placement forgotten when "Save on close" is changed
         if (viewer_.savePosition != values_.viewer.savePosition)
             viewer_.placement.reset();
         values_.viewer = viewer_;
         values_.associations = associations_;
-        // CCfgPageKeyboard::Transfer (ttDataFromWindow)
         values_.shellDefault = shellDraft_[0];
         std::copy(shellDraft_.begin() + 1, shellDraft_.end(), values_.shellShortcuts.begin());
         values_.changeDrive = changeDrive_;
-        // CCfgPageDrives::Transfer: the rescue path changed only when its field was edited
         if (drivesRescueChanged_)
             ConfigDrivesSetRescue(drives_, drivesRescueText_, values_.documents, NativePathFlavor() == PathFlavor::Windows);
         values_.drives = drives_;
-        // CCfgPageRegional::Transfer: another language (without regard to case) is said to need a restart and becomes
-        // the configured one; the dialog ends once the message is closed
         const bool changedLanguage=!SalSameLanguage(values_.language, language_) && !language_.empty();
         if(changedLanguage) values_.language=language_;
         values_.userMenu = userMenu_;
         values_.userMenuChanged = userMenuChanged_;
-        values_.views = views_; // Transfer: MainWindow->ViewTemplates.Load(*Config)
+        values_.views = views_;
         values_.viewOrder = viewOrder_;
         values_.viewsDirty = viewsDirty_;
         values_.hotPaths = hotPaths_;
@@ -6379,7 +5980,6 @@ void QtConfigurationDialog::Command(std::uint32_t id)
     }
     if (id == IdHelp)
     {
-        // the current page's topic (CTreePropHolderDlg's _TPD_IDC_HELP: the child dialog's HelpID, its template)
         QtDialogHost::Command(id);
         return;
     }
@@ -6395,7 +5995,7 @@ void QtConfigurationDialog::Command(std::uint32_t id)
     }
     if (current_ == PageColors)
     {
-        ColorsStoreRuleAttributes(); // the boxes kept before a command changes the rules (Up, Down, Delete, ...)
+        ColorsStoreRuleAttributes();
         for (int i = 0; i < 5; i++)
         {
             if (id == ColorItemButtons[i])
@@ -6411,7 +6011,7 @@ void QtConfigurationDialog::Command(std::uint32_t id)
         }
         for (const auto& [box, bit] : RuleAttributeBoxes)
             if (id == box)
-                ColorsStoreRuleAttributes(); // BN_CLICKED: StoreMasks (the box has changed its own state)
+                ColorsStoreRuleAttributes();
     }
     if ((current_ == PageUserMenu || (current_ >= PageViewers && current_ <= PageEditors)) &&
         (id == IDB_BROWSECOMMAND || id == IDB_BROWSEARGUMENTS || id == IDB_BROWSEINITDIR))
@@ -6451,13 +6051,11 @@ void QtConfigurationDialog::Command(std::uint32_t id)
     }
     if (current_ == PagePackers || current_ == PageUnpackers)
     {
-        // the arrows beside the commands: TrackExecuteMenu(CmdCustomPackers) (dialogsp.cpp:320-338, 718-723)
         if (id == IDC_P1_CPCMD_BROWSE || id == IDC_P1_MVCMD_BROWSE || id == IDC_P2_EXCMD_BROWSE)
         {
             PackersCommandMenu(id, id == IDC_P1_CPCMD_BROWSE ? IDC_P1_CPCMD : id == IDC_P1_MVCMD_BROWSE ? IDC_P1_MVCMD : IDC_P2_EXCMD);
             return;
         }
-        // the arrows beside the arguments: TrackExecuteMenu(ArgsCustomPackers) (dialogsp.cpp:327-345, 725-730)
         if (id == IDC_P1_CPARG_BROWSE || id == IDC_P1_MVARG_BROWSE || id == IDC_P2_EXARG_BROWSE)
         {
             PackersArgumentsMenu(id, id == IDC_P1_CPARG_BROWSE ? IDC_P1_CPARG : id == IDC_P1_MVARG_BROWSE ? IDC_P1_MVARG : IDC_P2_EXARG);
@@ -6466,14 +6064,13 @@ void QtConfigurationDialog::Command(std::uint32_t id)
     }
     if (id == IDC_HISTORY_CLEARHISTORY && current_ == PageHistory)
     {
-        // "Do you really want to clear all history...?" Yes: every history cleared, then said so
         QtMessageBox::Start(String(catalog_, IDS_QUESTION), String(catalog_, IDS_CLEARHISTORY_CNFRM), QtSystemIcon::Question,
                             Painter(), this,
                             [this](int answer) {
-                                if (answer != 6) // IDYES
+                                if (answer != 6)
                                     return;
                                 auto cleared = [this, alive = QPointer<QtConfigurationDialog>(this)] {
-                                    if (alive.isNull()) // closed while the main window's message was up
+                                    if (alive.isNull())
                                         return;
                                     QtMessageBox::Start(String(catalog_, IDS_INFOTITLE), String(catalog_, IDS_HISTORY_WAS_CLEARED),
                                                         QtSystemIcon::Asterisk, Painter(), this);

@@ -1692,7 +1692,7 @@ public:
     CPluginInterfaceForMenuExtAbstract* WINAPI GetInterfaceForMenuExt() override { return &menu; }
     void WINAPI Connect(HWND, CSalamanderConnectAbstract* host) override
     {
-        host->SetChangeDriveMenuItem(L"WinSCP (SFTP Client)", -1);
+        host->SetChangeDriveMenuItem(L"\tWinSCP (SFTP Client)", -1);
         host->AddMenuItem(-1, L"&Connect to Server...", SALHOTKEY('W', HOTKEYF_CONTROL | HOTKEYF_ALT | HOTKEYF_SHIFT), sdk::Connect, TRUE, 0, 0, MENU_SKILLLEVEL_ALL);
         host->AddMenuItem(-1, L"&Disconnect...", 0, Disconnect, TRUE, 0, 0, MENU_SKILLLEVEL_ALL);
         host->AddMenuItem(-1, L"&Synchronize...", 0, Synchronize, TRUE, 0, 0, MENU_SKILLLEVEL_ALL);

@@ -19,8 +19,7 @@ const SalLangDialog* QtExitingDialog::Template(const CLanguageCatalog& catalog)
 QtExitingDialog::QtExitingDialog(const CLanguageCatalog& catalog, const QtControlPainter& painter, QWidget* owner, Callbacks callbacks)
     : QtDialogHost(*Template(catalog), painter, owner), callbacks_(std::move(callbacks))
 {
-    // WM_INITDIALOG: why Sally waits (IDS_EXITING_RUNNING_INFO); the count every 200 ms
-    if (QtDialogControl* info = Control(1150)) // IDC_STATIC_1
+    if (QtDialogControl* info = Control(1150))
     {
         const std::wstring* text = catalog.FindStringPointer(IDS_EXITING_RUNNING_INFO);
         info->SetText(text != nullptr ? *text : std::wstring());
@@ -32,7 +31,7 @@ QtExitingDialog::QtExitingDialog(const CLanguageCatalog& catalog, const QtContro
 void QtExitingDialog::Start()
 {
     timer_.start();
-    QTimer::singleShot(0, this, [this] { Tick(); }); // PostMessage(WM_TIMER)
+    QTimer::singleShot(0, this, [this] { Tick(); });
 }
 
 void QtExitingDialog::Tick()
@@ -41,7 +40,7 @@ void QtExitingDialog::Tick()
     if (running == 0)
     {
         timer_.stop();
-        End(1); // IDOK: Sally can end
+        End(1);
         return;
     }
     QtDialogControl* count = Control(IDT_RUNNINGOPERS);

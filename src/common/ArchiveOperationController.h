@@ -4,11 +4,6 @@
 
 #pragma once
 
-// Shared archive Pack/Unpack orchestration rules over PackNames.h and PackerConfig.h.
-// Native Sally (files_window_pack_unpack.cpp) and Qt (QtMainClientArchives.cpp) both
-// use these pure helpers to choose initial packer/unpacker indices, propose archive names,
-// and build unpack target paths without duplicating path or index lookup logic.
-
 #include "PackNames.h"
 
 #include <functional>
@@ -27,7 +22,7 @@ struct PackProposalInput
     std::wstring sourceFolder;
     std::wstring targetFolder;
     bool useAnotherPanel = false;
-    std::wstring defaultArchiveStem; // IDS_NEW_ARCHIVE ("archive.")
+    std::wstring defaultArchiveStem;
     std::wstring packerExtension;
 };
 
@@ -67,7 +62,6 @@ inline PackProposalResult BuildPackProposal(const PackProposalInput& in)
     return out;
 }
 
-// Finds the packer/unpacker index whose stored type equals -(pluginIndex + 1), or -1 if absent.
 template <class GetTypeFn>
 inline int FindPluginArchiverIndex(int count, int pluginIndex, GetTypeFn&& getType)
 {
@@ -82,4 +76,4 @@ inline int FindPluginArchiverIndex(int count, int pluginIndex, GetTypeFn&& getTy
     return -1;
 }
 
-} // namespace sally::archives
+}

@@ -14,9 +14,6 @@
 namespace sally::qt
 {
 
-// CSharesDialog (IDD_SHARES, "Shared Directories"): lists local shares (Name, Local Path, Comment),
-// enables Focus (IDOK) and Stop Sharing (IDC_SHARES_STOP) on selection, and jumps the active panel
-// to the selected share's local path on Focus.
 class QtSharesDialog final : public QtDialogHost
 {
 public:
@@ -43,4 +40,4 @@ private:
     std::function<std::wstring(std::uint32_t)> errorText_;
 };
 
-} // namespace sally::qt
+}

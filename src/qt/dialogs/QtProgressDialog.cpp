@@ -32,7 +32,7 @@ namespace sally::qt
 {
 namespace
 {
-constexpr DWORD StatusPeriod = 500; // IDT_UPDATESTATUS_PERIOD
+constexpr DWORD StatusPeriod = 500;
 
 std::wstring String(const CLanguageCatalog& catalog, unsigned id)
 {
@@ -41,10 +41,6 @@ std::wstring String(const CLanguageCatalog& catalog, unsigned id)
     return s;
 }
 
-// FlashWindow(TRUE) until FlashWindow(FALSE) on X11: the ICCCM urgency hint (WM_HINTS' UrgencyHint, which the
-// window manager leaves to the client), set while a question is open and cleared once it is answered. Qt's own
-// alert (_NET_WM_STATE_DEMANDS_ATTENTION) is dropped by window managers as soon as the question takes the focus.
-// libxcb is the one Qt's xcb platform already loaded (dlopen with RTLD_NOLOAD: no link dependency).
 void SetUrgency(QWidget* widget, bool urgent)
 {
 #if defined(Q_OS_LINUX) && QT_CONFIG(xcb)
@@ -60,7 +56,6 @@ void SetUrgency(QWidget* widget, bool urgent)
     using ChangeProperty = xcb_void_cookie_t (*)(xcb_connection_t*, uint8_t, xcb_window_t, xcb_atom_t, xcb_atom_t,
                                                  uint8_t, uint32_t, const void*);
     using Flush = int (*)(xcb_connection_t*);
-    // the platform plugin loads libxcb privately (RTLD_LOCAL): ask for that loaded copy by its name
     static void* const xcb = dlopen("libxcb.so.1", RTLD_NOW | RTLD_NOLOAD);
     if (xcb == nullptr)
         return;
@@ -74,7 +69,7 @@ void SetUrgency(QWidget* widget, bool urgent)
         return;
     xcb_connection_t* c = x11->connection();
     const auto id = static_cast<xcb_window_t>(window->winId());
-    constexpr xcb_atom_t WmHints = 35; // XCB_ATOM_WM_HINTS, of type WM_HINTS (also 35)
+    constexpr xcb_atom_t WmHints = 35;
     constexpr uint32_t UrgencyHint = 1u << 8;
     uint32_t hints[9] = {};
     if (xcb_get_property_reply_t* r = reply(c, get(c, 0, id, WmHints, WmHints, 0, 9), nullptr))
@@ -114,14 +109,12 @@ QtProgressDialog::QtProgressDialog(const CLanguageCatalog& catalog, const std::w
                    [showStatus](DialogLayout& layout, const QtGdiText&, const DialogBaseUnits&) {
                        if (showStatus)
                            return;
-                       // WM_INITDIALOG without ShowStatus: the status line hidden, the buttons up by its
-                       // height, the window shorter by it
                        int height = 0;
                        for (DialogControlLayout& item : layout.controls)
                            if (item.control->Id == IDT_STATUS)
                            {
                                height = item.rect.cy;
-                               item.style &= ~0x10000000u; // WS_VISIBLE
+                               item.style &= ~0x10000000u;
                            }
                        for (DialogControlLayout& item : layout.controls)
                            if (item.control->Id == IDB_MINIMIZE || item.control->Id == IDB_PAUSERESUME || item.control->Id == 2)
@@ -135,12 +128,9 @@ QtProgressDialog::QtProgressDialog(const CLanguageCatalog& catalog, const std::w
       callbacks_(std::move(callbacks)),
       showStatus_(showStatus)
 {
-    // RunningInOwnThread: a window of its own (DialogBox with no parent), not modal; centred on the
-    // main window (MultiMonCenterWindowByRect)
     setParent(nullptr, Qt::Window | Qt::MSWindowsFixedSizeDialogHint | Qt::WindowTitleHint | Qt::WindowSystemMenuHint |
                            Qt::WindowMinimizeButtonHint | Qt::WindowCloseButtonHint);
     setWindowModality(Qt::NonModal);
-    // WM_INITDIALOG: Pause's text, the bars over their statics, the status line and the drop-down
     if (QtDialogControl* pause = Control(IDB_PAUSERESUME))
         pause->SetText(String(catalog, IDS_PROGDLGPAUSE));
     file_ = ReplaceControl<QtDialogProgressBar>(IDF_OPERATION);
@@ -152,7 +142,7 @@ QtProgressDialog::QtProgressDialog(const CLanguageCatalog& catalog, const std::w
     }
     for (const std::uint32_t id : {static_cast<std::uint32_t>(IDS_OPERATION), static_cast<std::uint32_t>(IDT_STATUS)})
         if (auto* text = dynamic_cast<QtDialogStatic*>(Control(id)))
-            text->SetSallyText(true); // CStaticText (STF_CACHED_PAINT)
+            text->SetSallyText(true);
     UpdateTitle();
     statusTimer_.setInterval(static_cast<int>(StatusPeriod));
     QObject::connect(&statusTimer_, &QTimer::timeout, this, [this] { UpdateStatus(); });
@@ -162,14 +152,13 @@ void QtProgressDialog::Show()
 {
     Open(nullptr);
     UpdateStatus();
-    UpdateTaskbar(); // the first SetDlgTitle: 0 and the state
+    UpdateTaskbar();
     statusTimer_.start();
 }
 
 void QtProgressDialog::changeEvent(QEvent* event)
 {
     QtDialogHost::changeEvent(event);
-    // IDB_MINIMIZE, SC_MINIMIZE: THREAD_PRIORITY_BELOW_NORMAL; SC_RESTORE, WM_ACTIVATEAPP: NORMAL
     if (event->type() == QEvent::WindowStateChange && isMinimized() != minimized_)
     {
         minimized_ = isMinimized();
@@ -181,7 +170,7 @@ void QtProgressDialog::changeEvent(QEvent* event)
 void QtProgressDialog::Finish()
 {
     statusTimer_.stop();
-    End(1); // IDOK
+    End(1);
 }
 
 void QtProgressDialog::SetOperation(const std::wstring& operation, const std::wstring& source, const std::wstring& preposition,
@@ -203,11 +192,11 @@ QtProgressDialog::~QtProgressDialog()
 
 void QtProgressDialog::UpdateTaskbar()
 {
-    const bool paused = paused_; // ShowPause FALSE: the user's Pause and the queue's wait alike
+    const bool paused = paused_;
     if (property("taskbarProgress").toInt() == summary_ && property("taskbarPaused").toBool() == paused &&
         property("taskbarProgress").isValid())
         return;
-    setProperty("taskbarProgress", summary_); // for the automation
+    setProperty("taskbarProgress", summary_);
     setProperty("taskbarPaused", paused);
     QtPlatformTaskbarProgress(static_cast<std::uintptr_t>(winId()), summary_, paused);
 }
@@ -227,8 +216,6 @@ void QtProgressDialog::SetProgress(int file, int total)
 
 void QtProgressDialog::SetAsking(bool asking)
 {
-    // WM_USER_DIALOG: a question from the worker restores a minimized window without activating it
-    // (SW_SHOWNOACTIVATE), the worker's priority normal again, and flashes it while it is not in front
     if (asking && isMinimized())
     {
         const bool was = testAttribute(Qt::WA_ShowWithoutActivating);
@@ -239,14 +226,14 @@ void QtProgressDialog::SetAsking(bool asking)
     }
     if (asking && !isActiveWindow())
     {
-        QApplication::alert(this); // the window manager's attention, until the window or its question is active
-        SetUrgency(this, true);      // and the urgency hint until the question is answered (dialogs.cpp:777, :954)
+        QApplication::alert(this);
+        SetUrgency(this, true);
         urgent_ = true;
-        setProperty("alerts", property("alerts").toInt() + 1); // for the automation
+        setProperty("alerts", property("alerts").toInt() + 1);
     }
     else if (!asking && urgent_)
     {
-        SetUrgency(this, false); // FlashWindow(FALSE): the question answered
+        SetUrgency(this, false);
         urgent_ = false;
     }
     asking_ = asking;
@@ -255,19 +242,17 @@ void QtProgressDialog::SetAsking(bool asking)
 
 void QtProgressDialog::UpdateTitle()
 {
-    // SetDlgTitle: "(42 %) Copy", "(paused) Copy", waiting in the queue "(waiting) Copy file "a.txt""
     const std::wstring title =
         paused_ ? ProgressPausedTitle(String(catalog_, autoPaused_ ? IDS_PROGDLGQUEUEPAUSED : IDS_PROGDLGPAUSED),
                                       autoPaused_ && !queueSubject_.empty() ? queueSubject_ : caption_)
                 : ProgressTitle(summary_, caption_);
     if (windowTitle().toStdWString() != title)
         setWindowTitle(QString::fromStdWString(title));
-    UpdateTaskbar(); // SetDlgTitle sets the state, the summary's change the value
+    UpdateTaskbar();
 }
 
 void QtProgressDialog::UpdateStatus()
 {
-    // IDT_UPDATESTATUS: the status line (common/ui/ProgressDialogText.h)
     QtDialogControl* status = Control(IDT_STATUS);
     if (status == nullptr || !callbacks_.status || !showStatus_)
         return;
@@ -293,9 +278,6 @@ void QtProgressDialog::UpdateStatus()
 
 void QtProgressDialog::DropMenu(const QRect& button, bool keyboard)
 {
-    // WM_USER_BUTTONDROPDOWN: the worker held while the menu is open (ChangeSpeedLimit, WorkerNotSuspended
-    // reset), the status without speed and time (StatusPaused), the drop-down part pressed; then the
-    // row chosen, the worker going on (unless paused), the meters started again (InitSpeedMeters)
     if (menuOpen_ || !callbacks_.menu)
         return;
     menuOpen_ = true;
@@ -309,31 +291,29 @@ void QtProgressDialog::DropMenu(const QRect& button, bool keyboard)
     auto resume = [this, wasPaused]() {
         menuOpen_ = false;
         if (!wasPaused && !paused_ && callbacks_.paused)
-            callbacks_.paused(false); // the worker on; its meters connected again
+            callbacks_.paused(false);
         UpdateStatus();
     };
     const QRect global(mapToGlobal(button.topLeft()), button.size());
     callbacks_.menu(global, keyboard, paused_, [this, pause, resume](unsigned id) {
         if (pause != nullptr)
             pause->SetDropPressed(false);
-        if (id == 2 && callbacks_.speedLimit) // Set Speed Limit...: the worker held until it closes
+        if (id == 2 && callbacks_.speedLimit)
         {
             callbacks_.speedLimit(resume);
             return;
         }
-        if (id == 3 && callbacks_.autoPause) // the queue's wait: held on (ShowPause FALSE)
+        if (id == 3 && callbacks_.autoPause)
             callbacks_.autoPause();
         resume();
-        if (id == 1) // Pause / Resume (posted: after the worker went on)
+        if (id == 1)
             QTimer::singleShot(0, this, [this] { Command(IDB_PAUSERESUME); });
     });
 }
 
 void QtProgressDialog::SetPaused(bool paused)
 {
-    // Pause / Resume: the worker suspended (WorkerNotSuspended), the button's text, the title; the
-    // status's last line without speed and time
-    autoPaused_ = false; // the user's Pause or Resume, or the queue's resume
+    autoPaused_ = false;
     if (paused_ == paused)
     {
         UpdateTitle();
@@ -353,8 +333,6 @@ void QtProgressDialog::SetPaused(bool paused)
 
 void QtProgressDialog::SetAutoPaused()
 {
-    // case 3 of the drop-down: AutoPaused, ShowPause FALSE (the worker held), Resume on the button,
-    // the window minimized (nothing to watch while it waits)
     paused_ = true;
     autoPaused_ = true;
     if (QtDialogControl* pause = Control(IDB_PAUSERESUME))
@@ -369,8 +347,6 @@ void QtProgressDialog::SetAutoPaused()
 
 void QtProgressDialog::StartAutoPaused(const std::wstring& from, const std::wstring& to)
 {
-    // WM_INITDIALOG with startPaused: AutoPaused, WorkerNotSuspended reset, ShowPause FALSE (Resume),
-    // the title; the queue's subject: IDS_COPYINGFROM the source, IDS_COPYINGTO the target
     paused_ = true;
     autoPaused_ = true;
     if (QtDialogControl* pause = Control(IDB_PAUSERESUME))
@@ -393,10 +369,10 @@ void QtProgressDialog::Command(std::uint32_t id)
     }
     if (id == IDB_MINIMIZE)
     {
-        showMinimized(); // the worker's priority follows (changeEvent)
+        showMinimized();
         return;
     }
-    if (id == 2) // IDCANCEL (Esc, the close box): paused, then asked (Yes/No, the progress window's own box)
+    if (id == 2)
     {
         if (askingCancel_)
             return;
@@ -405,12 +381,10 @@ void QtProgressDialog::Command(std::uint32_t id)
         if (!wasPaused && callbacks_.paused)
             callbacks_.paused(true);
         UpdateStatus();
-        // SalMessageBox(HWindow, ...): the question is the progress window's own - modal to it alone,
-        // the focus back on it when answered (the main window stays as it was)
         QtMessageBox::Start(String(catalog_, IDS_QUESTION), String(catalog_, IDS_CANCELOPERATION), QtSystemIcon::Question,
                             Painter(), this, [this, wasPaused](int answer) {
                                 askingCancel_ = false;
-                                if (answer == 6) // IDYES
+                                if (answer == 6)
                                 {
                                     if (QtDialogControl* pause = Control(IDB_PAUSERESUME))
                                         pause->SetEnabled(false);

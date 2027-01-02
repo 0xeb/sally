@@ -15,7 +15,6 @@ namespace
 {
 constexpr std::uint32_t IdOk = 1, IdCancel = 2, IdHelp = 9;
 
-// DisplayMore's controls, hidden while the dialog is collapsed
 constexpr std::uint32_t MoreIds[] = {IDC_COMPARE_SUBDIRS_ATTR,     IDC_COMPARE_SUBDIRS_ATTR_DESCR, IDC_COMPARE_ONE_PANEL_DIRS,
                                      IDC_COMPARE_MORE_OPTIONS,     IDC_COMPARE_MORE_OPTIONS_SEP,   IDC_COMPARE_IGNORE_FILES,
                                      IDE_COMPARE_IGNORE_FILES,     IDC_COMPARE_IGNORE_DIRS,        IDE_COMPARE_IGNORE_DIRS,
@@ -33,8 +32,6 @@ QtCompareDirsDialog::QtCompareDirsDialog(const CLanguageCatalog& catalog, const 
     : QtDialogHost(*Template(catalog), painter, owner), catalog_(catalog), options_(options), enabled_(enabled),
       context_(std::move(context))
 {
-    // WM_INITDIALOG: More a Sally button (BTF_MORE | BTF_CHECKBOX, pressed), the spacer measured, the
-    // mask hints link; collapsed unless the more options were shown last time
     if (auto* more = dynamic_cast<QtDialogPushButton*>(Control(IDC_MORE)))
     {
         more->SetSallyButton(QtDialogPushButton::SallyMore | QtDialogPushButton::SallyCheckBox);
@@ -54,7 +51,6 @@ QtCompareDirsDialog::QtCompareDirsDialog(const CLanguageCatalog& catalog, const 
     PaneCompareDirsHideMore(options_);
     if (!options_.moreOptions)
         DisplayMore(false);
-    // Transfer, ttDataToWindow: a disabled criterion's box left unchecked
     if (enabled_.bySize)
         SetChecked(IDC_COMPARE_BYSIZE, options_.bySize);
     if (enabled_.byTime)
@@ -126,8 +122,6 @@ void QtCompareDirsDialog::EnableControls()
 
 void QtCompareDirsDialog::DisplayMore(bool more)
 {
-    // the part's controls hidden (out of the tab order; a focused one: the focus to OK), the window
-    // shorter by the spacer, the buttons and their line moved; collapsed: its four boxes cleared
     const int focus = FocusIndex();
     for (std::uint32_t id : MoreIds)
     {
@@ -168,8 +162,6 @@ void QtCompareDirsDialog::Command(std::uint32_t id)
 
 void QtCompareDirsDialog::Clicked(std::uint32_t id)
 {
-    // BN_CLICKED: a box of the More part expands a collapsed dialog; the controls enabled again; a
-    // checked ignore box moves the focus to its mask (WM_NEXTDLGCTL)
     if (!expanded_ && (id == IDC_COMPARE_IGNORE_FILES || id == IDC_COMPARE_IGNORE_DIRS || id == IDC_COMPARE_ONE_PANEL_DIRS ||
                        id == IDC_COMPARE_SUBDIRS_ATTR))
         DisplayMore(true);
@@ -183,8 +175,6 @@ void QtCompareDirsDialog::Clicked(std::uint32_t id)
 
 bool QtCompareDirsDialog::ValidateMask(std::uint32_t box, std::uint32_t edit)
 {
-    // ValidateMask: a checked box's masks parsed; wrong: the error, the mask focused with the bad
-    // character selected
     if (!Checked(box))
         return true;
     auto* mask = dynamic_cast<QtDialogEdit*>(Control(edit));
@@ -207,7 +197,6 @@ bool QtCompareDirsDialog::Validate()
 
 void QtCompareDirsDialog::TransferFromControls()
 {
-    // Transfer, ttDataFromWindow: the enabled criteria's boxes, the more options, the masks' texts
     if (enabled_.bySize)
         options_.bySize = Checked(IDC_COMPARE_BYSIZE);
     if (enabled_.byTime)

@@ -17,8 +17,6 @@ namespace sally::qt
 {
 class QtDialogListView;
 
-// CDisconnectDialog (IDD_DISCONNECT): the network connections and the open plugin file systems; OK disconnects the
-// selected ones, and stays open with the list read again when one refuses.
 class QtDisconnectDialog final : public QtDialogHost
 {
 public:
@@ -26,14 +24,14 @@ public:
     {
         std::uintptr_t fs = 0;
         std::wstring path;
-        SalIconPixels icon; // invalid: the general one
+        SalIconPixels icon;
         bool active = false;
-        bool own = false; // it gives no row of its own: listed last, by its name and root
+        bool own = false;
     };
     struct Services
     {
-        std::wstring activeDisk;                             // the active panel's path on a disk, else empty
-        std::function<std::vector<FileSystem>()> fileSystems; // in the order they were opened
+        std::wstring activeDisk;
+        std::function<std::vector<FileSystem>()> fileSystems;
         std::function<bool(std::uintptr_t fs, std::uintptr_t parent)> disconnect;
         std::function<void(std::uint32_t error)> networkError;
     };
@@ -41,7 +39,7 @@ public:
     QtDisconnectDialog(const CLanguageCatalog& catalog, Services services, const QtControlPainter& painter, QWidget* owner);
 
     static const SalLangDialog* Template(const CLanguageCatalog& catalog);
-    bool Empty() const { return rows_.empty(); } // nothing to disconnect: not to be opened
+    bool Empty() const { return rows_.empty(); }
 
 protected:
     void Command(std::uint32_t id) override;
@@ -60,4 +58,4 @@ private:
     bool disconnecting_ = false;
 };
 
-} // namespace sally::qt
+}

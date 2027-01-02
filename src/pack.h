@@ -26,17 +26,9 @@ extern const wchar_t* SPAWN_EXE_NAME;
 
 // indexes of individual packers in the ArchiverConfig array
 #define PACKJAR32INDEX 0
-#define PACKJAR16INDEX 5
 #define PACKRAR32INDEX 1
-#define PACKRAR16INDEX 6
-#define PACKARJ32INDEX 9
-#define PACKARJ16INDEX 2
-#define PACKLHA16INDEX 3
-#define PACKUC216INDEX 4
-#define PACKACE32INDEX 10
-#define PACKACE16INDEX 11
-#define PACKZIP32INDEX 7
-#define PACKZIP16INDEX 8
+#define PACKARJ32INDEX 2
+#define PACKACE32INDEX 3
 
 // ****************************************************************************
 // Types
@@ -324,16 +316,8 @@ typedef BOOL (*FPackList)(const wchar_t* archiveFileName, CPackLineArray& lineAr
 
 #define ARC_UID_JAR32 1
 #define ARC_UID_RAR32 2
-#define ARC_UID_ARJ16 3
-#define ARC_UID_LHA16 4
-#define ARC_UID_UC216 5
-#define ARC_UID_JAR16 6
-#define ARC_UID_RAR16 7
-#define ARC_UID_ZIP32 8
-#define ARC_UID_ZIP16 9
 #define ARC_UID_ARJ32 10
 #define ARC_UID_ACE32 11
-#define ARC_UID_ACE16 12
 
 // class for storing data
 class CArchiverConfigData
@@ -679,7 +663,3 @@ BOOL PackExpandInitDir(const wchar_t* archiveName, const wchar_t* srcDir, const 
 
 // default error handling function - only does TRACE_E
 BOOL EmptyErrorHandler(HWND parent, const WORD err, ...);
-
-// function for parsing the output from the UC2 packer
-BOOL PackUC2List(const wchar_t* archiveFileName, CPackLineArray& lineArray,
-                 CSalamanderDirectory& dir);

@@ -548,51 +548,22 @@
 #define IDS_DP_JARV_E              10286
 #define IDS_DP_RAR_E               10287
 #define IDS_DP_RARV_E              10288
-#define IDS_DP_ARJ16_E             10289
-#define IDS_DP_ARJ16V_E            10290
-#define IDS_DP_LHA_E               10291
-#define IDS_DP_UC2_E               10292
 #define IDS_DP_ARJ32_E             10293
 #define IDS_DP_ARJ32V_E            10294
 #define IDS_DP_ACE_E               10295
 #define IDS_DP_ACEV_E              10296
-#define IDS_DP_ACE16_E             10297
-#define IDS_DP_ACE16V_E            10298
-#define IDS_DP_JAR16_E             10299
-#define IDS_DP_JAR16V_E            10300
-#define IDS_DP_RAR16_E             10301
-#define IDS_DP_RAR16V_E            10302
-#define IDS_DP_ZIP32_E             10303
-#define IDS_DP_ZIP16_E             10304
 
 // default user defined unpackers
 #define IDS_DU_JAR_E               10307
 #define IDS_DU_RAR_E               10308
-#define IDS_DU_ARJ16_E             10309
-#define IDS_DU_LHA_E               10310
-#define IDS_DU_UC2_E               10311
 #define IDS_DU_ARJ32_E             10312
 #define IDS_DU_ACE_E               10313
-
-#define IDS_DU_ACE16_E             10314
-#define IDS_DU_JAR16_E             10315
-#define IDS_DU_RAR16_E             10316
-#define IDS_DU_ZIP32_E             10317
-#define IDS_DU_ZIP16_E             10318
 
 // supported external archivers
 #define IDS_EXT_JAR32              10319
 #define IDS_EXT_RAR32              10320
-#define IDS_EXT_ARJ16              10321
-#define IDS_EXT_LHA16              10322
-#define IDS_EXT_UC216              10323
-#define IDS_EXT_JAR16              10324
-#define IDS_EXT_RAR16              10325
-#define IDS_EXT_ZIP32              10326
-#define IDS_EXT_ZIP16              10327
 #define IDS_EXT_ARJ32              10328
 #define IDS_EXT_ACE32              10329
-#define IDS_EXT_ACE16              10330
 
 // buttons for Edit ListBox ToolBar
 #define IDS_EDTLB_MODIFY           10334
@@ -1330,18 +1301,9 @@
 #define IDS_PACK_EXECUTING           11054
 // paths to packer executables
 #define IDS_PACK_EXE_JAR32           11055
-#define IDS_PACK_EXE_JAR16           11056
 #define IDS_PACK_EXE_RAR32           11057
-#define IDS_PACK_EXE_RAR16           11058
 #define IDS_PACK_EXE_ARJ32           11059
-#define IDS_PACK_EXE_ARJ16           11060
 #define IDS_PACK_EXE_ACE32           11061
-#define IDS_PACK_EXE_ACE16           11062
-#define IDS_PACK_EXE_LHA16           11063
-#define IDS_PACK_EXE_UC216           11064
-#define IDS_PACK_EXE_ZIP32           11065
-#define IDS_PACK_EXE_ZIP16           11066
-#define IDS_PACK_EXE_UZP16           11067
 #define IDS_PACK_EXE_BROWSE          11068
 
 // 11070 je zabrany pro IDS_PACKRET_BREAK2
@@ -2573,6 +2535,8 @@
 #define IDS_EDITNEWFILE_SAVEASDEFAULT   13920
 // Edit New File: Revert default filename to
 #define IDS_EDITNEWFILE_REVERTDEFAULT   13921
+// Edit New File: Derive default filename from focused item
+#define IDS_EDITNEWFILE_DERIVEDDEFAULT  13922
 
 // Compare Directories: after comparing: if some pairs of files were different exactly one or two hours, this message informs user that these differences (at least X differences) were ignored
 #define IDS_CMPDIRS_IGNDSTDIFFS         13925

@@ -1,23 +1,18 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
-// A panel scrolling by itself (CScrollPanel): while a selection box or the right button's
-// selection is held past the file area, and while a drag and drop hovers near its edges; a timer
-// (every 100 ms, 200 in Brief) whose first tick waits, each tick the pointer's distance turned into
-// a scroll, then the pointer's move repeated so the selection follows. Native's panel and the Qt
-// frontends share the rules; each runs its own timer.
 #include <cstdlib>
 
 enum class PaneAutoScrollView
 {
     Brief,
     Detailed,
-    Icons, // icons, thumbnails, tiles
+    Icons,
 };
 
-// SetTimer(IDT_PANELSCROLL): the timer's period
 inline int PaneAutoScrollInterval(PaneAutoScrollView view)
 {
     return view == PaneAutoScrollView::Brief ? 200 : 100;
@@ -28,8 +23,6 @@ struct PaneAutoScrollRect
     int left = 0, top = 0, right = 0, bottom = 0;
 };
 
-// OnWMTimer's gate: the first tick after BeginScroll waits; a drag and drop ('inside') that moved
-// the pointer since the last tick (both coordinates) waits again
 class PaneAutoScrollTicks
 {
 public:
@@ -40,7 +33,6 @@ public:
         if (inside)
             lastX_ = x, lastY_ = y;
     }
-    // a tick at the pointer (x, y, the screen's): whether it scrolls
     bool Tick(int x, int y)
     {
         if (inside_ && lastX_ != x && lastY_ != y)
@@ -69,10 +61,6 @@ struct PaneAutoScrollDelta
     int y = 0;
 };
 
-// The pointer (x, y, the list's client) against the file area: a selection ('inside' false)
-// scrolls by how far past the area it is; a drag and drop ('inside') by a step while within 35
-// pixels of an edge (half the border's pixels sideways in Detailed, a quarter item's height down
-// in the icon views)
 inline PaneAutoScrollDelta PaneAutoScrollDeltaAt(bool inside, int x, int y, const PaneAutoScrollRect& files,
                                                  PaneAutoScrollView view, int itemHeight)
 {
@@ -110,9 +98,6 @@ inline PaneAutoScrollDelta PaneAutoScrollDeltaAt(bool inside, int x, int y, cons
     return d;
 }
 
-// Where the bars go (OnHScroll, OnVScroll with SB_THUMBPOSITION, which clamp): Brief by columns
-// (one, two past 20 pixels, three past 50), Detailed by the pixels sideways and a row per 10 pixels
-// down (at least one), the icon views by twice the delta's rows
 struct PaneAutoScrollStep
 {
     bool horizontal = false;

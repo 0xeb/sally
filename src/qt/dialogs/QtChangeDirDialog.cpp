@@ -32,7 +32,6 @@ DialogControlLayout* Item(DialogLayout& layout, std::uint32_t id)
     return nullptr;
 }
 
-// IDI_DIRECTORY: the 32 x 32 frame LoadIcon gives the button
 const SalIconPixels& DirectoryIcon()
 {
     static SalIconPixels icon;
@@ -58,7 +57,6 @@ QtChangeDirDialog::QtChangeDirDialog(const CLanguageCatalog& catalog, const std:
                                      const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner,
                    [](DialogLayout& layout, const QtGdiText&, const DialogBaseUnits&) {
-                       // ChangeToIconButton: the browse button as high as the combo before it, at its top
                        const DialogControlLayout* combo = Item(layout, IDE_PATH);
                        if (DialogControlLayout* browse = Item(layout, IDB_BROWSE); browse != nullptr && combo != nullptr)
                        {
@@ -70,8 +68,6 @@ QtChangeDirDialog::QtChangeDirDialog(const CLanguageCatalog& catalog, const std:
       context_(std::move(context)),
       path_(path)
 {
-    // Transfer, ttDataToWindow: the history into the list (LoadComboFromStdHistoryValues), the path
-    // into the box; WM_INITDIALOG: all of it selected (CB_SETEDITSEL 0, -1)
     if (auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDE_PATH)))
     {
         combo->SetPathOrder(true);
@@ -84,13 +80,10 @@ QtChangeDirDialog::QtChangeDirDialog(const CLanguageCatalog& catalog, const std:
         combo->SetText(path_);
         combo->SetEditSelection(0, -1);
     }
-    // ChangeToIconButton(IDB_BROWSE, IDI_DIRECTORY): the folder icon and an arrow at its right
     if (auto* browse = dynamic_cast<QtDialogPushButton*>(Control(IDB_BROWSE)))
         browse->SetSallyButton(QtDialogPushButton::SallyRightArrow, &DirectoryIcon());
-    // "Send path directly to plugin": only for a plugin file system's panel, unchecked every time
     if (QtDialogControl* send = Control(IDC_SENDDIRECTTOPLG))
         send->SetEnabled(context_.pluginPanel);
-    // the path hints link (CHyperLink, SetActionShowHint(IDS_CHANGEDIR_HINT))
     if (auto* link = dynamic_cast<QtDialogLink*>(Control(IDC_CHANGEDIR_HINT)))
     {
         const std::wstring hint = String(catalog_, IDS_CHANGEDIR_HINT);
@@ -104,7 +97,7 @@ QtChangeDirDialog::QtChangeDirDialog(const CLanguageCatalog& catalog, const std:
 
 void QtChangeDirDialog::Command(std::uint32_t id)
 {
-    if (id == IDB_BROWSE) // WM_USER_BUTTON: the folder button's menu
+    if (id == IDB_BROWSE)
     {
         DirectoryMenu(false);
         return;
@@ -114,8 +107,6 @@ void QtChangeDirDialog::Command(std::uint32_t id)
 
 bool QtChangeDirDialog::ForwardedKey(std::uint32_t id, int key, Qt::KeyboardModifiers modifiers)
 {
-    // OnDirectoryKeyDownW in the box: Alt+Right the folder button's menu (its first row selected),
-    // Ctrl+B Browse..., Ctrl+[ and Ctrl+] the panels' paths, Ctrl+1..Ctrl+0 the hot paths
     if (id != IDE_PATH)
         return false;
     const Qt::KeyboardModifiers held = modifiers & (Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier);
@@ -139,7 +130,6 @@ bool QtChangeDirDialog::ForwardedKey(std::uint32_t id, int key, Qt::KeyboardModi
 
 void QtChangeDirDialog::DirectoryMenu(bool keyboard)
 {
-    // TrackDirectoryMenu at the button's right top, the button excluded; the command then carried out
     if (!context_.openDirectoryMenu)
         return;
     const QtDialogControl* button = Control(IDB_BROWSE);
@@ -163,7 +153,7 @@ void QtChangeDirDialog::DirectoryCommand(unsigned command)
             auto* box = self != nullptr ? dynamic_cast<QtDialogCombo*>(self->Control(IDE_PATH)) : nullptr;
             if (box == nullptr || path.empty())
                 return;
-            box->SetText(path); // SetWindowTextW
+            box->SetText(path);
             self->Repaint();
         });
         return;
@@ -171,14 +161,12 @@ void QtChangeDirDialog::DirectoryCommand(unsigned command)
     std::wstring path;
     if (combo == nullptr || !context_.directoryCommand || !context_.directoryCommand(command, combo->Text(), path))
         return;
-    combo->SetText(path); // SetWindowTextW
+    combo->SetText(path);
     Repaint();
 }
 
 void QtChangeDirDialog::TransferFromControls()
 {
-    // Transfer, ttDataFromWindow: the text, to the front of the history (AddValueToStdHistoryValues,
-    // no case), whatever it is; the check box
     if (const auto* combo = dynamic_cast<const QtDialogCombo*>(Control(IDE_PATH)))
         path_ = combo->Text();
     if (context_.history != nullptr && context_.equalNoCase)

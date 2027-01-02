@@ -858,6 +858,8 @@ QtMainSettings QtSettings::Load()
             settings.associations.editors = *editors;
     }
     settings.archiveAssociations = sally::archives::SalReadArchiveAssociations(registry, root);
+    if (settings.archiveAssociations)
+        sally::archives::UpgradeArchiveAssociations(*settings.archiveAssociations, static_cast<int>(settings.version));
     {
         const auto lowerCase = [](std::wstring& ext) { ext = QString::fromStdWString(ext).toLower().toStdWString(); };
         settings.customPackers = sally::packers::SalReadCustomPackers(registry, root, settings.version, lowerCase);

@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// What CSalamanderGUI and CSalamanderGeneral do to the Win32 windows of a plugin: progress bars, links and arrow buttons
-// over controls of its dialogs (native: gui.cpp), the word break of its edit lines (editwnd.cpp), shortened subjects and
-// the safe wait window (sally_strings_waitwindow.cpp). Windows only; include it after QtPluginSdk.h.
+#pragma once
 
 #include "common/CommandLineEdit.h"
 #include "common/ui/ProgressDialogText.h"
@@ -24,7 +21,7 @@
 #include <thread>
 #include <vector>
 
-#pragma comment(lib, "comctl32.lib") // SetWindowSubclass
+#pragma comment(lib, "comctl32.lib")
 
 namespace sally::qt::plugincontrols
 {
@@ -35,7 +32,6 @@ inline std::wstring WindowText(HWND window)
     return text;
 }
 
-// A control of the plugin's dialog that Sally draws and drives; deleted with its window
 class Control
 {
 public:
@@ -54,7 +50,7 @@ protected:
     HWND window_;
 
 private:
-    static constexpr UINT_PTR Id = 0x5153; // its own among a window's subclasses
+    static constexpr UINT_PTR Id = 0x5153;
     static LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR data)
     {
         auto* self = reinterpret_cast<Control*>(data);
@@ -66,14 +62,11 @@ private:
     }
 };
 
-// CProgressBar: the part done in the selection's colours with the percentage (or a text) across both; -1: a block that
-// moves by itself for SetSelfMoveTime, or by one step with each call
 class ProgressBar final : public CGUIProgressBarAbstract, public Control
 {
 public:
     explicit ProgressBar(HWND window) : Control(window) {}
 
-    // any thread may call them: the message crosses to the window's
     void WINAPI SetProgress(DWORD progress, const wchar_t* text) override
     {
         SendMessageW(window_, SetMessage, progress, reinterpret_cast<LPARAM>(text));
@@ -139,13 +132,13 @@ private:
                 return Step();
             since_ = GetTickCount();
             if (moving_)
-                return; // drawn with the next timer
+                return;
             moving_ = true;
             SetTimer(window_, MoveTimer, speed_, nullptr);
             return Step();
         }
         Stop();
-        progress = std::min<DWORD>(progress, 1000); // a file that still grows may report more
+        progress = std::min<DWORD>(progress, 1000);
         if (progress == progress_ && !changed)
             return;
         progress_ = progress;
@@ -172,7 +165,6 @@ private:
         }
         Redraw();
     }
-    // at once: the work may keep the window's thread from its messages
     void Redraw()
     {
         InvalidateRect(window_, nullptr, FALSE);
@@ -224,14 +216,11 @@ private:
     bool right_ = true, moving_ = false;
 };
 
-// CHyperLink: a static text as a link. A click on the text, Space or Enter opens its file or address, posts its command,
-// or shows its hint; the context menu copies it
 class HyperLink final : public CGUIHyperLinkAbstract, public Control
 {
 public:
     using Open = std::function<void(const std::wstring& file)>;
 
-    // 'copy': the menu's text
     HyperLink(HWND window, DWORD flags, Open open, std::wstring copy)
         : Control(window), flags_(flags), open_(std::move(open)), copy_(std::move(copy)), text_(WindowText(window))
     {
@@ -259,7 +248,7 @@ public:
         DestroyTip();
         return TRUE;
     }
-    void WINAPI SetToolTip(HWND, DWORD) override {} // the text comes from the plugin's window: not served
+    void WINAPI SetToolTip(HWND, DWORD) override {}
 
 private:
     void Act(const wchar_t* file, WORD command, const wchar_t* hint)
@@ -272,7 +261,7 @@ private:
     {
         switch (message)
         {
-        case WM_GETDLGCODE: // Enter is the link's while it has the keyboard, not the default button's
+        case WM_GETDLGCODE:
             if (const auto* key = reinterpret_cast<const MSG*>(lParam); key != nullptr && key->message == WM_KEYDOWN && key->wParam == VK_RETURN)
                 return DLGC_WANTMESSAGE;
             return DLGC_BUTTON;
@@ -372,7 +361,6 @@ private:
         const HFONT font = CreateFontIndirectW(&shape);
         const HGDIOBJ old = SelectObject(dc, font);
         SetBkMode(dc, TRANSPARENT);
-        // CStaticText::WindowProc: a link's own blue, not the system's hot colour
         SetTextColor(dc, !IsWindowEnabled(window_)                ? GetSysColor(COLOR_GRAYTEXT)
                          : (flags_ & STF_HYPERLINK_COLOR) != 0 ? RGB(0, 0, 255)
                                                                : GetSysColor(COLOR_BTNTEXT));
@@ -414,7 +402,6 @@ private:
         }
         CloseClipboard();
     }
-    // 'now': a hint, shown below the link until the pointer leaves or a key or click comes
     void ShowTip(const std::wstring& text, bool now)
     {
         DestroyTip();
@@ -444,7 +431,6 @@ private:
     HWND tipWindow_ = nullptr;
 };
 
-// ChangeToArrowButton (BTF_RIGHTARROW): the push button with a right arrow instead of its text
 class ArrowButton final : public Control
 {
 public:
@@ -459,7 +445,6 @@ private:
         RECT r;
         GetClientRect(window_, &r);
         const HDC dc = GetDC(window_);
-        // the button's own middle over its text, then the arrow
         const LONG half = std::max<LONG>(2, (r.bottom - r.top) / 6), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
         const COLORREF face = GetPixel(dc, x, r.top + 4);
         const HBRUSH middle = CreateSolidBrush(face == CLR_INVALID ? GetSysColor(COLOR_BTNFACE) : face);
@@ -479,7 +464,6 @@ private:
     }
 };
 
-// CColorArrowButton: a push button whose face is "ABC" in the text colour on the background colour, and a small arrow
 class ColorArrowButton final : public CGUIColorArrowButtonAbstract, public Control
 {
 public:
@@ -508,7 +492,6 @@ private:
             return 0;
         }
         const LRESULT result = Control::Proc(message, wParam, lParam);
-        // the button draws its own state at once: over it
         if (message == BM_SETSTATE || message == BM_SETSTYLE || message == WM_ENABLE || message == WM_SETFOCUS || message == WM_KILLFOCUS ||
             message == WM_SETTEXT || message == WM_LBUTTONDOWN || message == WM_LBUTTONUP || message == WM_MOUSEMOVE || message == WM_MOUSELEAVE)
         {
@@ -519,7 +502,6 @@ private:
         }
         return result;
     }
-    // CButton's WM_PAINT with CColorArrowButton::PaintFace
     void Paint(HDC screen)
     {
         RECT all;
@@ -533,7 +515,7 @@ private:
         FillRect(dc, &all, GetSysColorBrush(COLOR_BTNFACE));
         if (const HTHEME theme = OpenThemeData(window_, L"Button"))
         {
-            DrawThemeBackground(theme, dc, 1 /* BP_PUSHBUTTON */, !enabled ? 4 : down ? 3 : hot ? 2 : focused ? 5 : 1, &all, nullptr);
+            DrawThemeBackground(theme, dc, 1  , !enabled ? 4 : down ? 3 : hot ? 2 : focused ? 5 : 1, &all, nullptr);
             CloseThemeData(theme);
         }
         else
@@ -583,7 +565,6 @@ private:
         DeleteObject(bitmap);
         DeleteDC(dc);
     }
-    // the sprite's premultiplied pixels over the button
     static void Blend(HDC dc, int x, int y, const QImage& sprite)
     {
         BITMAPINFO info = {};
@@ -609,8 +590,6 @@ private:
     LRESULT state_ = 0;
 };
 
-// CToolbarHeader: a caption over a list with small buttons at its right end. A click posts WM_COMMAND with the caption's id
-// and TLBHDR_* to the plugin's window
 class ToolbarHeader final : public CGUIToolbarHeaderAbstract, public Control
 {
 public:
@@ -620,7 +599,7 @@ public:
         SetWindowLongPtrW(window, GWL_STYLE, GetWindowLongPtrW(window, GWL_STYLE) | WS_CLIPCHILDREN);
         RECT r, unit = {0, 0, 12, 11};
         MapDialogRect(notify_, &unit);
-        if (unit.bottom == 11 && GetDpiForWindow(window) != 0) // not a dialog
+        if (unit.bottom == 11 && GetDpiForWindow(window) != 0)
             unit = {0, 0, MulDiv(22, GetDpiForWindow(window), 96), MulDiv(20, GetDpiForWindow(window), 96)};
         GetWindowRect(align != nullptr ? align : window, &r);
         const LONG width = r.right - r.left;
@@ -663,7 +642,6 @@ private:
     HWND buttons_[TLBHDR_COUNT] = {};
 };
 
-// InstallWordBreakProc: an edit line (or a combo box's) moves by Sally's words, and Ctrl+Backspace deletes one
 class WordBreakEdit final : public Control
 {
 public:
@@ -682,12 +660,12 @@ private:
             return CommandLineWordLeft(all, std::min(current, length), length, RightBreak());
         if (code == WB_RIGHT)
             return CommandLineWordRight(all, std::min(current, length), length, RightBreak());
-        RightBreak() = true; // WB_ISDELIMITER
+        RightBreak() = true;
         return current >= 0 && current < length && CommandLineWordDelimiter(text[current]);
     }
     LRESULT Proc(UINT message, WPARAM wParam, LPARAM lParam) override
     {
-        if (message == WM_CHAR && wParam == 127) // what Ctrl+Backspace types
+        if (message == WM_CHAR && wParam == 127)
             return 0;
         if (message != WM_KEYDOWN || wParam != VK_BACK || GetKeyState(VK_CONTROL) >= 0 || GetKeyState(VK_MENU) < 0 || GetKeyState(VK_SHIFT) < 0)
             return Control::Proc(message, wParam, lParam);
@@ -714,7 +692,6 @@ inline BOOL InstallWordBreak(HWND window)
     return TRUE;
 }
 
-// SetSubjectTruncatedText: 'name' put into 'format' (%s) and shortened in its middle so that the whole fits the control
 inline void SetSubject(HWND window, const std::wstring& format, const std::wstring& name, bool doubleAmpersands)
 {
     const size_t at = format.find(L"%s");
@@ -740,8 +717,6 @@ inline void SetSubject(HWND window, const std::wstring& format, const std::wstri
     SetWindowTextW(window, text.c_str());
 }
 
-// The safe wait window: on a thread of its own, so that it shows and can be closed while the caller works. One at a time;
-// only the thread that opened it changes it
 class SafeWait
 {
 public:
@@ -766,7 +741,7 @@ public:
         shown_->pressed = &closePressed_;
         shown_->ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         std::thread([window = shown_] { Run(*window); }).detach();
-        WaitForSingleObject(shown_->ready, INFINITE); // its message queue is there: what follows reaches it
+        WaitForSingleObject(shown_->ready, INFINITE);
     }
     void Close()
     {
@@ -800,7 +775,7 @@ private:
     static constexpr UINT_PTR DelayTimer = 1;
     struct Window
     {
-        std::mutex guard; // of 'text'
+        std::mutex guard;
         std::wstring text, caption;
         int delay = 0;
         bool closeButton = false;
@@ -884,7 +859,7 @@ private:
     {
         MSG message;
         self.thread = GetCurrentThreadId();
-        PeekMessageW(&message, nullptr, WM_USER, WM_USER, PM_NOREMOVE); // makes the queue
+        PeekMessageW(&message, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
         static const ATOM type = [] {
             WNDCLASSW c = {};
             c.lpfnWndProc = Procedure;
@@ -928,7 +903,6 @@ private:
     std::atomic<bool> closePressed_{false};
 };
 
-// GetFileIcon, GetFileIconFromPIDL: the shell's icon in 16, 32 or 48 pixels; the caller's to destroy
 inline HICON ShellIcon(const wchar_t* path, LPCITEMIDLIST pidl, DWORD attributes, int pixels)
 {
     SHFILEINFOW info = {};
@@ -945,4 +919,4 @@ inline HICON ShellIcon(const wchar_t* path, LPCITEMIDLIST pidl, DWORD attributes
     }
     return icon;
 }
-} // namespace sally::qt::plugincontrols
+}

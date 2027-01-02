@@ -30,7 +30,6 @@ const SalLangDialog* QtSaveSelectionDialog::Template(const CLanguageCatalog& cat
 QtSaveSelectionDialog::QtSaveSelectionDialog(const CLanguageCatalog& catalog, const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner)
 {
-    // Transfer, ttDataToWindow: the memory checked (clipboard FALSE)
     if (QtDialogCheck* memory = Radio(*this, IDC_SAVESEL_MEMORY))
         memory->SetChecked(true);
 }
@@ -49,8 +48,6 @@ QtLoadSelectionDialog::QtLoadSelectionDialog(const CLanguageCatalog& catalog, bo
                                              const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner)
 {
-    // RestoreGlobalSelection: the clipboard when the memory is empty; Replace; a source with nothing
-    // in it disabled (Transfer, ttDataToWindow)
     clipboard_ = !memoryValid;
     if (QtDialogCheck* clipboard = Radio(*this, IDC_LOADSEL_CLIPBOARD))
     {

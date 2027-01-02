@@ -1,15 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The internal viewer's settings and the viewer and editor associations, toolkit-neutral: native's defaults
-// (CConfiguration's constructor, CMainWindow's default lists), the profile's names and shapes (SaveConfig's
-// "Viewer" key, "Colors", "Viewers", "Alternative Viewers", "Editors"; LoadViewers, SaveViewers, LoadEditors,
-// SaveEditors), what the Internal Viewer, Viewers and Editors pages check (CCfgPageViewer::Validate,
-// CCfgPageViewers::Validate, CCfgPageEditors::Validate), the font's description (LoadControls), the mode a new
-// file opens in (DefViewMode and the Auto-Select masks) and View With's and Edit With's lists (each viewer or
-// editor once).
+#pragma once
 
 #include "IRegistry.h"
 #include "ConfigUserMenu.h"
@@ -25,29 +18,25 @@
 
 namespace sally::viewer
 {
-// VIEWER_FG_NORMAL, VIEWER_BK_NORMAL, VIEWER_FG_SELECTED, VIEWER_BK_SELECTED (ViewerColors): RGBF, the flags in the
-// high byte - SCF_DEFAULT: the theme's colour (UpdateViewerColors), the RGB part ignored
 constexpr int ViewerFgNormal = 0, ViewerBkNormal = 1, ViewerFgSelected = 2, ViewerBkSelected = 3, ViewerColorsCount = 4;
-constexpr std::uint32_t ColorDefaultFlag = 0x01; // SCF_DEFAULT
+constexpr std::uint32_t ColorDefaultFlag = 0x01;
 constexpr std::uint32_t Rgbf(unsigned r, unsigned g, unsigned b, unsigned f)
 {
     return (r & 0xFFu) | ((g & 0xFFu) << 8) | ((b & 0xFFu) << 16) | ((f & 0xFFu) << 24);
 }
 inline bool ColorIsDefault(std::uint32_t rgbf) { return ((rgbf >> 24) & ColorDefaultFlag) != 0; }
 
-// The viewer's font as LOGFONT keeps it (the fields SaveLogFont writes): GetDefaultViewerLogFont - Consolas, 10 pt at
-// the system's DPI, normal weight, fixed pitch
 struct ViewerFont
 {
     std::wstring face = L"Consolas";
-    int height = -(10 * 96) / 72; // lfHeight: -(VIEWER_FONT_PTS * SystemDPI) / 72
+    int height = -(10 * 96) / 72;
     int weight = 400;
     int italic = 0;
-    int charSet = 1;         // UserCharset (DEFAULT_CHARSET)
-    int outPrecision = 0;    // OUT_DEFAULT_PRECIS
-    int clipPrecision = 0;   // CLIP_DEFAULT_PRECIS
-    int quality = 0;         // DEFAULT_QUALITY
-    int pitchAndFamily = 1;  // FIXED_PITCH | FF_DONTCARE
+    int charSet = 1;
+    int outPrecision = 0;
+    int clipPrecision = 0;
+    int quality = 0;
+    int pitchAndFamily = 1;
 
     bool operator==(const ViewerFont& o) const
     {
@@ -64,8 +53,6 @@ inline ViewerFont DefaultViewerFont(int dpi = 96)
     return font;
 }
 
-// FormatLogFont / ParseLogFont (common/LegacyConfigTextEncoding.h): "face,height,weight,italic,charset,out,clip,
-// quality,pitch"
 inline std::wstring FormatViewerFont(const ViewerFont& f)
 {
     return f.face + L"," + std::to_wstring(f.height) + L"," + std::to_wstring(f.weight) + L"," + std::to_wstring(f.italic) +
@@ -101,7 +88,7 @@ inline bool ParseViewerFont(const std::wstring& text, ViewerFont& out)
             return false;
     }
     ViewerFont f;
-    f.face = fields[0].substr(0, 31); // LF_FACESIZE - 1
+    f.face = fields[0].substr(0, 31);
     f.height = static_cast<int>(values[0]);
     f.weight = static_cast<int>(values[1]);
     f.italic = static_cast<int>(values[2]);
@@ -114,12 +101,10 @@ inline bool ParseViewerFont(const std::wstring& text, ViewerFont& out)
     return true;
 }
 
-// CCfgPageViewer::LoadControls: IDS_FONTDESCRIPTION ("%d pt. %s (%s)") with the points (MulDiv(-lfHeight, 72,
-// LOGPIXELSY), rounded), the face and default or custom; 'format' the language's text
 inline std::wstring ViewerFontDescription(const std::wstring& format, const ViewerFont& font, const std::wstring& kind, int dpi = 96)
 {
     const long long n = -static_cast<long long>(font.height) * 72;
-    const long long points = n >= 0 ? (n + dpi / 2) / dpi : -((-n + dpi / 2) / dpi); // MulDiv rounds half away from 0
+    const long long points = n >= 0 ? (n + dpi / 2) / dpi : -((-n + dpi / 2) / dpi);
     std::wstring out;
     size_t used = 0;
     const std::wstring args[] = {std::to_wstring(points), font.face, kind};
@@ -146,7 +131,6 @@ inline std::wstring ViewerFontDescription(const std::wstring& format, const View
     return out;
 }
 
-// The viewer's window placement (Configuration.WindowPlacement's rcNormalPosition and showCmd), when kept
 struct ViewerPlacement
 {
     int left = 0, top = 0, right = 0, bottom = 0, show = 1;
@@ -156,7 +140,6 @@ struct ViewerPlacement
     }
 };
 
-// GlobalFindDialog's options and text, kept in "Viewer"
 struct ViewerFindSettings
 {
     bool forward = true;
@@ -167,36 +150,32 @@ struct ViewerFindSettings
     std::wstring text;
 };
 
-// The "Viewer" key's values (and "Copy Find Text" from "Configuration", the four viewer colours from "Colors")
 struct ConfigViewerValues
 {
-    bool copyFindText = true; // CopyFindText
-    bool eolCrlf = true;      // EOL_CRLF ... every line end on by default
+    bool copyFindText = true;
+    bool eolCrlf = true;
     bool eolCr = true;
     bool eolLf = true;
     bool eolNull = true;
-    int tabSize = 8;           // TabSize
-    bool savePosition = false; // SavePosition: "Set to position of Salamander's main window"
-    std::optional<ViewerPlacement> placement; // WindowPlacement (length != 0)
-    std::wstring textMasks = L"*.txt;*.602;*.xml"; // TextModeMasks
-    std::wstring hexMasks;                          // HexModeMasks
-    int defViewMode = 0;       // DefViewMode: 0 Auto-Select, 1 Text, 2 Hex
-    bool wrapText = true;      // WrapText
+    int tabSize = 8;
+    bool savePosition = false;
+    std::optional<ViewerPlacement> placement;
+    std::wstring textMasks = L"*.txt;*.602;*.xml";
+    std::wstring hexMasks;
+    int defViewMode = 0;
+    bool wrapText = true;
     bool autoCopySelection = false;
     bool goToOffsetIsHex = true;
-    bool useCustomFont = false; // UseCustomViewerFont
-    ViewerFont font;            // ViewerLogFont
+    bool useCustomFont = false;
+    ViewerFont font;
     std::array<std::uint32_t, ViewerColorsCount> colors = {Rgbf(0, 0, 0, ColorDefaultFlag), Rgbf(255, 255, 255, ColorDefaultFlag),
                                                            Rgbf(255, 255, 255, ColorDefaultFlag), Rgbf(0, 0, 0, ColorDefaultFlag)};
     ViewerFindSettings find;
 };
 
-// ---- the associations ----------------------------------------------------------------------------------------------
+constexpr int AssociationExternal = 0;
+constexpr int AssociationInternal = 1;
 
-constexpr int AssociationExternal = 0; // VIEWER_EXTERNAL
-constexpr int AssociationInternal = 1; // VIEWER_INTERNAL; a plugin's viewer: -(its index + 1)
-
-// CViewerMasksItem: the masks, the viewer's type and, for an external one, its command, arguments and folder
 struct ViewerAssociationItem
 {
     std::wstring masks;
@@ -210,7 +189,6 @@ struct ViewerAssociationItem
     }
 };
 
-// CEditorMasksItem
 struct EditorAssociationItem
 {
     std::wstring masks;
@@ -225,9 +203,9 @@ struct EditorAssociationItem
 
 struct ConfigAssociations
 {
-    std::vector<ViewerAssociationItem> viewers;    // ViewerMasks ("Viewers")
-    std::vector<ViewerAssociationItem> altViewers; // AltViewerMasks ("Alternative Viewers")
-    std::vector<EditorAssociationItem> editors;    // EditorMasks ("Editors")
+    std::vector<ViewerAssociationItem> viewers;
+    std::vector<ViewerAssociationItem> altViewers;
+    std::vector<EditorAssociationItem> editors;
 };
 
 inline ViewerAssociationItem ViewerItem(const std::wstring& masks, int type)
@@ -238,9 +216,6 @@ inline ViewerAssociationItem ViewerItem(const std::wstring& masks, int type)
     return item;
 }
 
-// CMainWindow's constructor (main_window_ui_basics.cpp:381-457): F3's list - the IE viewer (the 4th plugin) for web
-// pages, TAR (the 2nd) for *.rpm, the internal viewer for the rest; Alt+F3's - the internal viewer for everything;
-// one editor, *.* with notepad.exe "$(Name)" in $(FullPath)
 inline ConfigAssociations DefaultAssociations()
 {
     ConfigAssociations a;
@@ -253,8 +228,6 @@ inline ConfigAssociations DefaultAssociations()
     return a;
 }
 
-// The first association whose masks take 'name' (a bare file name); a plugin's viewer passed over when
-// 'pluginViews' does not take the file (the Qt build loads none). -1: none matches
 template <class Item, class PluginViews>
 int ChooseAssociation(const std::vector<Item>& items, const std::wstring& name, const MaskFolds& folds, PluginViews pluginViews)
 {
@@ -271,7 +244,6 @@ int ChooseAssociation(const std::vector<Item>& items, const std::wstring& name, 
     return -1;
 }
 
-// GetViewersAssoc(VIEWER_INTERNAL): every mask of the list's internal viewer, joined (Other Files' filter)
 inline std::wstring InternalViewerMasks(const std::vector<ViewerAssociationItem>& items)
 {
     std::wstring masks;
@@ -281,10 +253,6 @@ inline std::wstring InternalViewerMasks(const std::vector<ViewerAssociationItem>
     return masks;
 }
 
-// ViewFileWith's menu (FillViewWithData, files_window_view_edit.cpp:1660-1718): every viewer of the normal then the
-// alternate list once - an external one not when an earlier line has the same command, arguments and folder (no case),
-// another not when an earlier line has its type; EditFileWith's (FillEditWithData): every editor once per command,
-// arguments and folder. The indices into 'normal' then 'alternate' (alternate's offset by normal's size).
 namespace config_viewer_detail
 {
 inline bool SameNoCase(const std::wstring& a, const std::wstring& b)
@@ -296,7 +264,7 @@ inline bool SameNoCase(const std::wstring& a, const std::wstring& b)
             return false;
     return true;
 }
-} // namespace config_viewer_detail
+}
 
 inline std::vector<int> ViewWithList(const std::vector<ViewerAssociationItem>& normal, const std::vector<ViewerAssociationItem>& alternate)
 {
@@ -345,8 +313,6 @@ inline std::vector<int> EditWithList(const std::vector<EditorAssociationItem>& e
     return out;
 }
 
-// ---- the pages' checks ---------------------------------------------------------------------------------------------
-
 enum class AssociationField
 {
     Masks,
@@ -359,13 +325,11 @@ struct AssociationProblem
 {
     int index = -1;
     AssociationField field = AssociationField::Masks;
-    std::uint32_t textId = 0; // the message's string (IDS_INCORRECTSYNTAX, IDS_INVALIDPATH ...); 0: none
+    std::uint32_t textId = 0;
     std::wstring argument;
     int position1 = 0, position2 = 0;
 };
 
-// CMaskGroup::PrepareMasks with '|' refused (Validate: GetViewersAssoc cannot merge a negation): false with the error's
-// position
 inline bool AssociationMasksValid(const std::wstring& masks, int& errorPos)
 {
     const size_t bar = masks.find(L'|');
@@ -379,7 +343,6 @@ inline bool AssociationMasksValid(const std::wstring& masks, int& errorPos)
     return group.Prepare(masks, false, errorPos);
 }
 
-// ValidateCommandFile, ValidateArguments, ValidateInitDir (execute.cpp:1705-1763) through the user menu's checks
 inline bool ExternalRunValid(const std::wstring& command, const std::wstring& arguments, const std::wstring& initDir, int index,
                              AssociationProblem& problem)
 {
@@ -402,8 +365,6 @@ inline bool ExternalRunValid(const std::wstring& command, const std::wstring& ar
     return false;
 }
 
-// CCfgPageViewers::Validate: each line's masks, then an external viewer's command, arguments and folder; the first
-// problem stops
 inline bool ViewerAssociationsValid(const std::vector<ViewerAssociationItem>& items, std::uint32_t incorrectSyntaxId,
                                     AssociationProblem& problem)
 {
@@ -426,7 +387,6 @@ inline bool ViewerAssociationsValid(const std::vector<ViewerAssociationItem>& it
     return true;
 }
 
-// CCfgPageEditors::Validate
 inline bool EditorAssociationsValid(const std::vector<EditorAssociationItem>& items, std::uint32_t incorrectSyntaxId,
                                     AssociationProblem& problem)
 {
@@ -448,12 +408,8 @@ inline bool EditorAssociationsValid(const std::vector<EditorAssociationItem>& it
     return true;
 }
 
-// CCfgPageViewer::Validate's tab size (1 to 30)
 inline bool TabSizeValid(int tabSize) { return tabSize > 0 && tabSize <= 30; }
 
-// The mode a file opens in (FileChanged's detectFileType): DefViewMode 1 text (and a question before hex), 2 hex;
-// Auto-Select (0): the Force Text masks, then the Force Hex masks, else the bytes decide (-1). 'quiet' whether a long
-// line may switch to hex without a question
 inline int ChooseDefaultMode(int defViewMode, const std::wstring& name, const MaskFolds& folds, const std::wstring& textMasks,
                              const std::wstring& hexMasks, bool& quiet)
 {
@@ -478,8 +434,6 @@ inline int ChooseDefaultMode(int defViewMode, const std::wstring& name, const Ma
         quiet = false;
     return defViewMode;
 }
-
-// ---- the profile ---------------------------------------------------------------------------------------------------
 
 namespace config_viewer_detail
 {
@@ -506,9 +460,8 @@ inline void ClearKey(IRegistry& registry, HKEY key)
         for (const std::wstring& name : values)
             registry.DeleteValue(key, name.c_str());
 }
-} // namespace config_viewer_detail
+}
 
-// LoadConfig's "Viewer" key (main_window_config_persistence.cpp:4097-4169): the values present read over 'values'
 inline void SalReadViewerConfig(IRegistry& registry, HKEY viewer, ConfigViewerValues& values)
 {
     using namespace config_viewer_detail;
@@ -556,7 +509,6 @@ inline void SalReadViewerConfig(IRegistry& registry, HKEY viewer, ConfigViewerVa
     }
 }
 
-// SaveConfig's "Viewer" key (main_window_config_persistence.cpp:2387-2444)
 inline void SalWriteViewerConfig(IRegistry& registry, HKEY viewer, const ConfigViewerValues& values)
 {
     auto flag = [&](const wchar_t* name, bool on) { registry.SetDWord(viewer, name, on ? 1 : 0); };
@@ -590,7 +542,6 @@ inline void SalWriteViewerConfig(IRegistry& registry, HKEY viewer, const ConfigV
     }
 }
 
-// "Colors": the viewer's four (LoadRGBF / SaveRGBF: a DWORD, RGBF)
 constexpr const wchar_t* ViewerColorNames[ViewerColorsCount] = {L"Viewer Fg Normal", L"Viewer Bk Normal", L"Viewer Fg Selected",
                                                                  L"Viewer Bk Selected"};
 
@@ -610,9 +561,6 @@ inline void SalWriteViewerColors(IRegistry& registry, HKEY colors, const ConfigV
         registry.SetDWord(colors, ViewerColorNames[i], values.colors[static_cast<size_t>(i)]);
 }
 
-// LoadViewers: "1", "2", ... while each is there; one without its masks, with a '|' in them or without its type is
-// left out and the later ones still read; the command, arguments and folder when there. The list read only when the
-// key is there (else the defaults stay)
 inline std::optional<std::vector<ViewerAssociationItem>> SalReadViewers(IRegistry& registry, HKEY root, const wchar_t* name)
 {
     HKEY key = NULL;
@@ -645,7 +593,6 @@ inline std::optional<std::vector<ViewerAssociationItem>> SalReadViewers(IRegistr
     return items;
 }
 
-// SaveViewers: the key emptied, each line with its masks, the non-empty command, arguments and folder, its type
 inline void SalWriteViewers(IRegistry& registry, HKEY root, const wchar_t* name, const std::vector<ViewerAssociationItem>& items)
 {
     HKEY key = NULL;
@@ -671,7 +618,6 @@ inline void SalWriteViewers(IRegistry& registry, HKEY root, const wchar_t* name,
     registry.CloseKey(key);
 }
 
-// LoadEditors: one without its masks left out, the later ones still read
 inline std::optional<std::vector<EditorAssociationItem>> SalReadEditors(IRegistry& registry, HKEY root)
 {
     HKEY key = NULL;
@@ -701,7 +647,6 @@ inline std::optional<std::vector<EditorAssociationItem>> SalReadEditors(IRegistr
     return items;
 }
 
-// SaveEditors: every field written, empty ones too
 inline void SalWriteEditors(IRegistry& registry, HKEY root, const std::vector<EditorAssociationItem>& items)
 {
     HKEY key = NULL;
@@ -721,4 +666,4 @@ inline void SalWriteEditors(IRegistry& registry, HKEY root, const std::vector<Ed
     }
     registry.CloseKey(key);
 }
-} // namespace sally::viewer
+}

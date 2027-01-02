@@ -26,6 +26,7 @@ bool WholeFileParses(const std::wstring& file)
 }
 }
 #include "../../common/CommandLinePath.h"
+#include "../../common/EditNewFileName.h"
 #include "../../common/IEnvironment.h"
 #include "../../common/PathFullName.h"
 #include "../mainwindow/QtDriveBar.h"
@@ -407,7 +408,20 @@ int QtApplicationLifecycle::Run()
             ApplyMainSettings(stored, spec);
             spec.profiles = settings ? settings->Profiles() : nullptr;
             if (settings)
+            {
                 spec.pluginStore = settings->PluginStore();
+                spec.client.persistEditNewDefault = [configStore = settings->StoreAt(L"Configuration")](bool useDefault, const std::wstring& defaultName) {
+                    configStore(true, [&](IRegistry& registry, const std::wstring& path) {
+                        HKEY key = nullptr;
+                        RegistryResult res = registry.CreateKey(HKEY_CURRENT_USER, path.c_str(), key);
+                        if (!res.success)
+                            return res;
+                        const bool ok = SalWriteEditNewFileDefault(registry, key, useDefault, defaultName);
+                        registry.CloseKey(key);
+                        return ok ? RegistryResult::Ok() : RegistryResult::Error(ERROR_WRITE_FAULT);
+                    });
+                };
+            }
             UpgradeStoredPackers(static_cast<int>(stored.version), language.Catalog());
             spec.keyboardCues = context.KeyboardCues();
             if (commandLine.titlePrefixSpecified || commandLine.setTitlePrefix)

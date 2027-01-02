@@ -12,8 +12,6 @@ namespace
 {
 std::wstring GetStartupLanguageTag()
 {
-    // Read the persisted UI language name before startup applies configuration so
-    // salmon.exe starts with the expected locale; later SalmonSetLanguage() updates it.
     std::wstring languageTag;
     const std::wstring keyName = std::wstring(SalamanderConfigurationRoots[0]) + L"\\" + SALAMANDER_CONFIG_REG;
     HKEY hKey = NULL;
@@ -36,12 +34,10 @@ std::wstring GetStartupLanguageTag()
     }
     return languageTag;
 }
-} // namespace
+}
 
 BOOL SalmonInit()
 {
-    // Native Sally owns its SEH exception chain in bugreprt.cpp/callstk.cpp, so pass
-    // installExceptionFilter = false while sharing the full IPC/process client with Qt.
     const std::wstring slgName = GetStartupLanguageTag();
     return sally::salmon::Win32SalmonClient::Instance().Init(slgName.c_str(), false) ? TRUE : FALSE;
 }
@@ -63,8 +59,6 @@ void SalmonCheckBugs()
 const wchar_t* SalmonFireAndWait(const EXCEPTION_POINTERS* e)
 {
     const std::wstring path = sally::salmon::Win32SalmonClient::Instance().FireAndWait(e);
-    // Packed Salmon IPC v5 fixes these fields at MAX_PATH. Keep its matching output
-    // buffer inside this adapter so the capacity does not become core path ownership.
     static wchar_t bugReportPath[MAX_PATH];
     wcsncpy_s(bugReportPath, path.c_str(), _TRUNCATE);
     return bugReportPath;

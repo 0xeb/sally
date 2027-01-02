@@ -31,7 +31,6 @@ namespace
 {
 using archives::ArchiveNode;
 
-// FormatMessage's %1 and %2
 std::wstring Filled(std::wstring text, const std::wstring& first = {}, const std::wstring& second = {})
 {
     std::wstring out;
@@ -51,14 +50,13 @@ bool Fail(const Services& services, std::uint32_t id, const std::wstring& first 
 
 struct Names
 {
-    std::wstring archive;   // $(ArchiveFullName), and from it $(ArchivePath) and $(ArchiveFileName)
-    std::wstring source;    // $(SourcePath)
-    std::wstring target;    // $(TargetPath)
-    std::wstring list;      // $(ListFullName)
-    std::wstring extracted; // $(ExtractFullName)
+    std::wstring archive;
+    std::wstring source;
+    std::wstring target;
+    std::wstring list;
+    std::wstring extracted;
 };
 
-// PackExpandCmdLine, PackExpandInitDir: nothing for a variable that is none of these
 std::optional<std::wstring> Expanded(const std::wstring& text, const Names& names)
 {
     const size_t slash = names.archive.find_last_of(L'\\');
@@ -86,7 +84,7 @@ std::optional<std::wstring> Expanded(const std::wstring& text, const Names& name
         else if (name == L"ArchiveFileName")
             out += slash == std::wstring::npos ? names.archive : names.archive.substr(slash + 1);
         else if (name == L"ArchivePath")
-            out += folder.size() == 2 ? folder + L'\\' : folder; // a drive's root
+            out += folder.size() == 2 ? folder + L'\\' : folder;
         else if (name == L"SourcePath")
             out += names.source;
         else if (name == L"TargetPath")
@@ -102,8 +100,6 @@ std::optional<std::wstring> Expanded(const std::wstring& text, const Names& name
     return out;
 }
 
-// PackExecute, and PackList's run when 'output' is given: the listing without a window and without input, everything else
-// in a console of its own, where the archiver can ask (a password)
 bool RunProgram(const Services& services, const std::wstring& program, const std::wstring& arguments, const std::wstring& folder,
                 const TPackReturnCode* codes, QByteArray* output)
 {
@@ -120,9 +116,8 @@ bool RunProgram(const Services& services, const std::wstring& program, const std
         process.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* create) {
             create->flags = (create->flags & ~static_cast<unsigned long>(CREATE_NO_WINDOW)) | CREATE_NEW_CONSOLE;
             create->startupInfo->dwFlags = (create->startupInfo->dwFlags & ~static_cast<DWORD>(STARTF_USESTDHANDLES)) | STARTF_USESHOWWINDOW;
-            create->startupInfo->wShowWindow = SW_SHOWNOACTIVATE; // seen at once: it may be waiting for an answer
+            create->startupInfo->wShowWindow = SW_SHOWNOACTIVATE;
         });
-    // the main window takes no input until the archiver has ended, and is drawn meanwhile
     QEventLoop loop;
     QObject::connect(&process, &QProcess::finished, &loop, &QEventLoop::quit);
     QGuiApplication::setOverrideCursor(Qt::WaitCursor);
@@ -133,7 +128,7 @@ bool RunProgram(const Services& services, const std::wstring& program, const std
     QGuiApplication::restoreOverrideCursor();
     if (!started)
         return Fail(services, IDS_PACKERR_PROCESS, program, process.errorString().toStdWString());
-    if (process.state() != QProcess::NotRunning) // the program ends meanwhile
+    if (process.state() != QProcess::NotRunning)
         return false;
     if (output != nullptr)
         *output = process.readAll();
@@ -153,11 +148,9 @@ bool RunProgram(const Services& services, const std::wstring& program, const std
     return Fail(services, IDS_PACKERR_RETURN, program, reason);
 }
 
-// a command of the archivers' tables
 bool Run(const Services& services, const wchar_t* command, const wchar_t* initDir, const Names& names, bool longNames,
          const TPackReturnCode* codes, QByteArray* output, const std::function<void(std::wstring&)>& adjust = {})
 {
-    // the command begins with the archiver's program: $(Rar32bitExecutable) ...
     const std::wstring whole = command;
     const size_t end = whole.find(L')');
     if (whole.compare(0, 2, L"$(") != 0 || end == std::wstring::npos)
@@ -167,7 +160,7 @@ bool Run(const Services& services, const wchar_t* command, const wchar_t* initDi
         program = program.substr(1, program.size() - 2);
     if (program.empty())
         return Fail(services, IDS_PACKERR_CMDLNERR);
-    if (!longNames) // a DOS program
+    if (!longNames)
         return Fail(services, IDS_PACKERR_PROCESS, program, QtPlatformErrorText(ERROR_EXE_MACHINE_TYPE_MISMATCH));
     std::optional<std::wstring> arguments = Expanded(whole.substr(end + 1), names);
     if (!arguments)
@@ -180,14 +173,12 @@ bool Run(const Services& services, const wchar_t* command, const wchar_t* initDi
     return RunProgram(services, program, *arguments, *folder, codes, output);
 }
 
-// the file that names the items to the archiver, in the encoding its command line asks for; gone with this object
 class ListFile
 {
 public:
     ListFile(const wchar_t* command, bool ansi)
         : encoding_(pack::ListFileEncodingFromCommandLine(command, ansi ? pack::EListFileEncoding::Ansi : pack::EListFileEncoding::Oem))
     {
-        // QTemporaryFile only makes the name: it keeps its file open for writing after close(), and RAR then cannot read it
         {
             QTemporaryFile made(QDir::tempPath() + QStringLiteral("/PACKXXXXXX.tmp"));
             made.setAutoRemove(false);
@@ -205,7 +196,6 @@ public:
     }
     ListFile(const ListFile&) = delete;
     ListFile& operator=(const ListFile&) = delete;
-    // false: the name cannot be written exactly (a '?' would be a wildcard), or the disk is full
     bool Add(const std::wstring& name)
     {
         std::string bytes;
@@ -231,7 +221,6 @@ private:
     bool good_ = false;
 };
 
-// 'use' for every item below 'node', its folders after what they hold
 bool Walk(const ArchiveNode& node, const std::wstring& path, const std::function<bool(const std::wstring&, bool)>& use)
 {
     if (!node.directory)
@@ -258,8 +247,6 @@ bool WalkSelected(const ArchiveNode& folder, bool caseSensitive, const std::wstr
     return true;
 }
 
-// a new folder in 'parent', removed with this object. It has the rights every folder made there has: QTemporaryDir's are
-// the user's alone, which a network share may refuse, and the files moved out of it would keep them
 class TemporaryFolder
 {
 public:
@@ -292,7 +279,6 @@ private:
     DWORD error_ = ERROR_SUCCESS;
 };
 
-// what the chosen items take unpacked (PackUniversalUncompress's totalSize)
 std::uint64_t SizeOf(const ArchiveNode& node)
 {
     std::uint64_t size = node.directory ? 0 : node.entry.size;
@@ -313,7 +299,6 @@ std::uint64_t SizeOfSelected(const ArchiveNode& folder, bool caseSensitive, cons
     return size;
 }
 
-// the only item of 'folder' (its name may be spelled another way than the listing's)
 QFileInfo OnlyItem(const QString& folder)
 {
     const QFileInfoList items = QDir(folder).entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
@@ -341,7 +326,7 @@ std::uint64_t LastWrite(const pack::ListedItem& item, bool& bad)
     SalLocalFileTimeToFileTime(&local, &utc);
     return (static_cast<std::uint64_t>(utc.dwHighDateTime) << 32) | utc.dwLowDateTime;
 }
-} // namespace
+}
 
 bool List(const Services& services, int archiver, const std::wstring& file, archives::ArchiveTree& tree)
 {
@@ -374,7 +359,7 @@ bool List(const Services& services, int archiver, const std::wstring& file, arch
             return item.directory ? tree.AddDir(item.path, entry) : tree.AddFile(item.path, entry);
         });
     if (badTime)
-        Fail(services, IDS_PACKERR_DATETIME); // said once; those items have 1.1.1980
+        Fail(services, IDS_PACKERR_DATETIME);
     switch (read)
     {
     case pack::ListingResult::Configuration: return Fail(services, IDS_PACKERR_ARCCFG);
@@ -388,7 +373,6 @@ bool List(const Services& services, int archiver, const std::wstring& file, arch
 bool Unpack(const Services& services, int archiver, const std::wstring& file, const ArchiveNode& folder, bool caseSensitive,
             const std::wstring& root, const std::vector<std::wstring>& names, const std::wstring& targetDir)
 {
-    // unpacked beside the target first, then moved there under Sally's own questions
     const SPackBrowseTable& table = PackBrowseTable[archiver];
     ListFile list(table.UncompressCommand, table.NeedANSIListFile);
     if (!WalkSelected(folder, caseSensitive, root, names, [&list](const std::wstring& name, bool dir) { return dir || list.Add(name); }) ||
@@ -438,7 +422,6 @@ bool UnpackOneFile(const Services& services, int archiver, const std::wstring& f
     return true;
 }
 
-// every file to pack, those in folders and below included, by its path from 'sourceDir'
 static void AddFiles(ListFile& list, const std::wstring& sourceDir, const std::vector<std::wstring>& names)
 {
     const QDir folder(QString::fromStdWString(sourceDir));
@@ -456,7 +439,6 @@ static void AddFiles(ListFile& list, const std::wstring& sourceDir, const std::v
     }
 }
 
-// the program and arguments of a command of the user's own, 'names' put into them
 static bool RunCustom(const Services& services, const CustomCommand& command, const Names& names, const std::wstring& folder)
 {
     const std::wstring program = packers::PackerProgram(
@@ -500,7 +482,6 @@ bool UnpackCustom(const Services& services, const CustomCommand& command, const 
     values.target = QDir::toNativeSeparators(temporary.path()).toStdWString();
     if (!RunCustom(services, command, values, targetDir))
         return false;
-    // a command without $(TargetPath) has unpacked into the target itself
     if (QDir(temporary.path()).isEmpty(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot))
         return true;
     return services.move(values.target, targetDir, values.target, file) || Fail(services, IDS_PACKERR_MOVE);
@@ -538,7 +519,6 @@ bool Pack(const Services& services, int archiver, const std::wstring& file, cons
     const bool rar = std::wstring(command).rfind(L"$(Rar32bitExecutable) ", 0) == 0;
     return Run(services, command, move ? table.MoveInitDir : table.CompressInitDir, values, table.SupportLongNames, table.ErrorTable,
                nullptr, [rar](std::wstring& arguments) {
-                   // RAR takes neither an empty -ap"" nor a path in the archive that begins with a backslash
                    if (!rar)
                        return;
                    if (const size_t empty = arguments.find(L"\" -ap\"\" @\""); empty != std::wstring::npos)
@@ -565,9 +545,9 @@ bool Delete(const Services& services, int archiver, const std::wstring& file, co
     values.list = list.Name();
     if (!Run(services, table.DeleteCommand, table.DeleteInitDir, values, table.SupportLongNames, table.ErrorTable, nullptr))
         return false;
-    QFile archive(QString::fromStdWString(file)); // the last file deleted: an empty archive stays, not none
+    QFile archive(QString::fromStdWString(file));
     if (!archive.exists() && archive.open(QIODevice::NewOnly))
         archive.close();
     return true;
 }
-} // namespace sally::qt::external_archivers
+}

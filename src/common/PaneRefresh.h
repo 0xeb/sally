@@ -1,14 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// A folder read again (a refresh), toolkit-neutral: native's RefreshDirectory rules for what
-// survives - each old row with something to carry (its selection, a directory's computed size, the
-// cut-to-clipboard mark) paired by name with its new row, the first new row found when exactly one
-// appeared, where the caret goes (a name asked for, else the old caret's name, else its neighbour in
-// the sort), and which row shows first (RefreshListBox). Native's panel and the Qt panes refresh
-// alike; each reads, sorts and paints its own way.
+#pragma once
 
 #include "PaneViewport.h"
 
@@ -17,34 +11,26 @@
 #include <string>
 #include <vector>
 
-// One sequence of a merge (the directories, then the files), both sides in name order
-// (LessNameExt), ".." left out of both. The comparisons are native's: LessNameExtIgnCase, then
-// LessNameExt for an exact match among names equal but for case.
 struct PaneMergeSequence
 {
     int oldCount = 0;
     int newCount = 0;
-    int oldStart = 0; // past ".." on each side
+    int oldStart = 0;
     int newStart = 0;
-    std::function<bool(int oldRow)> carries;              // selected, a computed size, cut, an overlay
+    std::function<bool(int oldRow)> carries;
     std::function<bool(int newRow, int oldRow)> newLessOldIgnCase;
     std::function<bool(int oldRow, int newRow)> oldLessNewIgnCase;
     std::function<bool(int newRow, int oldRow)> newLessOldExact;
     std::function<bool(int oldRow, int newRow)> oldLessNewExact;
-    // a new row the caret may go to as "the first new one" (on disk native skips temporary files,
-    // which disappear at once); none: every row
     std::function<bool(int newRow)> focusable;
 };
 
 struct PaneMergeResult
 {
-    std::vector<int> newOfOld; // per old row: its new row, or -1 (not carried, or gone)
-    int firstNew = -1;         // the first new row found (FocusFirstNewItem), or -1
+    std::vector<int> newOfOld;
+    int firstNew = -1;
 };
 
-// RefreshDirectory's transfer loop for one sequence. 'focusFirstNew' (in and out): still looking
-// for the first new row - cleared once one is found (or skipped); 'caseSensitive': a pair needs the
-// exact name (native's disk listings are not case-sensitive).
 inline PaneMergeResult PaneMergeListings(const PaneMergeSequence& s, bool caseSensitive, bool& focusFirstNew)
 {
     PaneMergeResult r;
@@ -61,11 +47,10 @@ inline PaneMergeResult PaneMergeListings(const PaneMergeSequence& s, bool caseSe
             continue;
         while (i < s.newCount)
         {
-            if (!s.newLessOldIgnCase(i, j)) // new >= old
+            if (!s.newLessOldIgnCase(i, j))
             {
                 if (s.oldLessNewIgnCase(j, i))
-                    break; // new > old: not this one
-                // equal but for case: an exact match further on is preferred
+                    break;
                 int ii = i;
                 bool exact = false;
                 while (ii < s.newCount)
@@ -75,7 +60,7 @@ inline PaneMergeResult PaneMergeListings(const PaneMergeSequence& s, bool caseSe
                         if (!s.oldLessNewExact(j, ii))
                         {
                             exact = true;
-                            if (ii > i) // rows skipped on the way, smaller than the old one
+                            if (ii > i)
                             {
                                 if (focusFirstNew)
                                     takeNew(i);
@@ -91,20 +76,18 @@ inline PaneMergeResult PaneMergeListings(const PaneMergeSequence& s, bool caseSe
                 i++;
                 break;
             }
-            // new < old: a row the old listing did not have
             if (focusFirstNew)
                 takeNew(i);
             i++;
         }
         if (i >= s.newCount)
-            break; // no new rows left to pair
+            break;
     }
-    if (focusFirstNew && i == s.newCount - 1) // the last row new
+    if (focusFirstNew && i == s.newCount - 1)
         takeNew(i);
     return r;
 }
 
-// The name asked for (NextFocusNameW: a created or pasted item), trimmed of spaces and controls
 inline std::wstring PaneTrimFocusName(const std::wstring& name)
 {
     size_t begin = 0, end = name.size();
@@ -115,10 +98,6 @@ inline std::wstring PaneTrimFocusName(const std::wstring& name)
     return name.substr(begin, end - begin);
 }
 
-// The row of a name asked for: the exact name first, else the first equal but for case; 'kind'
-// -1 any, 0 a file, 1 a directory (the first new row's). -1 when none. The name is looked for as asked,
-// then trimmed as native trims it (files_window_navigation.cpp): a POSIX name may begin or end with
-// spaces, which no Windows name does
 inline int PaneFindFocusNameAs(const std::wstring& wanted, int kind, int count, int dirCount,
                                const std::function<std::wstring(int)>& name,
                                const std::function<bool(const std::wstring&, const std::wstring&)>& equalNoCase);
@@ -155,8 +134,6 @@ inline int PaneFindFocusNameAs(const std::wstring& wanted, int kind, int count, 
     return found;
 }
 
-// The old caret's row in the new listing: the first row of its kind with its name (exact when the
-// listing is case-sensitive); -1 when gone
 inline int PaneFindOldCaret(const std::wstring& caretName, bool caretIsDir, int count, int dirCount,
                             const std::function<std::wstring(int)>& name,
                             const std::function<bool(const std::wstring&, const std::wstring&)>& equalNoCase,
@@ -172,8 +149,6 @@ inline int PaneFindOldCaret(const std::wstring& caretName, bool caretIsDir, int 
     return -1;
 }
 
-// The caret's neighbour when its row is gone: the first row of its kind not less than it in the
-// panel's sort (".." skipped); none larger keeps the old index (native's quirk), clamped to the rows
 inline int PaneNeighbourCaret(bool caretIsDir, int oldIndex, int count, int dirCount, bool upDirFirst,
                               const std::function<bool(int row)> lessThanOldCaret)
 {
@@ -199,14 +174,11 @@ inline int PaneNeighbourCaret(bool caretIsDir, int oldIndex, int count, int dirC
                 break;
             }
     }
-    if (focus >= limit) // native compares with the directories' count for a directory caret
+    if (focus >= limit)
         focus = limit - 1 > 0 ? limit - 1 : 0;
     return focus;
 }
 
-// RefreshListBox (Detailed): whether the suggested first row stays with the caret that must show -
-// the caret neither above it nor below the rows the area reaches ('whole': a partly shown row counts
-// as out)
 inline bool PaneRefreshKeepsTop(int suggestedTop, int focus, bool whole, int itemHeight, int filesHeight)
 {
     if (focus < suggestedTop)
@@ -217,9 +189,6 @@ inline bool PaneRefreshKeepsTop(int suggestedTop, int focus, bool whole, int ite
     return whole ? !(suggestedTop + rows <= focus + 1) : !(suggestedTop + rows <= focus);
 }
 
-// RefreshListBox (Detailed): the first row shown after the refresh - the old one kept unless the
-// caret must show and would not, then the minimal scroll from the current first row
-// (PredictTopIndex); 0 without a caret
 inline int PaneRefreshTop(int suggestedTop, int focus, bool ensureVisible, bool whole, int currentTop, int itemHeight,
                           int filesHeight)
 {

@@ -4,9 +4,6 @@
 
 #pragma once
 
-// Shared configuration-page validation rules used by both native Sally (cfgdlg*)
-// and QtConfigurationDialog::ValidatePage.
-
 #include "ConfigGeneral.h"
 #include "ConfigHotPaths.h"
 
@@ -31,8 +28,6 @@ struct PageValidationResult
     bool Ok() const { return issue == ValidationIssue::None; }
 };
 
-// Validates the General page's Time Resolution field (matches CCfgPageGeneral::Validate
-// and CTransferInfo::EditLine ordering).
 inline PageValidationResult ValidateGeneralTimeResolution(bool useTimeResolution, const std::wstring& rawText)
 {
     PageValidationResult result;
@@ -57,9 +52,9 @@ inline bool ValidateGeneralTimeResolutionValue(bool useTimeResolution, int secon
 inline PageValidationResult ValidateDragDropMinTime(const std::wstring& rawText)
 {
     PageValidationResult result;
-    if (!ConfigEditLineNumber(rawText, result.parsedNumber) || result.parsedNumber < 0) // a negative delay is none
+    if (!ConfigEditLineNumber(rawText, result.parsedNumber) || result.parsedNumber < 0)
         result.issue = ValidationIssue::InvalidNumber;
     return result;
 }
 
-} // namespace sally::config
+}

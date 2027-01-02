@@ -1,18 +1,12 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// A history list's update, toolkit-neutral: a value used again moves to the front, a new one is
-// inserted there and the last entry drops off (AddValueToWideHistory, which native's histories call;
-// the Qt dialogs keep their histories with the same rule).
+#pragma once
 
 #include <string>
 #include <vector>
 
-// The slot the update takes the value from: the matching entry's index, else the last slot (its
-// entry drops off); -1 when the value already is first (nothing changes) or the list holds no slot.
-// 'matches(i)' says whether entry i is the value.
 template <class Matches>
 int HistoryFrontSlot(int capacity, Matches matches)
 {
@@ -24,12 +18,10 @@ int HistoryFrontSlot(int capacity, Matches matches)
     return capacity - 1;
 }
 
-// The update on a list of strings ('history' holds at most 'capacity' entries); 'equal' compares
-// two values (native's histories compare without case)
 template <class Equal>
 void HistoryAddToFront(std::vector<std::wstring>& history, int capacity, const std::wstring& value, Equal equal)
 {
-    if (capacity <= 0 || value.empty()) // nothing typed takes no one's place
+    if (capacity <= 0 || value.empty())
         return;
     if (static_cast<int>(history.size()) > capacity)
         history.resize(static_cast<size_t>(capacity));
@@ -37,7 +29,7 @@ void HistoryAddToFront(std::vector<std::wstring>& history, int capacity, const s
     int slot = HistoryFrontSlot(capacity, [&](int i) { return i < count && equal(history[static_cast<size_t>(i)], value); });
     if (slot == -1)
         return;
-    if (slot >= count) // a free slot: the list grows
+    if (slot >= count)
     {
         history.insert(history.begin(), value);
         return;

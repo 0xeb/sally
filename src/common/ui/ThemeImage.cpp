@@ -4,8 +4,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-// ThemeImage - see ThemeImage.h. Each function names the Wine 11 function it follows.
-
 #include "ThemeImage.h"
 
 #include <algorithm>
@@ -14,7 +12,7 @@
 
 namespace
 {
-constexpr std::uint32_t DefaultTransparentColor = 0xFF00FF; // RGB(255, 0, 255)
+constexpr std::uint32_t DefaultTransparentColor = 0xFF00FF;
 
 std::wstring Lower(const std::wstring& s)
 {
@@ -45,7 +43,6 @@ std::uint16_t Read16(const unsigned char* p)
     return static_cast<std::uint16_t>(p[0] | p[1] << 8);
 }
 
-// MulDiv, rounding halves away from zero
 int MulDivRound(int number, int numerator, int denominator)
 {
     if (denominator == 0)
@@ -58,12 +55,11 @@ int MulDivRound(int number, int numerator, int denominator)
 
 enum class Transparency
 {
-    None,   // ALPHABLEND_NONE: StretchBlt, HALFTONE
-    Binary, // ALPHABLEND_BINARY: TransparentBlt
-    Full,   // ALPHABLEND_FULL: AlphaBlend
+    None,
+    Binary,
+    Full,
 };
 
-// The pixels a blit may touch: the canvas, within the clip
 struct Target
 {
     ThemeCanvas& canvas;
@@ -83,7 +79,6 @@ std::uint32_t SourceAt(const ThemeBitmap& b, int x, int y)
     return b.pixels[static_cast<size_t>(y) * b.width + x];
 }
 
-// linear_interpolate / bilinear_interpolate (dibdrv/primitives.c): float arithmetic as Wine's
 unsigned char LinearInterpolate(unsigned char start, unsigned char end, float delta)
 {
     return static_cast<unsigned char>(start + (end - start) * delta + 0.5f);
@@ -95,7 +90,6 @@ unsigned char BilinearInterpolate(unsigned char c00, unsigned char c01, unsigned
     return LinearInterpolate(LinearInterpolate(c00, c01, dx), LinearInterpolate(c10, c11, dx), dy);
 }
 
-// halftone_888: the HALFTONE stretch of an opaque source
 void Halftone(Target& t, int dx, int dy, int dw, int dh, const ThemeBitmap& src, int sx, int sy, int sw, int sh)
 {
     const int srcLeft = std::max(sx, 0), srcTop = std::max(sy, 0);
@@ -135,8 +129,6 @@ void Halftone(Target& t, int dx, int dy, int dw, int dh, const ThemeBitmap& src,
     }
 }
 
-// UXTHEME_StretchBlt: AlphaBlend for an image with alpha, TransparentBlt for a colour-keyed one,
-// else StretchBlt in HALFTONE mode (a plain copy at the same size)
 void StretchBlt(Target& t, int dx, int dy, int dw, int dh, const ThemeBitmap& src, int sx, int sy, int sw, int sh,
                 Transparency transparency, std::uint32_t transparentColor)
 {
@@ -147,7 +139,6 @@ void StretchBlt(Target& t, int dx, int dy, int dw, int dh, const ThemeBitmap& sr
         Halftone(t, dx, dy, dw, dh, src, sx, sy, sw, sh);
         return;
     }
-    // AlphaBlend and TransparentBlt stretch with COLORONCOLOR first
     const std::vector<int> mapX = ThemeStretchMap(dw, sw, false);
     const std::vector<int> mapY = ThemeStretchMap(dh, sh, true);
     for (int y = 0; y < dh; y++)
@@ -172,7 +163,6 @@ void StretchBlt(Target& t, int dx, int dy, int dw, int dh, const ThemeBitmap& sr
         }
 }
 
-// UXTHEME_SizedBlt: stretched, or tiled from the source's origin
 void SizedBlt(Target& t, int dx, int dy, int dw, int dh, const ThemeBitmap& src, int sx, int sy, int sw, int sh,
               bool tile, Transparency transparency, std::uint32_t transparentColor)
 {
@@ -189,7 +179,6 @@ void SizedBlt(Target& t, int dx, int dy, int dw, int dh, const ThemeBitmap& src,
         StretchBlt(t, dx, dy, w, h, src, sx, sy, w, h, transparency, transparentColor);
         return;
     }
-    // the tiling built in a bitmap first, then blitted at its size
     ThemeBitmap tiled;
     tiled.width = dw;
     tiled.height = dh;
@@ -241,13 +230,8 @@ bool ThemeMargins(const ThemeData& theme, const ThemePart& p, const wchar_t* pro
     return true;
 }
 
-// UXTHEME_LoadImage: the state's cell of the bitmap
 ThemeRect ImageCell(const ThemeData& theme, const ThemePart& p, const ThemeBitmap& b);
 
-// UXTHEME_SelectImage: the bitmap a part draws in a 'width' x 'height' rectangle - for a
-// background, ImageFile when the part also has glyph images; else ImageFile7..1, the first the
-// theme's DPI reaches (ImageSelectType Dpi) or the first whose size (MinSizeN, else its own cell)
-// fits the rectangle (Size), ImageFile1 when none; else ImageFile (GlyphImageFile)
 const ThemeBitmap* SelectImage(const ThemeData& theme, const ThemePart& p, bool glyph, int width, int height)
 {
     auto file = [&](const std::wstring& property) -> const ThemeBitmap* {
@@ -283,7 +267,7 @@ const ThemeBitmap* SelectImage(const ThemeData& theme, const ThemePart& p, bool 
                 reqW = required[0];
                 reqH = required[1];
             }
-            else // the size of the Nth image
+            else
             {
                 const ThemeRect cell = ImageCell(theme, p, *candidate);
                 reqW = cell.right - cell.left;
@@ -299,7 +283,6 @@ const ThemeBitmap* SelectImage(const ThemeData& theme, const ThemePart& p, bool 
     return chosen;
 }
 
-// UXTHEME_LoadImage: the state's cell of the bitmap
 ThemeRect ImageCell(const ThemeData& theme, const ThemePart& p, const ThemeBitmap& b)
 {
     int count = 1;
@@ -316,7 +299,6 @@ ThemeRect ImageCell(const ThemeData& theme, const ThemePart& p, const ThemeBitma
     return {index * w, 0, index * w + w, b.height};
 }
 
-// get_transparency
 void TransparencyOf(const ThemeData& theme, const ThemePart& p, const ThemeBitmap& b, bool glyph,
                     Transparency& transparency, std::uint32_t& color)
 {
@@ -347,10 +329,9 @@ int Align(const ThemeData& theme, const ThemePart& p, const wchar_t* property)
         return 0;
     if (a == L"right" || a == L"bottom")
         return 2;
-    return 1; // center
+    return 1;
 }
 
-// UXTHEME_DrawImageBackground
 bool DrawImageBackground(Target& t, const ThemeData& theme, const ThemePart& p, ThemeRect& rect)
 {
     const ThemeBitmap* b = SelectImage(theme, p, false, rect.right - rect.left, rect.bottom - rect.top);
@@ -365,7 +346,7 @@ bool DrawImageBackground(Target& t, const ThemeData& theme, const ThemePart& p, 
     const std::wstring sizing = Enum(theme, p, L"SizingType");
     if (sizing == L"truesize")
     {
-        int drawW = srcW, drawH = srcH; // get_image_part_size, TS_DRAW, at the image's DPI
+        int drawW = srcW, drawH = srcH;
         if (dstW < 0 || dstH < 0 || (dstW < srcW && dstH < srcH))
         {
             drawW = dstW;
@@ -390,7 +371,7 @@ bool DrawImageBackground(Target& t, const ThemeData& theme, const ThemePart& p, 
     dstH = std::abs(dstH);
     Margins sm;
     ThemeMargins(theme, p, L"SizingMargins", sm);
-    if (sm.top + sm.bottom > dstH || sm.left + sm.right > dstW) // a destination smaller than the margins
+    if (sm.top + sm.bottom > dstH || sm.left + sm.right > dstW)
     {
         if (sm.top + sm.bottom > dstH)
         {
@@ -446,8 +427,6 @@ void FillRect(Target& t, const ThemeRect& r, std::uint32_t color)
                 t.At(x, y) = 0xFF000000u | color;
 }
 
-// UXTHEME_DrawBorderBackground: UXTHEME_DrawBorderRectangle (a one-pixel pen's outline; wider
-// pens are not used by Sally's parts) and UXTHEME_DrawBackgroundFill (solid fills)
 bool DrawBorderBackground(Target& t, const ThemeData& theme, const ThemePart& p, const ThemeRect& rect)
 {
     ThemeRect inner = rect;
@@ -457,7 +436,7 @@ bool DrawBorderBackground(Target& t, const ThemeData& theme, const ThemePart& p,
     {
         std::uint32_t border = 0;
         theme.Color(p.cls, p.part, p.state, L"BorderColor", border);
-        for (int i = 0; i < borderSize; i++) // Polyline with a pen 'borderSize' wide, centred on the outline
+        for (int i = 0; i < borderSize; i++)
         {
             const int o = i - borderSize / 2;
             const ThemeRect r{rect.left + o, rect.top + o, rect.right - o, rect.bottom - o};
@@ -478,7 +457,6 @@ bool DrawBorderBackground(Target& t, const ThemeData& theme, const ThemePart& p,
     return true;
 }
 
-// UXTHEME_DrawGlyph / UXTHEME_DrawImageGlyph
 void DrawGlyph(Target& t, const ThemeData& theme, const ThemePart& p, const ThemeRect& rect)
 {
     if (Enum(theme, p, L"GlyphType") != L"imageglyph")
@@ -504,16 +482,15 @@ void DrawGlyph(Target& t, const ThemeData& theme, const ThemePart& p, const Them
         top += dstH - srcH;
     StretchBlt(t, left, top, srcW, srcH, *b, src.left, src.top, srcW, srcH, transparency, color);
 }
-} // namespace
+}
 
 std::vector<int> ThemeStretchMap(int dstLength, int srcLength, bool firstWins)
 {
-    // calc_1d_stretch_params with stretch_row / shrink_row (STRETCH_DELETESCANS)
     std::vector<int> map(static_cast<size_t>(std::max(dstLength, 0)), 0);
     if (dstLength <= 0 || srcLength <= 0)
         return map;
     const int dy = dstLength, dx = srcLength;
-    if (dx > dy) // shrinking: each source pixel steps the error; the destination advances on err > 0
+    if (dx > dy)
     {
         int err = 3 * dy - 2 * dx, d = 0;
         std::vector<bool> written(map.size(), false);
@@ -533,7 +510,7 @@ std::vector<int> ThemeStretchMap(int dstLength, int srcLength, bool firstWins)
                 err += 2 * dy;
         }
     }
-    else // stretching: each destination pixel steps the error; the source advances on err > 0
+    else
     {
         int err = 3 * dx - 2 * dy, s = 0;
         for (int d = 0; d < dy; d++)
@@ -565,7 +542,7 @@ bool ThemeBitmapFromBmp(const unsigned char* data, std::size_t size, ThemeBitmap
 {
     out = ThemeBitmap{};
     std::size_t header = 0, bitsOffset = 0;
-    if (size >= 14 && data[0] == 'B' && data[1] == 'M') // a file: BITMAPFILEHEADER first
+    if (size >= 14 && data[0] == 'B' && data[1] == 'M')
     {
         header = 14;
         bitsOffset = Read32(data + 10);
@@ -580,11 +557,11 @@ bool ThemeBitmapFromBmp(const unsigned char* data, std::size_t size, ThemeBitmap
     const std::uint32_t compression = Read32(h + 16);
     if (width <= 0 || rawHeight == 0 || (bpp != 24 && bpp != 32) || (compression != 0 && compression != 3))
         return false;
-    if (bitsOffset == 0) // a resource: the bits follow the header (and BI_BITFIELDS' masks after a short one)
+    if (bitsOffset == 0)
         bitsOffset = headerSize + (compression == 3 && headerSize == 40 ? 12 : 0);
     const int height = rawHeight < 0 ? -rawHeight : rawHeight;
     const std::size_t stride = ((static_cast<std::size_t>(width) * bpp + 31) / 32) * 4;
-    const std::size_t base = bitsOffset; // from the file's start, or from the resource's header
+    const std::size_t base = bitsOffset;
     if (base + stride * height > size)
         return false;
     out.width = width;
@@ -592,7 +569,7 @@ bool ThemeBitmapFromBmp(const unsigned char* data, std::size_t size, ThemeBitmap
     out.pixels.resize(static_cast<size_t>(width) * height);
     for (int y = 0; y < height; y++)
     {
-        const int row = rawHeight > 0 ? height - 1 - y : y; // bottom-up unless the height is negative
+        const int row = rawHeight > 0 ? height - 1 - y : y;
         const unsigned char* p = data + base + stride * row;
         for (int x = 0; x < width; x++)
         {
@@ -602,9 +579,6 @@ bool ThemeBitmapFromBmp(const unsigned char* data, std::size_t size, ThemeBitmap
                                                              static_cast<std::uint32_t>(q[1]) << 8 | q[0];
         }
     }
-    // prepare_alpha: the default transparent colour; for 32 bits, alpha when any pixel's is not 0xFF
-    // (searched in the bitmap's own row order), premultiplied as AlphaBlend wants it. Wine's
-    // LoadImage hands uxtheme a BI_RGB section for the styles' standard-mask bitfield bitmaps.
     const auto isDefault = [](std::uint32_t px) { return (px & 0xFFFFFF) == DefaultTransparentColor; };
     if (bpp == 24)
     {
@@ -639,7 +613,6 @@ bool ThemeBitmapFromBmp(const unsigned char* data, std::size_t size, ThemeBitmap
 
 void ThemeData::LoadIni(const std::wstring& text)
 {
-    // MSSTYLES_ParseThemeIni's shape: [Section] lines, then Name = Value; ';' starts a comment
     std::map<std::wstring, std::wstring>* section = nullptr;
     size_t pos = 0;
     while (pos < text.size())
@@ -700,7 +673,6 @@ bool ThemeData::Ints(const std::wstring& cls, const std::wstring& part, const st
     if (v == nullptr)
         return false;
     values.clear();
-    // MSSTYLES_GetNextInteger: any run of digits, a '-' before it negates
     size_t i = 0;
     while (i < v->size())
     {
@@ -786,8 +758,6 @@ bool ThemeDrawBackground(ThemeCanvas& canvas, const ThemeData& theme, const Them
 
 bool ThemePartSize(const ThemeData& theme, const ThemePart& part, int& width, int& height)
 {
-    // get_image_part_size, TS_DRAW, no rectangle: the selected image's cell (no DPI scaling at the
-    // image's own DPI)
     if (BackgroundType(theme, part) != BgType::ImageFile)
         return false;
     const ThemeBitmap* b = SelectImage(theme, part, false, 0, 0);

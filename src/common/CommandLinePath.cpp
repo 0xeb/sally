@@ -28,8 +28,6 @@ ResolvedPath ResolveCommandLinePath(const std::wstring& argument, bool hotPath, 
     }
     else
     {
-        // ExpandEnvironmentStringsW reports the required size including NUL.
-        // Query first so semantic command-line paths never inherit a ceiling.
         std::wstring expanded;
         if (environment.ExpandEnvironmentStrings(argument.c_str(), expanded).success)
             resolved.path.assign(expanded.c_str());
@@ -44,4 +42,4 @@ ResolvedPath ResolveCommandLinePath(const std::wstring& argument, bool hotPath, 
     return resolved;
 }
 
-} // namespace sally::cmdline
+}

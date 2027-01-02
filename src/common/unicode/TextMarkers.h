@@ -4,8 +4,6 @@
 
 #pragma once
 
-// The marked parts of an information line's text (LookForSubTexts): "<...>" is a part, "\\<", "\\>" and "\\\\" the characters.
-
 #include "WideTextRange.h"
 
 #include <cstddef>
@@ -15,7 +13,6 @@
 namespace sally::unicode
 {
 
-// the markers taken out of 'text' and their parts put into 'parts'; false, with both unchanged: a marker without its pair
 inline bool TakeTextMarkers(std::wstring& text, std::vector<WideTextRange>& parts)
 {
     std::wstring parsed;
@@ -51,4 +48,4 @@ inline bool TakeTextMarkers(std::wstring& text, std::vector<WideTextRange>& part
     return true;
 }
 
-} // namespace sally::unicode
+}

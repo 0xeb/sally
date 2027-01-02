@@ -1,14 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The Detailed view's column widths (RefreshListBox and the files box's resize), toolkit-neutral:
-// each automatic column as wide as its widest measured text, never narrower than its header's
-// minimum; in Smart Mode the Name column gives up what the panel lacks, down to the width that
-// shows most names (the 85th percentile's, 20 % more) or three quarters of the panel, never
-// below its minimum; on a resize it takes back what the panel can give, up to its full width.
-// Native's panel and the Qt panes size their columns alike; each measures its own text.
+#pragma once
 
 #include <algorithm>
 #include <cstdint>
@@ -16,8 +10,8 @@
 
 struct DetailedColumn
 {
-    int width = 0;    // measured (an automatic column) or the user's (a fixed one)
-    int minWidth = 0; // the header's minimum (CHeaderLine::SetMinWidths)
+    int width = 0;
+    int minWidth = 0;
     bool fixed = false;
 };
 
@@ -25,11 +19,9 @@ struct DetailedColumnWidthsResult
 {
     std::vector<int> widths;
     int total = 0;
-    bool nameNarrowed = false; // NarrowedNameColumn: Smart Mode took width from Name
+    bool nameNarrowed = false;
 };
 
-// WidthOfMostOfNames: the 85th percentile of the rows' Name widths, 20 % more; the full width
-// when 44 % more would show every name
 inline int NameColumnMostWidth(std::vector<int> rowWidths, int fullWidth)
 {
     if (rowWidths.empty())
@@ -42,8 +34,6 @@ inline int NameColumnMostWidth(std::vector<int> rowWidths, int fullWidth)
     return static_cast<int>(most);
 }
 
-// The narrowest Smart Mode leaves Name: most names' width, at most three quarters of the panel's
-// file area, at least the column's minimum
 inline int NameColumnFloor(int mostNamesWidth, int nameMinWidth, int filesWidth)
 {
     std::uint32_t floor = static_cast<std::uint32_t>(mostNamesWidth);
@@ -54,8 +44,6 @@ inline int NameColumnFloor(int mostNamesWidth, int nameMinWidth, int filesWidth)
     return static_cast<int>(floor);
 }
 
-// RefreshListBox: the columns (Name first) clamped to their minimums, then Smart Mode's narrowing
-// when the files box knows its width ('filesWidth' > 0)
 inline DetailedColumnWidthsResult DetailedColumnWidths(const std::vector<DetailedColumn>& columns, int mostNamesWidth,
                                                        bool smartMode, int filesWidth)
 {
@@ -81,8 +69,6 @@ inline DetailedColumnWidthsResult DetailedColumnWidths(const std::vector<Detaile
     return r;
 }
 
-// GetResidualColumnWidth: what the file area leaves Name beside the other columns, 0 .. its full
-// width ('fullName' 0: the current width)
 inline int NameColumnResidual(int filesWidth, int othersWidth, int fullName, int currentName)
 {
     const int limit = fullName != 0 ? fullName : currentName;
@@ -94,13 +80,10 @@ inline int NameColumnResidual(int filesWidth, int othersWidth, int fullName, int
     return residual;
 }
 
-// The header's menu, "Automatic Column Width" on a column: it gets its own width or gives it up.
-// Name taking its own width keeps what the panel leaves it (NameColumnResidual); Name giving it
-// up turns Smart Mode off; another column keeps its current width either way.
 struct ColumnWidthToggle
 {
-    bool fixed = false;       // the column's own width now
-    bool setWidth = false;    // the column's width set to 'width'
+    bool fixed = false;
+    bool setWidth = false;
     int width = 0;
     bool smartModeOff = false;
 };
@@ -127,18 +110,15 @@ inline ColumnWidthToggle AutomaticColumnWidthToggled(bool name, bool wasFixed, i
     return t;
 }
 
-// Smart Mode as the header's menu shows it: on only while Name has no width of its own
 inline bool SmartModeChecked(bool nameFixed, bool smartMode)
 {
     return !nameFixed && smartMode;
 }
 
-// ToggleSmartColumnMode: the menu's check flipped; turning it on gives Name back its automatic
-// width (Smart Mode works only for it)
 struct SmartModeToggle
 {
     bool smartMode = false;
-    bool nameAutomatic = false; // Name's own width given up
+    bool nameAutomatic = false;
 };
 
 inline SmartModeToggle SmartModeToggled(bool nameFixed, bool smartMode)
@@ -149,7 +129,6 @@ inline SmartModeToggle SmartModeToggled(bool nameFixed, bool smartMode)
     return t;
 }
 
-// The files box's resize in Smart Mode: Name the residual, never below the floor
 inline int SmartNameColumnWidth(int residual, int mostNamesWidth, int nameMinWidth, int filesWidth)
 {
     const std::uint32_t floor = static_cast<std::uint32_t>(NameColumnFloor(mostNamesWidth, nameMinWidth, filesWidth));

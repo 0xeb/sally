@@ -1,36 +1,28 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The tree variant of the property dialog (CTreePropDialog, CTreePropHolderDlg: Options >
-// Configuration), toolkit-neutral: the pages chosen in a tree on the left, the chosen page's name in
-// a shaded caption above it, a line, OK, Cancel and Help, a size grip. Its numbers: the template's
-// dialog units (_TPD_*), the tree's width from its widest title, the window's width fixed by its
-// pages and its height the user's, never below the tallest page (common/sheets.cpp).
+#pragma once
 
 #include "DialogLayout.h"
 
 #include <algorithm>
 
-// common/sheets.cpp's _TPD_* (dialog units)
-constexpr int TreePropLeftMargin = 4;  // the tree and the caption from the left edge
-constexpr int TreePropTopMargin = 4;   // and from the top
+constexpr int TreePropLeftMargin = 4;
+constexpr int TreePropTopMargin = 4;
 constexpr int TreePropCaptionHeight = 16;
 constexpr int TreePropButtonWidth = 50;
 constexpr int TreePropButtonHeight = 14;
 constexpr int TreePropButtonGap = 4;
-constexpr int TreePropTreeIndent = 9; // TreeView_SetIndent's request, themed (comctl32 keeps at least 19 px)
+constexpr int TreePropTreeIndent = 9;
 
-// The holder's sizes in pixels (WM_INITDIALOG's MapDialogRect calls: note that two of them map a
-// vertical size with the horizontal unit, as native does)
 struct TreePropMetrics
 {
     int marginX = 0, marginY = 0;
     int buttonWidth = 0, buttonHeight = 0;
-    int captionHeight = 0; // MapDialogRect's left: the horizontal unit
-    int buttonGap = 0;     // MapDialogRect's top: the vertical unit
-    int indent = 0;        // the indent asked of the tree (SalMulDiv(9, baseUnitX, 4))
+    int captionHeight = 0;
+    int buttonGap = 0;
+    int indent = 0;
 };
 
 inline TreePropMetrics TreePropMetricsFor(DialogBaseUnits base)
@@ -46,17 +38,11 @@ inline TreePropMetrics TreePropMetricsFor(DialogBaseUnits base)
     return m;
 }
 
-// BuildAndMeasureTree's width: the widest title's text rectangle (TreeView_GetItemRect with text
-// only: the text's width and 4), two indents and a half, and a vertical scroll bar's width
 inline int TreePropTreeWidth(int widestTextRect, const TreePropMetrics& m, int scrollWidth)
 {
     return widestTextRect + 2 * m.indent + m.indent / 2 + scrollWidth;
 }
 
-// The client's size: as wide as the tree and the widest page with three margins (WM_GETMINMAXINFO
-// fixes the width), at least as tall as the tallest page with the caption, the line and the
-// buttons; 'height' (Configuration.ConfigurationHeight, the window's) is kept between that and the
-// work area's height. Frame sizes are the window's own around the client.
 struct TreePropSize
 {
     int clientWidth = 0, clientHeight = 0;
@@ -78,7 +64,6 @@ inline TreePropSize TreePropSizeFor(const TreePropMetrics& m, int treeWidth, int
     return s;
 }
 
-// LayoutControls: where each part goes in a client of this size
 struct TreePropLayout
 {
     DialogPixelRect tree, caption, page, separator, ok, cancel, help, grip;
@@ -104,7 +89,6 @@ inline TreePropLayout TreePropLayoutFor(const TreePropMetrics& m, int treeWidth,
     return l;
 }
 
-// CTreePropHolderDlg::OnCtrlTab: Ctrl+Tab the next page, Ctrl+Shift+Tab the previous, round
 inline int TreePropCtrlTab(int current, int count, bool shift)
 {
     if (count <= 0)

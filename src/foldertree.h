@@ -69,6 +69,7 @@ public:
     void ApplyTreeFilesShowFolders(bool showFolders);
     bool Duplicate(CFilesWindow* panel, std::size_t index);
     bool Close(CFilesWindow* panel, std::size_t index);
+    void UnlinkBeforeClose(CFilesWindow* panel, std::size_t index);
     bool Reopen(CFilesWindow* panel);
     void Capture(CFilesWindow* panel);
     void Activated(CFilesWindow* panel);

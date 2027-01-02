@@ -18,8 +18,8 @@ namespace sally::qt
 {
 namespace
 {
-constexpr std::uint32_t SectionLines[] = {1165, 1159, 1164}; // IDC_STATIC_16, IDC_STATIC_10, IDC_STATIC_15
-constexpr SalRgb DarkSectionLine = {70, 70, 74}; // SIZE_RESULTS_DARK_SECTION_LINE
+constexpr std::uint32_t SectionLines[] = {1165, 1159, 1164};
+constexpr SalRgb DarkSectionLine = {70, 70, 74};
 
 }
 
@@ -32,7 +32,6 @@ QtSizeResultsDialog::QtSizeResultsDialog(const CLanguageCatalog& catalog, Result
                                          const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner), results_(std::move(results)), formats_(std::move(formats))
 {
-    // WM_INITDIALOG
     auto set = [this](std::uint32_t id, const std::wstring& text) {
         if (QtDialogControl* c = Control(id))
             c->SetText(text);
@@ -66,7 +65,6 @@ QtSizeResultsDialog::QtSizeResultsDialog(const CLanguageCatalog& catalog, Result
         enable(IDS_COMPSIZE, false);
         enable(IDS_COMPRATIO, false);
     }
-    // the cluster sizes, the disk's selected (else typed)
     cluster_ = dynamic_cast<QtDialogCombo*>(Control(IDC_EST_CLUSTER));
     if (cluster_ != nullptr)
     {
@@ -74,13 +72,12 @@ QtSizeResultsDialog::QtSizeResultsDialog(const CLanguageCatalog& catalog, Result
         for (std::uint32_t size : SizeResultsClusterSizes())
             items.push_back(std::to_wstring(size));
         cluster_->SetItems(items);
-        cluster_->SetText(std::to_wstring(clusterSize)); // CB_SETCURSEL's text, or WM_SETTEXT
+        cluster_->SetText(std::to_wstring(clusterSize));
         if (!results_.sizesKnown)
             cluster_->SetEnabled(false);
-        cluster_->SetChanged([this] { UpdateEstimate(); }); // CBN_EDITCHANGE, CBN_SELCHANGE
+        cluster_->SetChanged([this] { UpdateEstimate(); });
     }
     UpdateEstimate();
-    // ApplySizeResultsDialogTheme: in the dark the etched lines hidden (PaintBackground draws theirs)
     if (painter.Colors().dark)
         for (std::uint32_t id : SectionLines)
             if (QtDialogControl* line = Control(id))
@@ -89,8 +86,6 @@ QtSizeResultsDialog::QtSizeResultsDialog(const CLanguageCatalog& catalog, Result
 
 void QtSizeResultsDialog::PaintBackground(QImage& client) const
 {
-    // PaintSizeResultsDialogSectionLines: in the dark a line of its own across the middle of each
-    // hidden line's place
     QtDialogHost::PaintBackground(client);
     if (!Painter().Colors().dark)
         return;
@@ -116,7 +111,7 @@ std::wstring QtSizeResultsDialog::DiskSize(std::uint64_t size) const
 
 void QtSizeResultsDialog::UpdateEstimate()
 {
-    const int bytesPerCluster = cluster_ != nullptr ? static_cast<int>(std::wcstol(cluster_->Text().c_str(), nullptr, 10)) : 0; // _wtoi
+    const int bytesPerCluster = cluster_ != nullptr ? static_cast<int>(std::wcstol(cluster_->Text().c_str(), nullptr, 10)) : 0;
     QtDialogControl* size = Control(IDC_EST_SIZE);
     QtDialogControl* util = Control(IDC_EST_UTIL);
     if (size == nullptr || util == nullptr)

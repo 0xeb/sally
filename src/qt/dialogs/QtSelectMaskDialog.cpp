@@ -32,14 +32,12 @@ QtSelectMaskDialog::QtSelectMaskDialog(const CLanguageCatalog& catalog, bool sel
       mask_(mask),
       context_(std::move(context))
 {
-    // Transfer, ttDataToWindow: the history into the list, the mask into the edit
     if (auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDE_FILEMASK)))
     {
         if (context_.history != nullptr)
             combo->SetItems(SelectMaskListRows(*context_.history));
         combo->SetText(mask_);
     }
-    // WM_INITDIALOG: the hint link (CHyperLink, SetActionShowHint(IDS_MASKS_HINT))
     if (auto* link = dynamic_cast<QtDialogLink*>(Control(IDC_FILEMASK_HINT)))
     {
         const std::wstring hint = String(catalog_, IDS_MASKS_HINT);
@@ -59,7 +57,6 @@ bool QtSelectMaskDialog::Validate()
     const SelectMaskCheck check = SelectMaskValidate(combo->Text());
     if (check.valid)
         return true;
-    // the error, then the focus to the combo box with the wrong character selected
     if (context_.showError)
         context_.showError(String(catalog_, IDS_ERRORTITLE), String(catalog_, IDS_INCORRECTSYNTAX));
     SetFocusToId(IDE_FILEMASK);
@@ -69,7 +66,6 @@ bool QtSelectMaskDialog::Validate()
 
 void QtSelectMaskDialog::TransferFromControls()
 {
-    // Transfer, ttDataFromWindow: the mask out, to the front of the shared history
     auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDE_FILEMASK));
     if (combo == nullptr)
         return;

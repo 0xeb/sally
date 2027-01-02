@@ -31,7 +31,6 @@ QtSpeedLimitDialog::QtSpeedLimitDialog(const CLanguageCatalog& catalog, bool use
     : QtDialogHost(*Template(catalog), painter, owner), catalog_(catalog), showError_(std::move(showError)), use_(useSpeedLimit),
       limit_(speedLimit)
 {
-    // Transfer, ttDataToWindow: the radio buttons, the limit in its largest unit, the units' list
     if (auto* radio = dynamic_cast<QtDialogCheck*>(Control(use_ ? IDC_SETSPLIMUSE : IDC_SETSPLIMDONTUSE)))
         CheckRadio(radio);
     DWORD number = 0;
@@ -44,7 +43,7 @@ QtSpeedLimitDialog::QtSpeedLimitDialog(const CLanguageCatalog& catalog, bool use
         list->SetSelected(units);
     }
     if (QtDialogControl* edit = Control(IDE_SETSPLIMNUMBER))
-        edit->SetText(std::to_wstring(number)); // EM_LIMITTEXT 19
+        edit->SetText(std::to_wstring(number));
     EnableControls();
 }
 
@@ -65,7 +64,6 @@ void QtSpeedLimitDialog::EnableControls()
 
 void QtSpeedLimitDialog::Clicked(std::uint32_t id)
 {
-    // BN_CLICKED on a radio button: the number and the unit follow it
     if (id == IDC_SETSPLIMDONTUSE || id == IDC_SETSPLIMUSE)
         EnableControls();
 }
@@ -80,7 +78,7 @@ bool QtSpeedLimitDialog::Validate()
         return true;
     if (showError_)
         showError_(String(catalog_, IDS_ERRORTITLE), String(catalog_, IDS_SPEEDLIMITSIZE));
-    SetFocusToId(IDE_SETSPLIMNUMBER); // ti.ErrorOn: the edit focused, its text selected
+    SetFocusToId(IDE_SETSPLIMNUMBER);
     return false;
 }
 
@@ -91,7 +89,7 @@ void QtSpeedLimitDialog::TransferFromControls()
     {
         const auto* list = dynamic_cast<const QtDialogListCombo*>(Control(IDC_SETSPLIMUNITS));
         const QtDialogControl* edit = Control(IDE_SETSPLIMNUMBER);
-        DWORD limit = 0; // GetSpeedLimit's
+        DWORD limit = 0;
         if (list != nullptr && edit != nullptr && SalSpeedLimitFromText(list->Selected(), edit->Text().c_str(), &limit))
             limit_ = limit;
         else

@@ -4,11 +4,6 @@
 
 #pragma once
 
-// Unified portable File Operations Engine contracts, planner, and resumable executor facade.
-// Consolidates target-space checks, FAT32 size checks, recycle-mode policy, Change Attributes /
-// Change Case / Convert / Delete / Copy planning, and resumable per-file execution over
-// IFileSystem and PathFlavor so native Sally and the Qt frontend share one set of rules.
-
 #include "IFileSystem.h"
 #include "PaneChangeAttrs.h"
 #include "PaneChangeCase.h"
@@ -47,8 +42,6 @@ struct TargetSpaceInput
     bool targetIsSamba = false;
 };
 
-// Shared target free-space warning predicate used by both OperationsCore.cpp
-// (ShouldWarnNotEnoughSpaceForCopyMove) and PaneCopyChecks.h (PaneCopyNeedsMoreSpace).
 inline bool CheckTargetSpace(const TargetSpaceInput& in, std::uint64_t& requiredSpace)
 {
     requiredSpace = 0;
@@ -70,7 +63,6 @@ inline int ComputeRecycleMode(bool driveHasRecycleBin, int configuredUseRecycleB
                                  invertRecycleBin, bypassRecycleForEntry);
 }
 
-// Unified portable planner for Change Attributes, Change Case, and Copy/Move preflight checks.
 class OperationPlanner
 {
 public:
@@ -114,7 +106,6 @@ private:
     PathFlavor flavor_;
 };
 
-// Unified resumable per-file executor over IFileSystem (wraps PaneFileCopy and PaneDeleteTree).
 class OperationExecutor
 {
 public:
@@ -141,4 +132,4 @@ private:
     PathFlavor flavor_;
 };
 
-} // namespace sally::operations
+}

@@ -1,10 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// ArrangeHorizontalLines: in a Win32 dialog each label cut to its text and the line behind it drawn up to it; a check box or
-// radio button that names a group box likewise. For Sally's dialogs and its plugins'
+#pragma once
 
 #include <windows.h>
 
@@ -16,7 +14,7 @@ inline BOOL CALLBACK FindHorizLines(HWND hwnd, LPARAM lParam)
 {
     RECT r;
     GetClientRect(hwnd, &r);
-    if (r.bottom == 0) // horizontal line 0 points high
+    if (r.bottom == 0)
     {
         LONG style = GetWindowLongW(hwnd, GWL_STYLE);
         if ((style & SS_TYPEMASK) == SS_ETCHEDHORZ)
@@ -54,19 +52,19 @@ struct CDataForFindHorizLineLabel
 inline BOOL CALLBACK FindHorizLineLabel(HWND hwnd, LPARAM lParam)
 {
     CDataForFindHorizLineLabel* data = (CDataForFindHorizLineLabel*)lParam;
-    if (data->Line != hwnd) // skip the line for which we search a label
+    if (data->Line != hwnd)
     {
         RECT r;
         GetWindowRect(hwnd, &r);
-        if (r.top <= data->LineRect.top && r.bottom >= data->LineRect.bottom) // label vertically overlaps the line
+        if (r.top <= data->LineRect.top && r.bottom >= data->LineRect.bottom)
         {
-            if (r.left < data->LineRect.left && r.right < data->LineRect.right) // label starts before the line + line ends after the label
+            if (r.left < data->LineRect.left && r.right < data->LineRect.right)
             {
                 wchar_t className[300];
                 if (GetClassNameW(hwnd, className, _countof(className)))
                 {
                     LONG style = GetWindowLongW(hwnd, GWL_STYLE);
-                    if (_wcsicmp(className, L"Static") == 0) // it's a left-aligned static text
+                    if (_wcsicmp(className, L"Static") == 0)
                     {
                         if ((style & SS_TYPEMASK) == SS_LEFT ||
                             (style & SS_TYPEMASK) == SS_SIMPLE ||
@@ -82,7 +80,7 @@ inline BOOL CALLBACK FindHorizLineLabel(HWND hwnd, LPARAM lParam)
                     }
                     else
                     {
-                        if (_wcsicmp(className, L"Button") == 0) // it's a button (check box, radio button, or push button)
+                        if (_wcsicmp(className, L"Button") == 0)
                         {
                             if (((style & BS_TYPEMASK) == BS_CHECKBOX ||
                                  (style & BS_TYPEMASK) == BS_AUTOCHECKBOX ||
@@ -119,16 +117,16 @@ struct CDataForFindGroupBoxLabel
 inline BOOL CALLBACK FindGroupBoxLabel(HWND hwnd, LPARAM lParam)
 {
     CDataForFindGroupBoxLabel* data = (CDataForFindGroupBoxLabel*)lParam;
-    if (data->GroupBox != hwnd) // skip the group box for which we search a label
+    if (data->GroupBox != hwnd)
     {
         RECT r;
         GetWindowRect(hwnd, &r);
-        if (r.top <= data->GroupBoxRect.top && r.bottom >= data->GroupBoxRect.top &&  // label vertically overlaps the top line of the group box
-            r.left >= data->GroupBoxRect.left && r.right <= data->GroupBoxRect.right) // label horizontally lies on the group box
+        if (r.top <= data->GroupBoxRect.top && r.bottom >= data->GroupBoxRect.top &&
+            r.left >= data->GroupBoxRect.left && r.right <= data->GroupBoxRect.right)
         {
             wchar_t className[300];
             if (GetClassNameW(hwnd, className, _countof(className)) &&
-                _wcsicmp(className, L"Button") == 0) // it's a button (check box, radio button, or push button)
+                _wcsicmp(className, L"Button") == 0)
             {
                 LONG style = GetWindowLongW(hwnd, GWL_STYLE);
                 if (((style & BS_TYPEMASK) == BS_CHECKBOX ||
@@ -150,7 +148,6 @@ inline BOOL CALLBACK FindGroupBoxLabel(HWND hwnd, LPARAM lParam)
     return TRUE;
 }
 
-// 'unexpected': told what does not look like a line with its label
 template <class Unexpected>
 void ArrangeDialogLines(HWND hWindow, Unexpected&& unexpected)
 {
@@ -211,21 +208,17 @@ void ArrangeDialogLines(HWND hWindow, Unexpected&& unexpected)
 
                 if (labelRect.right + 5 * spaceWidth < data.LineRect.left)
                     unexpected("unexpected situation: horizontal line begins more than five spaces behind label, ignoring label...");
-                else // we shorten the label so it does not cover the line and we extend the line to the label
+                else
                 {
                     if (data.IsCheckOrRadioBox)
                     {
                         LOGFONTW lf;
                         GetObjectW(hFont, sizeof(LOGFONTW), &lf);
-                        // on Win7 I found that symbol sizes (e.g. radio/check boxes) change
-                        // only for 100%, 125%, 150% and 200% DPI, intermediate DPIs always use symbols
-                        // from the lower "whole" DPI; we therefore measure all intermediate font sizes
-                        // to cover all possible DPIs
-                        int boxSize = -lf.lfHeight < 13 ? 16 : // < 125% DPI
+                        int boxSize = -lf.lfHeight < 13 ? 16 :
                                           -lf.lfHeight < 16 ? 20
-                                                            : // < 150% DPI
+                                                            :
                                           -lf.lfHeight < 21 ? 25
-                                                            : 27; // < 200% DPI : == 200% DPI
+                                                            : 27;
                         if (p2.x + (data.LineRect.right - data.LineRect.left) > p.x + boxSize + txtR.right + 2 * spaceWidth)
                         {
                             MoveWindow(data.Label, p.x, p.y, boxSize + txtR.right + spaceWidth, labelRect.bottom - labelRect.top, TRUE);
@@ -260,7 +253,6 @@ void ArrangeDialogLines(HWND hWindow, Unexpected&& unexpected)
         }
     }
 
-    // alignment of check boxes and radio buttons used as labels on group boxes
     horizLines.clear();
     EnumChildWindows(hWindow, FindGroupBoxes, (LPARAM)&horizLines);
     for (size_t i = 0; i < horizLines.size(); i++)
@@ -304,22 +296,17 @@ void ArrangeDialogLines(HWND hWindow, Unexpected&& unexpected)
                 p.x = labelRect.left;
                 p.y = labelRect.top;
                 ScreenToClient(hWindow, &p);
-                // shorten the check box or radio button according to the content and current font
                 LOGFONTW lf;
                 GetObjectW(hFont, sizeof(LOGFONTW), &lf);
-                // on Win7 I found that symbol sizes (e.g. radio/check boxes) change
-                // only for 100%, 125%, 150% and 200% DPI; intermediate DPIs always use symbols
-                // from the lower "whole" DPI, so we measure all intermediate font sizes
-                // this should cover all possible DPIs
-                int boxSize = -lf.lfHeight < 13 ? 16 : // < 125% DPI
+                int boxSize = -lf.lfHeight < 13 ? 16 :
                                   -lf.lfHeight < 16 ? 20
-                                                    : // < 150% DPI
+                                                    :
                                   -lf.lfHeight < 21 ? 25
-                                                    : 27; // < 200% DPI : == 200% DPI
+                                                    : 27;
                 MoveWindow(data.Label, p.x, p.y, boxSize + txtR.right + 2 * spaceWidth, labelRect.bottom - labelRect.top, TRUE);
             }
         }
     }
     ReleaseDC(hWindow, hDC);
 }
-} // namespace sally::ui
+}

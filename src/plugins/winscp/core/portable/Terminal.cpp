@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "Terminal.h"
 #include "TextConverter.h"
 #include <array>
@@ -68,8 +69,6 @@ std::uint64_t Terminal::Upload(std::istream& input, const std::string& path,
         const auto remote = fs_.ReadFile(path, true, context);
         if (remote.size != params.resumeOffset) throw std::runtime_error("Remote upload destination differs from the resume offset");
     }
-    // SSH_FXF_WRITE | CREAT, with EXCL for an unconfirmed destination, or TRUNC
-    // for a confirmed overwrite. Resume opens an existing file without truncation.
     const auto flags = params.resumeOffset ? 2u : (2u | 8u | (params.overwrite ? 16u : 32u));
     return UploadToHandle(input, fs_.OpenFile(path, flags, context), params, context);
 }

@@ -95,7 +95,15 @@ void PanelTabPairs::Unlink(TabHandle endpoint)
     const auto key = source->PairKey;
     for (auto* set : Panels)
         for (auto& tab : set->Tabs)
-            if (tab.PairKey == key) { tab.PairKey = 0; tab.SyncMarker = 0; tab.PendingLocation.reset(); tab.ClearTreeModeClaim(); }
+            if (tab.PairKey == key)
+            {
+                if (tab.TreeModeCompanion && !tab.ShowFolders)
+                    tab.ShowFolders = true;
+                tab.PairKey = 0;
+                tab.SyncMarker = 0;
+                tab.PendingLocation.reset();
+                tab.ClearTreeModeClaim();
+            }
 }
 
 std::uint64_t PanelTabPairs::TakeTreeModeToken()

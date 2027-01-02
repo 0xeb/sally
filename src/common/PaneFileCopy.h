@@ -1,34 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// One file copied as native's DoCopyFile copies it on a local disk (its synchronous loop,
-// DoCopyFileLoopOrig, and CheckTailOfOutFile), over IFileSystem's handles, toolkit-neutral and
-// resumable: Run copies until the file is done or a question is due; the caller asks it (or
-// answers it from its "All" and "Skip All" choices: CWorkerState's), calls Answer, then Run again.
-// Run may go on another thread than the questions, one call at a time.
-//
-// The order is native's: the source opened (an error: "Error Opening File" with its name), the
-// target created new; one that exists asks to be overwritten (COverwriteDlg), a hidden or system
-// one asks again (CHiddenOrSystemDlg), then it is truncated in place, or deleted and created again
-// where truncating does not work (mustDeleteFileBeforeOverwrite); any other failure "Error Opening
-// File" with the target's name. The whole size allocated first when it is larger than a buffer
-// (allocWholeFileOnStart); the bytes read and written a buffer at a time: a read that fails asks
-// "Error Reading File" (the source), a write "Error Writing File" (the target, a short write the
-// disk full); Retry opens the failed side again and goes on where it stopped once the target's tail
-// still matches the source, else copies the file again; Skip and Cancel remove the partial target.
-// Then the source's last write time and attributes (the archive bit set, read-only kept unless
-// masked out) on the target.
-//
-// The Copy dialog's options: "Overwrite Older" first looks for the target and leaves the file out,
-// unasked, when the source is not newer (whole seconds); at the overwrite question it answers
-// itself - Yes when the source is newer, Skip otherwise (OverwriteOlderAnswer); "Copy Attributes"
-// keeps the source's attributes as they are (the archive bit not set).
-//
-// Alternate data streams (DoCopyADS; SetStreams says which volumes have them): copied after the file's own bytes and
-// before its time is set, which writing a stream would change. To a volume without them the loss is asked about
-// first, before anything is written, unless every stream is one the system makes again (Zone.Identifier ...).
+#pragma once
 
 #include "FileStreamNames.h"
 #include "IFileSystem.h"
@@ -44,45 +18,40 @@
 enum class PaneFileCopyAsk
 {
     None,
-    OpenSource,              // IDS_ERROROPENINGFILE, the source (Retry, Skip, Skip All, Cancel; SkipAllFileOpenIn)
-    Overwrite,               // the target exists: COverwriteDlg (Yes, All, Skip, Skip All, Cancel; SkipAllOverwrite)
-    OverwriteHiddenOrSystem, // IDS_CONFIRMFILEOVERWRITING, IDS_WANTOVERWRITESHFILE (Yes, All, Skip, Skip All, Cancel)
-    OpenTarget,              // IDS_ERROROPENINGFILE, the target (SkipAllFileOpenOut)
-    DeleteTarget,            // IDS_ERRORDELETINGFILE, the target that had to go first (SkipAllFileOpenOut)
-    Read,                    // IDS_ERRORREADINGFILE, the source (SkipAllFileRead)
-    Write,                   // IDS_ERRORWRITINGFILE, the target (SkipAllFileWrite)
-    GetFileTime,             // IDS_ERRORGETTINGFILETIME, the source (Retry, Ignore, Ignore All, Skip, Skip All, Cancel)
-    SetFileTime,             // IDS_ERRORSETTINGFILETIME, the target (the same)
-    ListStreams,             // IDS_ERRORREADINGADS, the source (Retry, Ignore, Ignore All, Skip, Skip All, Cancel)
-    StreamsLost,             // CConfirmADSLossDlg, the source and lostStreams() (Yes, All, Skip, Skip All, Cancel)
-    ReadStream,              // IDS_ERRORREADINGADS, the source's stream (Retry, Skip, Skip All, Cancel)
-    WriteStream,             // IDS_ERRORWRITINGADS, the target's stream (the same)
+    OpenSource,
+    Overwrite,
+    OverwriteHiddenOrSystem,
+    OpenTarget,
+    DeleteTarget,
+    Read,
+    Write,
+    GetFileTime,
+    SetFileTime,
+    ListStreams,
+    StreamsLost,
+    ReadStream,
+    WriteStream,
 };
 
 enum class PaneFileCopyAnswer
 {
-    Retry,  // also Yes to the overwrite questions
-    Ignore, // the file times' questions
+    Retry,
+    Ignore,
     Skip,
     Cancel,
 };
 
-// what native learns about a target disk on its first files and keeps for the rest of the operation
 struct PaneFileCopyDisk
 {
-    int mustDeleteFileBeforeOverwrite = 0; // 0 to check, 1 yes, 2 no
-    int allocWholeFileOnStart = 0;         // 0 to check, 1 yes, 2 no
+    int mustDeleteFileBeforeOverwrite = 0;
+    int allocWholeFileOnStart = 0;
 };
 
-const std::uint32_t PaneFileCopyBuffer = 10 * 32768;   // OPERATION_BUFFER
-const std::uint32_t PaneFileCopyTailMin = 32 * 1024;   // RETRYCOPY_TAIL_MINSIZE
-const std::uint32_t PaneFileCopyTailMax = 1024 * 1024; // ASYNC_COPY_BUF_SIZE
-const std::uint32_t PaneFileCopyTailTime = 3000;       // RETRYCOPY_TESTINGTIME, ms
+const std::uint32_t PaneFileCopyBuffer = 10 * 32768;
+const std::uint32_t PaneFileCopyTailMin = 32 * 1024;
+const std::uint32_t PaneFileCopyTailMax = 1024 * 1024;
+const std::uint32_t PaneFileCopyTailTime = 3000;
 
-// CheckTailOfOutFile, synchronous: the target's last bytes before 'offset' read back against the
-// source's (two blocks at least, growing while reading is fast, for up to three seconds), then the
-// source at 'inOffset' and the target at 'offset'; a target that cannot be read passes when
-// 'ignoreOutReadError' (the source failed, the target stayed open)
 inline bool PaneFileCopyTailMatches(IFileSystem& fs, HANDLE in, HANDLE out, std::uint64_t offset, std::uint64_t inOffset,
                                     bool ignoreOutReadError)
 {
@@ -105,7 +74,7 @@ inline bool PaneFileCopyTailMatches(IFileSystem& fs, HANDLE in, HANDLE out, std:
         const DWORD size = static_cast<DWORD>(lastOffset - start);
         if (size == 0)
         {
-            ok = true; // nothing (more) to check
+            ok = true;
             break;
         }
         DWORD read = 0;
@@ -137,19 +106,18 @@ inline bool PaneFileCopyTailMatches(IFileSystem& fs, HANDLE in, HANDLE out, std:
                 const std::int64_t t1 = ms(lastRoundStartTime, roundStartTime);
                 const std::int64_t t2 = ms(roundStartTime, ti);
                 if (roundNum == 2 && t1 > 300 && 10 * t2 < t1)
-                    startTime = roundStartTime; // the first block waited for the disk: the time counted from here
+                    startTime = roundStartTime;
                 else if (t2 > 1000 && ((std::int64_t(curBufSize) * 10) / lastRoundBufSize) * t1 < t2)
                 {
-                    // one unexpectedly long block (the disk busy): not counted, once
                     searchLongLastingBlock = false;
                     startTime += std::chrono::milliseconds(t2 - (std::int64_t(curBufSize) * t1) / lastRoundBufSize);
                 }
             }
             if (ms(startTime, ti) > PaneFileCopyTailTime)
-                break; // read long enough, after the two rounds
+                break;
             if (ms(roundStartTime, ti) < 300 && curBufSize < PaneFileCopyTailMax)
             {
-                curBufSize *= 2; // reading fast: larger blocks, fewer seeks back
+                curBufSize *= 2;
                 if (curBufSize > PaneFileCopyTailMax)
                     curBufSize = PaneFileCopyTailMax;
             }
@@ -170,14 +138,12 @@ public:
     enum class State
     {
         Running,
-        Ask,       // asked(), error(), askedPath(): the question; then Answer and Run
+        Ask,
         Done,
-        Skipped,   // the file left out (Move keeps its source)
-        Cancelled, // the operation stops
+        Skipped,
+        Cancelled,
     };
 
-    // 'fileSize' the plan's (op->FileSize), 'attributes' the source's (op->Attr), the target's
-    // attributes then (attributes & clearReadonlyMask) | FILE_ATTRIBUTE_ARCHIVE
     PaneFileCopy(IFileSystem& fs, PaneFileCopyDisk& disk, std::wstring source, std::wstring target, std::uint64_t fileSize,
                  DWORD attributes, DWORD clearReadonlyMask = 0xFFFFFFFF, std::uint32_t bufferSize = PaneFileCopyBuffer)
         : fs_(fs), disk_(disk), source_(std::move(source)), target_(std::move(target)), fileSize_(fileSize),
@@ -201,34 +167,26 @@ public:
                    ? source_
                    : target_;
     }
-    std::uint64_t done() const { return done_; } // the bytes copied of this file (operationDone)
-    // the next block's size (limitBufferSize: the speed limit's, at most the buffer), asked before
-    // each read; none: the buffer
+    std::uint64_t done() const { return done_; }
     void SetBlockLimit(std::function<std::uint32_t()> limit) { blockLimit_ = std::move(limit); }
 
-    // the Copy dialog's options (script->OverwriteOlder, script->CopyAttrs)
     void SetOptions(bool overwriteOlder, bool copyAttrs)
     {
         overwriteOlder_ = overwriteOlder;
         copyAttrs_ = copyAttrs;
     }
-    // whether the source's and the target's volume have alternate data streams (neither: they are not looked for, also
-    // with the dialog's "Ignore alternate data streams"); 'sourceIsNetwork' for AdsPolicy.h's known false errors
     void SetStreams(bool source, bool target, bool sourceIsNetwork = false)
     {
         sourceStreams_ = source;
         targetStreams_ = target;
         sourceIsNetwork_ = sourceIsNetwork;
     }
-    const std::wstring& lostStreams() const { return lostStreams_; } // StreamsLost: their names, ", " between them
-    // The copy of a folder's streams alone (DoCopyADS for a folder): 'target' was just created, and is removed on Skip and
-    // Cancel. Its time, attributes and contents are the caller's
+    const std::wstring& lostStreams() const { return lostStreams_; }
     void SetFolder()
     {
         folder_ = true;
         created_ = true;
     }
-    // whether there is anything for it: named streams, or a list that fails with an error to be told
     static bool FolderHasStreams(IFileSystem& fs, const std::wstring& folder, bool isNetwork)
     {
         const HANDLE in = OpenFolder(fs, folder);
@@ -244,17 +202,14 @@ public:
                 return true;
         return false;
     }
-    // the file left out by "Overwrite Older" before anything was opened (its size counted as done)
     bool skippedOlder() const { return skippedOlder_; }
 
     enum class OlderAnswer
     {
-        Overwrite, // IDYES: the source is newer
-        Skip,      // IDB_SKIP: the target is as new or newer
-        Ask,       // a time could not be read: the question is put
+        Overwrite,
+        Skip,
+        Ask,
     };
-    // At the overwrite question with "Overwrite Older" (GetFileOverwriteInfo's times, the source's
-    // from its open handle, the target's opened for it): the answer DoCopyFile gives itself
     OlderAnswer OverwriteOlderAnswer()
     {
         FILETIME sourceTime{}, targetTime{};
@@ -273,8 +228,6 @@ public:
         return PaneSourceIsNewer(sourceTime, targetTime) ? OlderAnswer::Overwrite : OlderAnswer::Skip;
     }
 
-    // the progress reported a buffer at a time (the caller's speed meters and bars; a pause waits in
-    // it); its cancellation asked for between the buffers
     State Run(IFileCopyProgress* progress)
     {
         progress_ = progress;
@@ -284,8 +237,6 @@ public:
         return state_;
     }
 
-    // 'shown': the question was put to the user (native closes the source while it asks and opens it
-    // again after); answered from an earlier "All" the source stays open
     void Answer(PaneFileCopyAnswer answer, bool shown = true)
     {
         if (state_ != State::Ask)
@@ -313,10 +264,10 @@ public:
             phase_ = asked == PaneFileCopyAsk::Overwrite ? Phase::OverwriteReopen : Phase::HiddenReopen;
             break;
         case PaneFileCopyAsk::OpenTarget:
-        case PaneFileCopyAsk::DeleteTarget: phase_ = Phase::CreateTarget; break; // the target created anew (asks again if it exists)
+        case PaneFileCopyAsk::DeleteTarget: phase_ = Phase::CreateTarget; break;
         case PaneFileCopyAsk::Read: phase_ = Phase::RetryRead; break;
         case PaneFileCopyAsk::Write:
-            if (closeFailed_) // written at its close: removed and copied again
+            if (closeFailed_)
             {
                 closeFailed_ = false;
                 CopyAgain();
@@ -336,11 +287,11 @@ public:
             phase_ = folder_ && in_ == INVALID_HANDLE_VALUE ? Phase::OpenSource : Phase::ListStreams;
             break;
         case PaneFileCopyAsk::StreamsLost:
-            sourceStreams_ = false; // Yes: copied without them
+            sourceStreams_ = false;
             phase_ = Phase::CreateTarget;
             break;
         case PaneFileCopyAsk::ReadStream:
-        case PaneFileCopyAsk::WriteStream: phase_ = Phase::Streams; break; // the same stream from its start
+        case PaneFileCopyAsk::WriteStream: phase_ = Phase::Streams; break;
         case PaneFileCopyAsk::None: break;
         }
     }
@@ -376,7 +327,7 @@ private:
     {
         if (progress_ == nullptr)
             return false;
-        progress_->OnProgress(done_, fileSize_); // WaitIfSuspended
+        progress_->OnProgress(done_, fileSize_);
         return progress_->IsCancellationRequested();
     }
 
@@ -391,7 +342,7 @@ private:
         if (out_ != INVALID_HANDLE_VALUE)
         {
             if (wholeFileAllocated_)
-                fs_.SetHandleEnd(out_); // the allocated rest not written
+                fs_.SetHandleEnd(out_);
             fs_.CloseFileHandle(out_);
         }
         out_ = INVALID_HANDLE_VALUE;
@@ -402,7 +353,6 @@ private:
         CloseOut();
     }
 
-    // SKIP_COPY, COPY_ERROR: the partial target removed; before it was created nothing is
     void Finish(State state)
     {
         Close();
@@ -414,7 +364,6 @@ private:
         state_ = state;
     }
 
-    // COPY_AGAIN: from the start, the target removed (unless it is gone already)
     void CopyAgain(bool removeTarget = true)
     {
         Close();
@@ -428,8 +377,6 @@ private:
         phase_ = Phase::OpenSource;
     }
 
-    // DoCopyFile's "Overwrite Older" check before the source is opened: the target found under its
-    // own name (not a short-name match) and not a folder, the source still a file and not newer
     bool SourceNotNewer()
     {
         WIN32_FIND_DATAW target{}, source{};
@@ -437,8 +384,6 @@ private:
         if (find == INVALID_HANDLE_VALUE)
             return false;
         fs_.CloseFind(find);
-        // the name found ends the target's path (whatever its separators): its own letters kept
-        // (CorrectCaseOfTgtName)
         const std::wstring found = target.cFileName;
         const size_t at = target_.size() >= found.size() ? target_.size() - found.size() : std::wstring::npos;
         if (at == std::wstring::npos || (at > 0 && target_[at - 1] != L'\\' && target_[at - 1] != L'/') ||
@@ -453,7 +398,6 @@ private:
     }
     static bool SameNameNoCase(const std::wstring& a, const wchar_t* b)
     {
-        // _wcsicmp: ASCII letters folded
         auto fold = [](wchar_t c) { return c >= L'A' && c <= L'Z' ? static_cast<wchar_t>(c + (L'a' - L'A')) : c; };
         size_t i = 0;
         for (; i < a.size() && b[i] != 0; i++)
@@ -501,7 +445,7 @@ private:
             }
             if (overwriteOlder_ && !olderChecked_)
             {
-                olderChecked_ = true; // native's Overwrite Older 'already checked' operation flag
+                olderChecked_ = true;
                 if (SourceNotNewer())
                 {
                     skippedOlder_ = true;
@@ -512,7 +456,7 @@ private:
             in_ = OpenSourceHandle();
             if (in_ == INVALID_HANDLE_VALUE)
             {
-                Ask(PaneFileCopyAsk::OpenSource, SalGetLastError()); // OPEN_IN_ERROR
+                Ask(PaneFileCopyAsk::OpenSource, SalGetLastError());
                 return;
             }
             phase_ = sourceStreams_ ? Phase::ListStreams : Phase::CreateTarget;
@@ -521,9 +465,9 @@ private:
         case Phase::ListStreams:
             ListStreams();
             return;
-        case Phase::CreateTarget: // OPEN_TGT_FILE
+        case Phase::CreateTarget:
         {
-            if (folder_) // there already
+            if (folder_)
             {
                 phase_ = Phase::Streams;
                 return;
@@ -545,7 +489,7 @@ private:
                 in_ = OpenSourceHandle();
             if (in_ == INVALID_HANDLE_VALUE)
             {
-                Ask(PaneFileCopyAsk::OpenSource, SalGetLastError()); // OPEN_IN_ERROR
+                Ask(PaneFileCopyAsk::OpenSource, SalGetLastError());
                 return;
             }
             const DWORD attr = fs_.GetFileAttributes(target_.c_str());
@@ -555,7 +499,7 @@ private:
                 Ask(PaneFileCopyAsk::OverwriteHiddenOrSystem, 0);
                 return;
             }
-            targetAttr_ = attr; // refreshed: the question may have taken a while
+            targetAttr_ = attr;
             phase_ = Phase::OverwriteInPlace;
             return;
         }
@@ -578,12 +522,12 @@ private:
             const FileResult r = fs_.ReadFromHandle(in_, buffer_.data(), want, &read);
             if (!r.success)
             {
-                Ask(PaneFileCopyAsk::Read, r.errorCode); // READ_ERROR
+                Ask(PaneFileCopyAsk::Read, r.errorCode);
                 return;
             }
             if (read == 0)
             {
-                phase_ = Phase::AfterLoop; // the end of the source
+                phase_ = Phase::AfterLoop;
                 return;
             }
             if (CancelRequested())
@@ -616,13 +560,13 @@ private:
             phase_ = Phase::Copy;
             return;
         }
-        case Phase::RetryRead: // RETRY_COPY: the source opened again, on where the target ends
+        case Phase::RetryRead:
         {
             CloseIn();
             in_ = OpenSourceHandle();
             if (in_ == INVALID_HANDLE_VALUE)
             {
-                Ask(PaneFileCopyAsk::Read, SalGetLastError()); // the problem again
+                Ask(PaneFileCopyAsk::Read, SalGetLastError());
                 return;
             }
             std::uint64_t size = 0;
@@ -635,13 +579,13 @@ private:
             phase_ = Phase::Copy;
             return;
         }
-        case Phase::RetryWrite: // the target opened again, its tail checked, the block written again
+        case Phase::RetryWrite:
         {
             CloseOut();
             out_ = OpenTargetHandle(GENERIC_WRITE | GENERIC_READ, OPEN_ALWAYS);
             if (out_ == INVALID_HANDLE_VALUE)
             {
-                Ask(PaneFileCopyAsk::Write, SalGetLastError()); // the problem again
+                Ask(PaneFileCopyAsk::Write, SalGetLastError());
                 return;
             }
             std::uint64_t size = 0;
@@ -652,7 +596,7 @@ private:
                 CopyAgain();
                 return;
             }
-            phase_ = Phase::WriteBlock; // the block again (none after the loop: then the end of the source)
+            phase_ = Phase::WriteBlock;
             return;
         }
         case Phase::AfterLoop:
@@ -677,7 +621,6 @@ private:
         }
     }
 
-    // CREATE_ERROR: an existing target asks to be overwritten; any other failure is the target's error
     void CreateError(DWORD error, bool deleting)
     {
         if (!deleting && (error == ERROR_FILE_EXISTS || error == ERROR_ALREADY_EXISTS))
@@ -685,7 +628,7 @@ private:
             Ask(PaneFileCopyAsk::Overwrite, 0);
             return;
         }
-        Ask(deleting ? PaneFileCopyAsk::DeleteTarget : PaneFileCopyAsk::OpenTarget, error); // NORMAL_ERROR
+        Ask(deleting ? PaneFileCopyAsk::DeleteTarget : PaneFileCopyAsk::OpenTarget, error);
     }
 
     void OverwriteInPlace()
@@ -693,7 +636,6 @@ private:
         const DWORD attr = targetAttr_;
         if (targetCannotOpenForWrite_ || disk_.mustDeleteFileBeforeOverwrite == 1)
         {
-            // deleted first, then created anew
             const bool chAttr = ClearTargetReadOnly(attr);
             const FileResult removed = fs_.DeleteFile(target_.c_str());
             if (removed.success)
@@ -707,7 +649,6 @@ private:
             CreateError(removed.errorCode, true);
             return;
         }
-        // truncated in place; whether truncating works is checked on the first non-empty target
         std::uint64_t origFileSize = 0;
         if (disk_.mustDeleteFileBeforeOverwrite == 0)
         {
@@ -722,7 +663,7 @@ private:
         bool chAttr = false;
         if (attr != INVALID_FILE_ATTRIBUTES && (attr & (FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)) != 0)
         {
-            chAttr = true; // CREATE_ALWAYS refuses them
+            chAttr = true;
             fs_.SetFileAttributes(target_.c_str(), 0);
         }
         out_ = OpenTargetHandle(GENERIC_WRITE, CREATE_ALWAYS);
@@ -730,7 +671,7 @@ private:
         {
             if (chAttr)
                 fs_.SetFileAttributes(target_.c_str(), attr);
-            targetCannotOpenForWrite_ = true; // deleted and created again
+            targetCannotOpenForWrite_ = true;
             return;
         }
         created_ = true;
@@ -747,7 +688,7 @@ private:
             if (fs_.GetHandleFileSize(out_, &newFileSize).success && newFileSize == 0)
             {
                 if (origFileSize != 0)
-                    disk_.mustDeleteFileBeforeOverwrite = 2; // truncating works here
+                    disk_.mustDeleteFileBeforeOverwrite = 2;
             }
             else
             {
@@ -760,8 +701,6 @@ private:
         phase_ = Phase::Allocate;
     }
 
-    // the whole size taken before the bytes (one piece on the disk); refused once, not tried again
-    // for this file; refused for another reason than a full disk, not for this disk
     void Allocate()
     {
         wholeFileAllocated_ = false;
@@ -812,7 +751,7 @@ private:
     {
         if (wholeFileAllocated_)
         {
-            if (done_ < fileSize_) // the source shrank: the rest cut off
+            if (done_ < fileSize_)
             {
                 const FileResult end = fs_.SetHandleEnd(out_);
                 if (!end.success)
@@ -826,7 +765,7 @@ private:
             {
                 std::uint64_t size = 0;
                 if (fs_.GetHandleFileSize(out_, &size).success && size == done_)
-                    disk_.allocWholeFileOnStart = 1; // allocating and cutting work here
+                    disk_.allocWholeFileOnStart = 1;
                 else
                 {
                     disk_.allocWholeFileOnStart = 2;
@@ -848,7 +787,6 @@ private:
         phase_ = Phase::Streams;
     }
 
-    // the source's streams looked up while nothing is written yet
     void ListStreams()
     {
         streams_.clear();
@@ -886,7 +824,6 @@ private:
         phase_ = Phase::CreateTarget;
     }
 
-    // one stream copied whole; a question's Retry starts it again
     void CopyStream()
     {
         if (streamAt_ >= streams_.size())
@@ -960,7 +897,7 @@ private:
     }
     void AskStream(PaneFileCopyAsk asked, const std::wstring& path, DWORD error)
     {
-        streamPath_ = sally::streams::WithoutType(path); // CutADSNameSuffixW
+        streamPath_ = sally::streams::WithoutType(path);
         Ask(asked, error);
     }
 
@@ -978,7 +915,7 @@ private:
         }
         if (in_ != INVALID_HANDLE_VALUE)
         {
-            fs_.CopyHandlePermissions(in_, out_); // POSIX: the source's mode bits
+            fs_.CopyHandlePermissions(in_, out_);
             CloseIn();
         }
         if (haveLastWrite_)
@@ -1000,7 +937,6 @@ private:
         const FileResult closed = fs_.CloseFileHandle(out);
         if (!closed.success)
         {
-            // the target written at its close: copied again on Retry
             Ask(PaneFileCopyAsk::Write, closed.errorCode);
             closeFailed_ = true;
             return;
@@ -1025,7 +961,7 @@ private:
     PaneFileCopyAsk asked_ = PaneFileCopyAsk::None;
     DWORD error_ = 0;
     HANDLE in_ = INVALID_HANDLE_VALUE, out_ = INVALID_HANDLE_VALUE;
-    bool created_ = false;            // the target is this copy's (removed on Skip and Cancel)
+    bool created_ = false;
     bool wholeFileAllocated_ = false;
     bool skipAllocWholeFileOnStart_ = false;
     bool targetCannotOpenForWrite_ = false;
@@ -1034,12 +970,12 @@ private:
     bool overwriteOlder_ = false, copyAttrs_ = false;
     bool olderChecked_ = false, skippedOlder_ = false;
     bool sourceStreams_ = false, targetStreams_ = false, sourceIsNetwork_ = false;
-    bool folder_ = false; // a folder's streams only
-    std::vector<std::wstring> streams_; // as the system names them: ":name:$DATA"
+    bool folder_ = false;
+    std::vector<std::wstring> streams_;
     size_t streamAt_ = 0;
     std::wstring streamPath_, lostStreams_;
     DWORD targetAttr_ = INVALID_FILE_ATTRIBUTES;
     std::uint64_t done_ = 0;
-    DWORD pending_ = 0;               // the block read and not yet written
+    DWORD pending_ = 0;
     FILETIME lastWrite_{};
 };

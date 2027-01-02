@@ -21,14 +21,32 @@ bool SameInsensitiveName(const std::wstring& left, const std::wstring& right)
     if (left.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)()) || right.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) return left == right;
     return SalCompareStringOrdinal(left.data(), static_cast<int>(left.size()), right.data(), static_cast<int>(right.size()), TRUE) == CSTR_EQUAL;
 }
+
+bool SameRoot(const std::wstring& left, const std::wstring& right)
+{
+    if constexpr (Flavor == PathFlavor::Posix) return left == right;
+    return left.size() == right.size() && SameInsensitiveName(left, right);
+}
+
+bool IsShareSyntax(const std::wstring& path)
+{
+    if (path.size() < 5 || path[0] != L'\\' || path[1] != L'\\') return false;
+    const auto serverEnd = path.find(L'\\', 2);
+    if (serverEnd == std::wstring::npos || serverEnd == 2) return false;
+    const auto server = path.substr(2, serverEnd - 2);
+    if (server == L"?" || server == L".") return false;
+    const auto shareEnd = path.find(L'\\', serverEnd + 1);
+    const auto share = path.substr(serverEnd + 1, (shareEnd == std::wstring::npos ? path.size() : shareEnd) - serverEnd - 1);
+    return !share.empty() && share != L"." && share != L"..";
+}
 }
 
 bool IsLocalSyntax(const std::wstring& path)
 {
     if constexpr (Flavor == PathFlavor::Posix)
         return PathIsAbsolute(Flavor, path);
-    return path.size() >= 3 && ((path[0] >= L'A' && path[0] <= L'Z') || (path[0] >= L'a' && path[0] <= L'z')) &&
-        path[1] == L':' && path[2] == L'\\';
+    return (path.size() >= 3 && ((path[0] >= L'A' && path[0] <= L'Z') || (path[0] >= L'a' && path[0] <= L'z')) &&
+        path[1] == L':' && path[2] == L'\\') || IsShareSyntax(path);
 }
 
 std::wstring Normalize(const std::wstring& path)
@@ -51,6 +69,7 @@ std::wstring Normalize(const std::wstring& path)
         at = end + 1;
     }
     std::wstring output = input.substr(0, rootLength);
+    if (output.back() != Separator) output += Separator;
     for (const auto& part : parts)
     {
         if (output.back() != Separator) output += Separator;
@@ -68,7 +87,8 @@ std::wstring Root(const std::wstring& path)
 std::wstring Parent(const std::wstring& path)
 {
     const auto normalized = Normalize(path);
-    return PathParent(Flavor, normalized).value_or(normalized);
+    const auto parent = PathParent(Flavor, normalized);
+    return parent ? Normalize(*parent) : normalized;
 }
 
 std::wstring Join(const std::wstring& parent, const std::wstring& name)
@@ -79,7 +99,7 @@ std::wstring Join(const std::wstring& parent, const std::wstring& name)
 FolderSubject DescribeFolderSubject(const std::wstring& path)
 {
     const auto parent = Parent(path);
-    const bool root = parent.empty() || parent == path;
+    const bool root = parent.empty() || parent == Normalize(path);
     return {path, root ? path : parent, root ? std::wstring() : PathLeaf(Flavor, path), root};
 }
 
@@ -174,7 +194,7 @@ std::uint64_t FolderTreeModel::FindPath(const std::wstring& path) const
 {
     const auto normalized = Normalize(path);
     const auto* root = Find(RootNode);
-    if (!root || Root(normalized) != root->Path) return 0;
+    if (!root || !SameRoot(Root(normalized), root->Path)) return 0;
     auto id = RootNode;
     for (size_t at = root->Path.size(); at < normalized.size();)
     {
@@ -214,7 +234,7 @@ std::uint64_t FolderTreeModel::Reveal(const std::wstring& input)
     const auto path = Normalize(input);
     const auto root = Root(path);
     if (root.empty()) return 0;
-    if (!Find(RootNode) || Find(RootNode)->Path != root) { Clear(); RootNode = Add(root, 0); }
+    if (!Find(RootNode) || !SameRoot(Find(RootNode)->Path, root)) { Clear(); RootNode = Add(root, 0); }
     std::vector<std::wstring> chain;
     for (auto part = path; part != root; part = Parent(part)) chain.push_back(part);
     std::reverse(chain.begin(), chain.end());
@@ -490,7 +510,7 @@ void FolderTreeModel::RestoreExpansion(const std::vector<std::wstring>& paths)
 {
     const auto selected = Selection;
     for (const auto& path : paths)
-        if (Root(path) == Root(selected)) { const auto id = Reveal(path); if (auto* node = Find(id)) node->Expanded = true; }
+        if (SameRoot(Root(path), Root(selected))) { const auto id = Reveal(path); if (auto* node = Find(id)) node->Expanded = true; }
     if (!selected.empty()) Reveal(selected);
 }
 

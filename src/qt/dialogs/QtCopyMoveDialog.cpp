@@ -24,13 +24,11 @@ namespace
 {
 constexpr std::uint32_t IdOk = 1, IdCancel = 2, IdHelp = 9;
 
-// the options' controls, hidden while the dialog is collapsed (DisplayMore's list)
 constexpr std::uint32_t OptionIds[] = {IDC_CM_NEWER, IDC_CM_STARTONIDLE, IDC_CM_SPEEDLIMIT, IDE_CM_SPEEDLIMIT,
                                        IDC_CM_SPEEDLIMITUNITS, IDC_CM_SECURITY, IDC_CM_COPYATTRS, IDC_CM_DIRTIME,
                                        IDC_CM_IGNADS, IDC_CM_EMPTY, IDC_CM_NAMED_MASK, IDC_CM_NAMED, IDC_FILEMASK_HINT,
                                        IDC_CM_ADVANCED, IDC_CM_ADVANCED_INFO, IDC_CM_SEPARATOR};
 
-// the checkboxes whose click expands a collapsed dialog (WM_COMMAND's BN_CLICKED list)
 constexpr std::uint32_t ExpandingIds[] = {IDC_CM_STARTONIDLE, IDC_CM_NEWER, IDC_CM_SPEEDLIMIT, IDC_CM_COPYATTRS, IDC_CM_SECURITY,
                                           IDC_CM_DIRTIME, IDC_CM_IGNADS, IDC_CM_EMPTY, IDC_CM_NAMED, IDC_CM_ADVANCED};
 
@@ -42,7 +40,6 @@ DialogControlLayout* Item(DialogLayout& layout, std::uint32_t id)
     return nullptr;
 }
 
-// IDI_DIRECTORY: the 32 x 32 frame LoadIcon gives the button
 const SalIconPixels& DirectoryIcon()
 {
     static SalIconPixels icon;
@@ -69,7 +66,6 @@ QtCopyMoveDialog::QtCopyMoveDialog(const CLanguageCatalog& catalog, const std::w
                                    QtCopyMoveOptionsContext context, const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner,
                    [](DialogLayout& layout, const QtGdiText&, const DialogBaseUnits&) {
-                       // ChangeToIconButton: the browse button as high as the combo before it, at its top
                        const DialogControlLayout* combo = Item(layout, IDE_PATH);
                        if (DialogControlLayout* browse = Item(layout, IDB_BROWSE); browse != nullptr && combo != nullptr)
                        {
@@ -82,7 +78,6 @@ QtCopyMoveDialog::QtCopyMoveDialog(const CLanguageCatalog& catalog, const std::w
     setWindowTitle(QString::fromStdWString(title));
     if (auto* subjectControl = Control(IDS_SUBJECT))
     {
-        // CTruncatedString: the inserted name shortened with "..." to fit the static
         const auto insertion = subject.find(L"%s");
         std::wstring text = subject;
         if (insertion != std::wstring::npos)
@@ -92,13 +87,13 @@ QtCopyMoveDialog::QtCopyMoveDialog(const CLanguageCatalog& catalog, const std::w
             text = StaticTextInsertionEllipsis(text, static_cast<int>(insertion), static_cast<int>(name.size()), widths.data(),
                                                widths.empty() ? 0 : widths.back(), subjectControl->Rect().width(),
                                                Text().PlainWidth(L"..."));
-            text = StaticTextEscapeInsertion(std::move(text), insertion, subject.size() - 2); // no SS_NOPREFIX
+            text = StaticTextEscapeInsertion(std::move(text), insertion, subject.size() - 2);
         }
         subjectControl->SetText(text);
     }
     if (auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDE_PATH)))
     {
-        combo->SetPathOrder(true); // the target: right-to-left folders in path order
+        combo->SetPathOrder(true);
         std::vector<std::wstring> rows;
         for (const auto& entry : history_)
             if (!entry.empty())
@@ -108,9 +103,6 @@ QtCopyMoveDialog::QtCopyMoveDialog(const CLanguageCatalog& catalog, const std::w
     }
     if (auto* browse = dynamic_cast<QtDialogPushButton*>(Control(IDB_BROWSE)))
         browse->SetSallyButton(QtDialogPushButton::SallyRightArrow, &DirectoryIcon());
-    // WM_INITDIALOG: the permissions' and the streams' boxes by the source volume, the Options
-    // button (BTF_MORE | BTF_CHECKBOX, pressed: the dialog is at its full size), the masks' hint
-    // link; the spacer measured, the dialog collapsed while the options hold their defaults
     if (QtDialogControl* security = Control(IDC_CM_SECURITY))
         security->SetEnabled(context_.havePermissions);
     if (QtDialogControl* ads = Control(IDC_CM_IGNADS))
@@ -131,7 +123,7 @@ QtCopyMoveDialog::QtCopyMoveDialog(const CLanguageCatalog& catalog, const std::w
         spacerHeight_ = spacer->Rect().height();
     if (!context_.options.IsDirty())
         DisplayMore(false, true);
-    TransferCriteriaToWindow(); // CCommonDialog's TransferData(ttDataToWindow)
+    TransferCriteriaToWindow();
 }
 
 std::wstring QtCopyMoveDialog::String(std::uint32_t id) const
@@ -155,7 +147,6 @@ void QtCopyMoveDialog::SetChecked(std::uint32_t id, bool checked)
 
 void QtCopyMoveDialog::SetOptionsButtonState(bool more)
 {
-    // pressed while the options show; then it is not MORE but DROPDOWN (and back)
     if (auto* button = dynamic_cast<QtDialogPushButton*>(Control(IDC_MORE)))
     {
         button->SetSallyButton((more ? QtDialogPushButton::SallyDropDown : QtDialogPushButton::SallyMore) |
@@ -166,8 +157,6 @@ void QtCopyMoveDialog::SetOptionsButtonState(bool more)
 
 void QtCopyMoveDialog::DisplayMore(bool more, bool fast)
 {
-    // the hidden controls hidden (out of the tab order), the window shorter by the spacer, the
-    // buttons moved with it; a focused control hidden: the focus to the target, OK the default
     const int height = Layout().clientHeight + (more == expanded_ ? 0 : more ? spacerHeight_ : -spacerHeight_);
     const int focus = FocusIndex();
     for (std::uint32_t id : OptionIds)
@@ -188,7 +177,7 @@ void QtCopyMoveDialog::DisplayMore(bool more, bool fast)
         SetClientHeight(height);
     }
     SetOptionsButtonState(more);
-    if (!more && !fast) // fast: the controls hold the defaults already
+    if (!more && !fast)
     {
         context_.options.Reset();
         TransferCriteriaToWindow();
@@ -210,8 +199,6 @@ void QtCopyMoveDialog::EnableControls()
 
 void QtCopyMoveDialog::UpdateAdvancedText()
 {
-    // the Advanced Options' description (GetAdvancedDescription): "None", and disabled, while they
-    // hold their defaults
     if (QtDialogControl* advanced = Control(IDC_CM_ADVANCED_INFO))
     {
         BOOL dirty = FALSE;
@@ -224,8 +211,6 @@ void QtCopyMoveDialog::UpdateAdvancedText()
 
 void QtCopyMoveDialog::TransferCriteriaToWindow()
 {
-    // TransferCriteriaControls, ttDataToWindow: the boxes, the masks, the speed limit's number in its
-    // largest unit (the criteria's limit when it is on, else the one used last), the units' list
     const PaneCopyOptions& o = context_.options;
     SetChecked(IDC_CM_NEWER, o.overwriteOlder);
     SetChecked(IDC_CM_STARTONIDLE, o.startOnIdle);
@@ -247,15 +232,13 @@ void QtCopyMoveDialog::TransferCriteriaToWindow()
         list->SetSelected(units);
     }
     if (QtDialogControl* edit = Control(IDE_CM_SPEEDLIMIT))
-        edit->SetText(std::to_wstring(number)); // EM_LIMITTEXT 19
+        edit->SetText(std::to_wstring(number));
     UpdateAdvancedText();
     EnableControls();
 }
 
 void QtCopyMoveDialog::CriteriaFromWindow()
 {
-    // TransferCriteriaControls, ttDataFromWindow: the boxes, the masks prepared (wrong ones: off),
-    // the speed limit read (wrong: off; right: the one used last)
     PaneCopyOptions& o = context_.options;
     o.overwriteOlder = Checked(IDC_CM_NEWER);
     o.startOnIdle = Checked(IDC_CM_STARTONIDLE);
@@ -272,7 +255,7 @@ void QtCopyMoveDialog::CriteriaFromWindow()
     int errorPos = 0;
     if (!masks.Prepare(o.masks, false, errorPos))
         o.useMasks = false;
-    BOOL dirty = FALSE; // GetAdvancedDescription(UseAdvanced): on while any is set
+    BOOL dirty = FALSE;
     const SalFilterCriteriaTexts texts{String(IDS_FFA_OPTIONS), String(IDS_FFA_ATTRIBUTES), String(IDS_FFA_SIZE),
                                        String(IDS_FFA_DATE),    String(IDS_FFA_TIME),       String(IDS_FFA_NONE)};
     o.criteria.Description(texts, dirty);
@@ -294,8 +277,6 @@ void QtCopyMoveDialog::CriteriaFromWindow()
 
 void QtCopyMoveDialog::Clicked(std::uint32_t id)
 {
-    // BN_CLICKED on a box: a collapsed dialog expanded; the controls enabled by the boxes; the
-    // masks' box focuses the masks (unchecked: "*.*" again), the speed limit's box its number
     for (std::uint32_t expanding : ExpandingIds)
         if (id == expanding && !expanded_)
             DisplayMore(true, false);
@@ -303,7 +284,7 @@ void QtCopyMoveDialog::Clicked(std::uint32_t id)
     if (id == IDC_CM_NAMED)
     {
         if (Checked(IDC_CM_NAMED))
-            SetFocusToId(IDC_CM_NAMED_MASK); // WM_NEXTDLGCTL: the next control
+            SetFocusToId(IDC_CM_NAMED_MASK);
         else if (QtDialogControl* mask = Control(IDC_CM_NAMED_MASK))
             mask->SetText(L"*.*");
     }
@@ -314,9 +295,6 @@ void QtCopyMoveDialog::Clicked(std::uint32_t id)
 
 bool QtCopyMoveDialog::ForwardedKey(std::uint32_t id, int key, Qt::KeyboardModifiers modifiers)
 {
-    // WM_USER_KEYDOWN: OnDirectoryKeyDownW in the target box (sally_path_utils.cpp:3252-3292 at da5ec8ab) - Alt+Right
-    // the browse button's menu (its first row selected), Ctrl+B Browse..., Ctrl+[ and Ctrl+] the panels' paths,
-    // Ctrl+1..Ctrl+0 the hot paths
     if (id != IDE_PATH)
         return false;
     const Qt::KeyboardModifiers held = modifiers & (Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier);
@@ -340,7 +318,6 @@ bool QtCopyMoveDialog::ForwardedKey(std::uint32_t id, int key, Qt::KeyboardModif
 
 void QtCopyMoveDialog::DirectoryMenu(bool keyboard)
 {
-    // TrackDirectoryMenu at the button's right top; the command then carried out
     if (!context_.openDirectoryMenu)
         return;
     const QtDialogControl* button = Control(IDB_BROWSE);
@@ -356,7 +333,6 @@ void QtCopyMoveDialog::DirectoryMenu(bool keyboard)
 
 void QtCopyMoveDialog::DirectoryCommand(unsigned command)
 {
-    // every command replaces the box's whole text (SetWindowTextW); the dialog stays open
     auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDE_PATH));
     if (combo != nullptr && command == ChangeDirMenuBrowse && context_.browse)
     {
@@ -379,7 +355,7 @@ void QtCopyMoveDialog::DirectoryCommand(unsigned command)
 
 void QtCopyMoveDialog::Command(std::uint32_t id)
 {
-    if (id == IDB_BROWSE) // WM_USER_BUTTON: the browse button's menu
+    if (id == IDB_BROWSE)
     {
         DirectoryMenu(false);
         return;
@@ -391,8 +367,6 @@ void QtCopyMoveDialog::Command(std::uint32_t id)
     }
     if (id == IDC_CM_ADVANCED)
     {
-        // a push button among the expanding ones: CFilterCriteriaDialog (Find's Advanced Options,
-        // its Directory box disabled) over this dialog; on OK the criteria taken, their description
         if (!expanded_)
             DisplayMore(true, false);
         if (QtAdvancedOptionsDialog::Template(catalog_) == nullptr)
@@ -402,7 +376,7 @@ void QtCopyMoveDialog::Command(std::uint32_t id)
         dialog->setObjectName("advancedOptionsDialog");
         dialog->Open([this, dialog](int result) {
             dialog->deleteLater();
-            if (result == 1) // IDOK
+            if (result == 1)
             {
                 context_.options.criteria = dialog->Criteria();
                 UpdateAdvancedText();
@@ -416,7 +390,6 @@ void QtCopyMoveDialog::Command(std::uint32_t id)
 
 bool QtCopyMoveDialog::Validate()
 {
-    // Validate: no target, which must not turn into the source folder; then the options
     const auto* target = dynamic_cast<const QtDialogCombo*>(Control(IDE_PATH));
     if (target != nullptr && target->Text().empty())
     {
@@ -430,8 +403,6 @@ bool QtCopyMoveDialog::Validate()
 
 bool QtCopyMoveDialog::ValidateCriteria()
 {
-    // ValidateCriteriaControls: a speed limit that is on and not a number in range, masks that are on and wrong -
-    // the error, then the control (the masks with the wrong character selected)
     if (Checked(IDC_CM_SPEEDLIMIT))
     {
         const auto* list = dynamic_cast<const QtDialogListCombo*>(Control(IDC_CM_SPEEDLIMITUNITS));
@@ -463,8 +434,6 @@ bool QtCopyMoveDialog::ValidateCriteria()
 
 void QtCopyMoveDialog::DropMenu(const QRect& button, bool keyboard)
 {
-    // WM_USER_BUTTONDROPDOWN on the expanded Options button: Reset and Hide, Save as Default, Reset
-    // Defaults; the menu at the button's lower left (opened from the keyboard: its first row selected)
     if (!expanded_ || !context_.openMenu)
         return;
     auto* more = dynamic_cast<QtDialogPushButton*>(Control(IDC_MORE));
@@ -477,18 +446,18 @@ void QtCopyMoveDialog::DropMenu(const QRect& button, bool keyboard)
                               more->SetDropPressed(false);
                           switch (id)
                           {
-                          case 1: // Reset and Hide: Options clicked (posted)
+                          case 1:
                               QTimer::singleShot(0, this, [this] { Command(IDC_MORE); });
                               break;
-                          case 2: // Save as Default: only options that pass the validation
+                          case 2:
                               if (ValidateCriteria())
                               {
-                                  CriteriaFromWindow(); // not the target, nor its history
+                                  CriteriaFromWindow();
                                   if (context_.setDefaults)
                                       context_.setDefaults(context_.options.IsDirty() ? &context_.options : nullptr);
                               }
                               break;
-                          case 3: // Reset Defaults: none saved, the dialog cleared
+                          case 3:
                               if (context_.setDefaults)
                                   context_.setDefaults(nullptr);
                               context_.options.Reset();
@@ -500,7 +469,7 @@ void QtCopyMoveDialog::DropMenu(const QRect& button, bool keyboard)
                                           rows.push_back(entry);
                                   const std::wstring typed = combo->Text();
                                   combo->SetItems(std::move(rows));
-                                  combo->SetText(typed); // the target is not one of the options
+                                  combo->SetText(typed);
                               }
                               TransferCriteriaToWindow();
                               break;
@@ -530,7 +499,7 @@ void QtCopyMoveDialog::TransferFromControls()
         value_ = combo->Text();
         const auto folds = QtPlatformMaskFolds();
         HistoryAddToFront(history_, 20, value_, [folds](const std::wstring& a, const std::wstring& b) {
-            return folds.compareNoCase(a.c_str(), b.c_str()) == 0; // COPY_HISTORY_SIZE
+            return folds.compareNoCase(a.c_str(), b.c_str()) == 0;
         });
     }
     CriteriaFromWindow();

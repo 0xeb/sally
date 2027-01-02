@@ -1,0 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 Elias Bachaalany -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+
+- **Strom priečinkov na sieťových zdieľaniach**: Stlačením Ctrl+Shift+E na namapovanej sieťovej jednotke, zdieľaní UNC vo Windows (`\\server\share`) alebo pripojenom sieťovom zdieľaní v Linuxe a macOS zobrazíte jeho strom priečinkov vedľa synchronizovanej karty Súbory.
+- **Dialóg Komprimovať a vyradenie archivátorov pre DOS**: Alt+F5 teraz predvolene vyberie `ZIP (Plugin)` namiesto zastaraného DOS archivátora (#217). Zastarané 16-bitové archivátory pre MS-DOS a externý PKZIP boli vyradené; existujúce konfigurácie sa pri spustení automaticky migrujú a zachovajú podporu pre Win32 JAR, RAR, ARJ a ACE popri vstavaných archívnych pluginoch Sally.
+- **Upraviť nový súbor (Shift+F4)**: Ponuka šípky teraz ponúka tri voľby — *Uložiť aktuálny názov súboru ako predvolený*, *Vrátiť predvolený názov súboru na novy.txt* (nastaví `novy.txt` ako pevný predvolený názov) a *Použiť názov odvodený zo zameranej položky* — a voľbu uloží okamžite aj pri vypnutom automatickom ukladaní konfigurácie pri ukončení (#216).
+- **Viditeľnosť priečinkov po použití Stromu priečinkov**: Zatvorenie karty Strom priečinkov, zastavenie synchronizácie, opätovné prepojenie alebo znovuotvorenie zatvorenej sprievodnej karty teraz automaticky obnoví podpriečinky a riadok `..`, ak ste voľbu *Zobraziť priečinky* výslovne neprepli; otvorenie priečinka na novej karte vždy predvolene zobrazuje priečinky (#218).
+- **WinSCP v ponuke Zmeniť jednotku**: Položka WinSCP v ponuke Zmeniť jednotku (Alt+F1 / Alt+F2) je teraz zarovnaná v stĺpci popisu namiesto rozširovania stĺpca s písmenami jednotiek (#215).

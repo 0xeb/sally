@@ -490,6 +490,7 @@ void CFilesWindow::OpenPathInNewTab(const wchar_t* path)
     record.FocusedName.clear();
     record.TopIndex = 0;
     record.Title.clear();
+    record.ShowFolders = true;
     ClearColors(record);
     const std::size_t at = Tabs.InsertAfterActive(record, Configuration.TabsOpenAtEnd != 0);
     if (at == PanelTabSet::npos)
@@ -545,6 +546,8 @@ void CFilesWindow::CloseTab(std::size_t index)
         }
     }
     index = Tabs.IndexOf(id);
+    if (MainWindow && MainWindow->FolderTrees && index != PanelTabSet::npos)
+        MainWindow->FolderTrees->UnlinkBeforeClose(this, index);
     if (Tabs.Close(index) == PanelTabSet::CloseResult::Closed)
     {
         ++ActionGeneration;

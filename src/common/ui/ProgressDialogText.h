@@ -1,14 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The operation progress window's texts, toolkit-neutral (CProgressDialog, IDD_PROGRESSDLG): the
-// bars' permille (CaclProg) and their "%d %%", the title "(%d %%) Copy" or "(paused) Copy", and the
-// status line every half second - "X of Y copied, speed: S/s, time left: T" - with its time left
-// rounded to nice numbers and shown again only when it is due or moved by half (PrintTimeLeft's
-// "1 hr 5 min 3 sec"). The language's formats and the size printer (PrintDiskSize mode 4) are the
-// caller's.
+#pragma once
 
 #include "../SalWinTypes.h"
 
@@ -17,8 +11,6 @@
 #include <initializer_list>
 #include <string>
 
-// FormatStrW of a resource format whose arguments are "%s" and "%d" in order (each given as text);
-// "%%" one '%'
 inline std::wstring ProgressFormat(const std::wstring& format, std::initializer_list<std::wstring> args)
 {
     std::wstring out;
@@ -46,23 +38,18 @@ inline std::wstring ProgressFormat(const std::wstring& format, std::initializer_
     return out;
 }
 
-// CaclProg: 'current' of 'total' in thousandths (1000 once reached; 0 of nothing)
 inline int ProgressPermille(std::uint64_t current, std::uint64_t total)
 {
     if (current >= total)
         return total == 0 ? 0 : 1000;
-    // CQuadWord's (current * 1000) / total: a 64-bit product
     return static_cast<int>((current * 1000) / total);
 }
 
-// CProgressBar's text: the whole percent, never rounded up (100 % only at the end)
 inline std::wstring ProgressBarText(int permille)
 {
     return std::to_wstring(permille / 10) + L" %";
 }
 
-// SetDlgTitle, the window in its own thread: "(42 %) Copy" while running, "(paused) Copy" paused
-// ('pausedText' IDS_PROGDLGPAUSED, or IDS_PROGDLGQUEUEPAUSED and the queue's subject waiting)
 inline std::wstring ProgressTitle(int summaryPermille, const std::wstring& caption)
 {
     return L"(" + std::to_wstring((summaryPermille < 1000 ? summaryPermille : 1000) / 10) + L" %) " + caption;
@@ -73,8 +60,6 @@ inline std::wstring ProgressPausedTitle(const std::wstring& pausedText, const st
     return L"(" + pausedText + L") " + caption;
 }
 
-// The time left's estimate rounded to about a tenth, in steps of 1, 2, 5, 10, 20 or 40 (minutes and
-// hours from 50 of a unit on)
 inline std::uint64_t ProgressTimeLeftRound(std::uint64_t secs)
 {
     std::uint64_t dif = (secs + 5) / 10;
@@ -101,12 +86,10 @@ inline std::uint64_t ProgressTimeLeftRound(std::uint64_t secs)
     return ((secs + dif / 2) / dif) * dif;
 }
 
-// The time left shown: a new value when the last one is due again (the longer, the later) or when it
-// moved by more than half; else the last
 struct ProgressTimeLeftPacing
 {
-    std::uint64_t last = 0; // TimeLeftLastValue
-    DWORD next = 0;         // NextTimeLeftUpdateTime
+    std::uint64_t last = 0;
+    DWORD next = 0;
 };
 
 inline std::uint64_t ProgressTimeLeftShown(ProgressTimeLeftPacing& pacing, std::uint64_t secs, DWORD now, DWORD statusPeriod)
@@ -130,8 +113,6 @@ inline std::uint64_t ProgressTimeLeftShown(ProgressTimeLeftPacing& pacing, std::
     return pacing.last;
 }
 
-// PrintTimeLeft: "1 hr 5 min 3 sec" from IDS_PROGDLGHOURS, IDS_PROGDLGMINUTES, IDS_PROGDLGSECS (the
-// seconds also when nothing else is shown)
 inline std::wstring ProgressTimeLeftText(std::uint64_t secs, const std::wstring& hours, const std::wstring& minutes,
                                          const std::wstring& seconds)
 {
@@ -156,34 +137,32 @@ inline std::wstring ProgressTimeLeftText(std::uint64_t secs, const std::wstring&
     return result;
 }
 
-// What the status line is made of (COperations::GetStatus and the dialog's state)
 struct ProgressStatusInput
 {
-    std::uint64_t transferredFileSize = 0; // the bytes done
-    std::uint64_t totalFileSize = 0;       // of these
-    bool fastMoveUsed = false;             // a move by renames only: no bytes to tell
-    bool copy = true;                      // "copied" (else "moved")
-    bool running = true;                   // !StatusPaused && ShowPause: neither paused nor in an error's question
+    std::uint64_t transferredFileSize = 0;
+    std::uint64_t totalFileSize = 0;
+    bool fastMoveUsed = false;
+    bool copy = true;
+    bool running = true;
     std::uint64_t transferSpeed = 0;
     bool useSpeedLimit = false;
     std::uint64_t speedLimit = 0;
-    std::uint64_t progressSpeed = 0; // the weighted progress's speed (the time left's)
-    std::uint64_t progressSize = 0;  // the weighted progress done
-    std::uint64_t totalSize = 0;     // of these
+    std::uint64_t progressSpeed = 0;
+    std::uint64_t progressSize = 0;
+    std::uint64_t totalSize = 0;
 };
 
 struct ProgressStatusFormats
 {
-    std::wstring copied;    // IDS_PROGDLGSTATUSCOPY "%s of %s copied"
-    std::wstring moved;     // IDS_PROGDLGSTATUSMOVE
-    std::wstring speed;     // IDS_PROGDLGTRRATE "speed: %s/s"
-    std::wstring speedLimit; // IDS_PROGDLGTRRATELIM
-    std::wstring timeLeft;  // IDS_PROGDLGTIMELEFT "time left: %s"
-    std::wstring hours, minutes, seconds; // IDS_PROGDLGHOURS, IDS_PROGDLGMINUTES, IDS_PROGDLGSECS
-    std::function<std::wstring(std::uint64_t)> size; // PrintDiskSize(size, 4)
+    std::wstring copied;
+    std::wstring moved;
+    std::wstring speed;
+    std::wstring speedLimit;
+    std::wstring timeLeft;
+    std::wstring hours, minutes, seconds;
+    std::function<std::wstring(std::uint64_t)> size;
 };
 
-// IDT_UPDATESTATUS's text at 'now' (the pacing kept between calls; 'statusPeriod' the timer's, 500)
 inline std::wstring ProgressStatusText(const ProgressStatusInput& in, const ProgressStatusFormats& f, ProgressTimeLeftPacing& pacing,
                                        DWORD now, DWORD statusPeriod)
 {
@@ -211,7 +190,7 @@ inline std::wstring ProgressStatusText(const ProgressStatusInput& in, const Prog
         if (!status.empty())
             status += L", ";
         std::uint64_t secs = (in.totalSize - in.progressSize) / in.progressSpeed;
-        secs++; // ends with "1 sec" rather than "0 sec"
+        secs++;
         secs = ProgressTimeLeftShown(pacing, ProgressTimeLeftRound(secs), now, statusPeriod);
         status += ProgressFormat(f.timeLeft, {ProgressTimeLeftText(secs, f.hours, f.minutes, f.seconds)});
     }
@@ -223,9 +202,6 @@ inline std::wstring ProgressStatusText(const ProgressStatusInput& in, const Prog
     return status;
 }
 
-// The worker's end (WM_USER_ENDDIALOG): MessageBeep(0) with "Use speaker beep to announce finishing of
-// work in inactive window" (Configuration.MinBeepWhenDone) while the progress window is not in front,
-// never when it was cancelled by Sally's exit (DoNotBeepOnClose)
 inline bool ProgressEndBeeps(bool minBeepWhenDone, bool windowInFront, bool cancelledByExit)
 {
     return minBeepWhenDone && !windowInFront && !cancelledByExit;

@@ -37,8 +37,6 @@ QtPluginProgressDialog::QtPluginProgressDialog(const CLanguageCatalog& catalog, 
     : QtDialogHost(*Template(catalog, twoBars), painter, owner), catalog_(catalog), separator_(separator), owner_(owner)
 {
     setObjectName("pluginProgress");
-    // WM_INITDIALOG (zip.cpp:401-421 at da5ec8ab): "File:" for one file's progress, the plugin's caption, the lines
-    // (CStaticText STF_PATH_ELLIPSIS | STF_CACHED_PAINT), the bars over their statics
     if (!twoBars && fileProgress)
         if (QtDialogControl* label = Control(IDT_PROGTITLE))
             label->SetText(String(catalog, IDS_UNPACKFILEPROGRESS));
@@ -56,14 +54,12 @@ QtPluginProgressDialog::QtPluginProgressDialog(const CLanguageCatalog& catalog, 
     Record("pluginProgressOpen", true);
     if (owner_ != nullptr)
         owner_->setProperty("pluginProgressOpened", owner_->property("pluginProgressOpened").toInt() + 1);
-    // OpenProgressDialog: modeless, its owner disabled (EnableWindow(parent, FALSE)); the focus back when it closes
     Open(nullptr);
     Pump();
 }
 
 QtPluginProgressDialog::~QtPluginProgressDialog()
 {
-    // CloseProgressDialog: the owner enabled again, the focus returned (EndDialog's activation)
     Record("pluginProgressOpen", false);
     if (isVisible())
         End(2);
@@ -99,7 +95,6 @@ void QtPluginProgressDialog::SetProgress(int bar, int permille)
 
 void QtPluginProgressDialog::EnableCancel(bool enable)
 {
-    // EnableCancel (zip.cpp:326-341): enabled, Cancel takes the focus and becomes the default button
     QtDialogControl* cancel = Control(2);
     if (cancel == nullptr || cancel->Enabled() == enable)
         return;
@@ -112,17 +107,12 @@ void QtPluginProgressDialog::EnableCancel(bool enable)
 void QtPluginProgressDialog::Pump()
 {
     QCoreApplication::processEvents(QEventLoop::AllEvents);
-    // the question is modal inside the plugin's update (SalMessageBox in DispatchMessages): the operation waits for
-    // the answer
     while (asking_ && isVisible())
         QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents);
 }
 
 void QtPluginProgressDialog::Command(std::uint32_t id)
 {
-    // WM_COMMAND (zip.cpp:431-448): Cancel (Esc, the close box) asks while it is enabled and not yet confirmed; the
-    // operation waits for the answer (the box is modal inside the plugin's update); every command is kept, so
-    // the window never closes itself
     if (id != 2 || cancelled_ || asking_)
         return;
     QtDialogControl* cancel = Control(2);
@@ -133,9 +123,9 @@ void QtPluginProgressDialog::Command(std::uint32_t id)
                         this,
                         [this](int answer) {
                             asking_ = false;
-                            cancelled_ = answer == 6; // IDYES
+                            cancelled_ = answer == 6;
                             if (cancelled_)
-                                EnableCancel(false); // seen at once, not at the plugin's next update
+                                EnableCancel(false);
                         },
                         QtMessageBoxButtons::YesNo);
 }
@@ -143,7 +133,7 @@ void QtPluginProgressDialog::Command(std::uint32_t id)
 std::uintptr_t QtPluginProgressDialog::NativeHandle() const
 {
 #ifdef _WIN32
-    return static_cast<std::uintptr_t>(winId()); // Windows' HWND: a native plugin subclasses it
+    return static_cast<std::uintptr_t>(winId());
 #else
     return 0;
 #endif

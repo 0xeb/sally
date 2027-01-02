@@ -1,19 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Renaming a row of a disk panel, toolkit-neutral (CFilesWindow::RenameFileInternal, behind the
-// inline editor and the Quick Rename dialog): the typed text checked, turned into the new name, the
-// file moved, and what follows a failure - the short (8.3) name tried, a name taken only by another
-// item's short name freed for a moment, an existing file overwritten when the user says so. The
-// window matters are the caller's (services below): finding the target's names, the overwrite
-// dialog, the error box, the other panel letting go of a folder being renamed.
-//
-// Names follow the platform's rules: a Windows path's (native's: \ / : < > | " and control
-// characters refused, the text a mask - "*.bak" changes the extension - then leading spaces and
-// trailing spaces and dots trimmed, names compared without case); a POSIX path's (only '/' refused,
-// the text taken as typed, names compared exactly).
+#pragma once
 
 #include "IFileSystem.h"
 #include "PathModel.h"
@@ -23,8 +12,6 @@
 #include <functional>
 #include <string>
 
-// MakeValidFileNameW: leading spaces and trailing spaces and dots removed (Explorer's rule);
-// true when anything was
 inline bool FileNameMakeValid(std::wstring& name)
 {
     bool changed = false;
@@ -47,7 +34,6 @@ inline bool FileNameMakeValid(std::wstring& name)
     return changed;
 }
 
-// Whether the typed text can name a file at all (an empty text cannot)
 inline bool QuickRenameNameValid(PathFlavor flavor, const std::wstring& typed)
 {
     if (typed.empty())
@@ -65,9 +51,6 @@ inline bool QuickRenameNameValid(PathFlavor flavor, const std::wstring& typed)
     return true;
 }
 
-// The new name from the typed text: through the mask and trimmed (Windows); on POSIX through the mask
-// when it has a wildcard ('*' or '?': native's "*.bak" renames report.txt to report.bak; Sally's
-// users type masks there), else as typed (no trimming: a trailing dot or space is a POSIX name's own)
 inline std::wstring QuickRenameTarget(PathFlavor flavor, const std::wstring& oldName, const std::wstring& typed)
 {
     if (flavor == PathFlavor::Posix)
@@ -77,9 +60,6 @@ inline std::wstring QuickRenameTarget(PathFlavor flavor, const std::wstring& old
     return finalName;
 }
 
-// GetFileOverwriteInfoW: a file's line in the overwrite dialog - its size (grouped), its date and
-// time (each empty when its time cannot be read), and its attribute letters after a comma when it
-// has any
 inline std::wstring FileOverwriteInfoText(const std::wstring& size, const std::wstring& date, const std::wstring& time,
                                           const std::wstring& attributes)
 {
@@ -89,8 +69,6 @@ inline std::wstring FileOverwriteInfoText(const std::wstring& size, const std::w
     return text;
 }
 
-// The overwrite dialog's answers (IDYES, IDNO, IDCANCEL); -1 when it could not be shown (a file
-// that would not open: the error is reported instead)
 enum class QuickRenameOverwrite
 {
     Yes,
@@ -102,48 +80,35 @@ enum class QuickRenameOverwrite
 struct QuickRenameServices
 {
     IFileSystem* fs = nullptr;
-    // SalFindFirstFileHW on the target: its long and short (8.3) names; false when not found
     std::function<bool(const std::wstring& path, std::wstring& longName, std::wstring& shortName)> findNames;
-    // COverwriteDlg (target, then the file renamed onto it), the files opened for their sizes and times
     std::function<QuickRenameOverwrite(const std::wstring& target, const std::wstring& source)> askOverwrite;
-    // gPrompter->ShowError(IDS_ERRORRENAMINGFILE, GetErrorText(error))
     std::function<void(DWORD error)> showError;
-    // ClearReadOnlyAttr before the target is deleted
     std::function<void(const std::wstring& path)> clearReadOnly;
-    // HandsOff: before the move ('off' true) and after it (false); 'path' the item renamed (the
-    // other panel showing it or a folder below lets go of its watch meanwhile)
     std::function<void(const std::wstring& path, bool off)> handsOff;
-    // the temporary name's counter seed (SalGetTickCount() / 10)
     std::function<unsigned()> tick;
-    // two names the same but for case (native: _wcsicmp; a POSIX path's: exactly the same)
     std::function<bool(const std::wstring& a, const std::wstring& b)> sameButCase;
 };
 
 struct QuickRenameOutcome
 {
-    bool tryAgain = true;    // the editor (or dialog) stays with the text typed
-    bool mayChange = false;  // the folder may have changed (the change is posted to the panels)
-    bool renamed = false;    // the item has its new name ('finalName': the caret goes on it)
+    bool tryAgain = true;
+    bool mayChange = false;
+    bool renamed = false;
     std::wstring finalName;
 };
 
-// Where a rename stands: done ('outcome'), or at the overwrite question when the caller asks it
-// itself (services.askOverwrite unset: a frontend whose dialogs do not block) - then
-// ContinueQuickRename with the answer
 struct QuickRenameStep
 {
     QuickRenameOutcome outcome;
     bool askOverwrite = false;
-    std::wstring target; // the file overwritten
-    std::wstring source; // the file renamed onto it
+    std::wstring target;
+    std::wstring source;
     DWORD error = ERROR_SUCCESS;
     bool ret = false;
 };
 
 namespace quick_rename_detail
 {
-// the overwrite question answered: the target deleted and the move made again (Yes), the editor
-// staying (No) or closed with nothing renamed (Cancel); then the error, the other panel back
 inline QuickRenameOutcome Answered(QuickRenameStep step, QuickRenameOverwrite answer, const QuickRenameServices& s)
 {
     QuickRenameOutcome& out = step.outcome;
@@ -152,11 +117,11 @@ inline QuickRenameOutcome Answered(QuickRenameStep step, QuickRenameOverwrite an
     switch (answer)
     {
     case QuickRenameOverwrite::Cancel:
-        ret = true; // closed, nothing renamed
+        ret = true;
         err = ERROR_SUCCESS;
         break;
     case QuickRenameOverwrite::No:
-        err = ERROR_SUCCESS; // the editor stays, no message
+        err = ERROR_SUCCESS;
         break;
     case QuickRenameOverwrite::Yes:
     {
@@ -185,11 +150,8 @@ inline QuickRenameOutcome Answered(QuickRenameStep step, QuickRenameOverwrite an
     out.tryAgain = !ret;
     return out;
 }
-} // namespace quick_rename_detail
+}
 
-// RenameFileInternal: 'dir' the panel's folder with its separator, 'name' the row's, 'dosName' its
-// short name (empty when none), 'typed' the editor's text. With services.askOverwrite set the
-// whole rename (native); without it the step may stop at the question.
 inline QuickRenameStep BeginQuickRename(PathFlavor flavor, const std::wstring& dir, const std::wstring& name,
                                         const std::wstring& dosName, const std::wstring& typed,
                                         const QuickRenameServices& s)
@@ -201,17 +163,15 @@ inline QuickRenameStep BeginQuickRename(PathFlavor flavor, const std::wstring& d
         s.showError(ERROR_INVALID_NAME);
         return step;
     }
-    // the mask is not cleaned first: a trailing dot is what makes "*." drop the extension
     const std::wstring finalName = QuickRenameTarget(flavor, name, typed);
     out.finalName = finalName;
     const std::wstring tgtPath = dir + finalName;
     std::wstring path = dir + name;
-    if (path == tgtPath) // ArePathsExactlySame: the same name, nothing to do
+    if (path == tgtPath)
     {
         out.tryAgain = false;
         return step;
     }
-    // a case-only change is a rename of its own, never an overwrite
     const auto& sameButCase = s.sameButCase;
 
     s.handsOff(path, true);
@@ -221,7 +181,6 @@ inline QuickRenameStep BeginQuickRename(PathFlavor flavor, const std::wstring& d
     bool moveRet = moved.success;
     if (!moveRet && (err == ERROR_FILE_NOT_FOUND || err == ERROR_INVALID_NAME) && !dosName.empty())
     {
-        // the long name failed: from the short one (an item reachable only by it)
         const std::wstring shortPath = dir + dosName;
         moved = s.fs->MoveFile(shortPath.c_str(), tgtPath.c_str());
         moveRet = moved.success;
@@ -233,8 +192,6 @@ inline QuickRenameStep BeginQuickRename(PathFlavor flavor, const std::wstring& d
     {
         if (!sameButCase(path, tgtPath) && (err == ERROR_FILE_EXISTS || err == ERROR_ALREADY_EXISTS))
         {
-            // the target taken only by another item's short name: that item moved to a temporary
-            // short name, the rename made, the item given its name back
             std::wstring longName, shortName;
             if (s.findNames(tgtPath, longName, shortName) && sameButCase(finalName, shortName) &&
                 !sameButCase(finalName, longName))
@@ -261,7 +218,6 @@ inline QuickRenameStep BeginQuickRename(PathFlavor flavor, const std::wstring& d
                     bool moveDone = s.fs->MoveFile(path.c_str(), tgtPath.c_str()).success;
                     if (!s.fs->MoveFile(tmpName.c_str(), origFullName.c_str()).success && moveDone)
                     {
-                        // the system made a file with the long name instead: undone
                         if (s.fs->MoveFile(tgtPath.c_str(), path.c_str()).success)
                             moveDone = false;
                         s.fs->MoveFile(tmpName.c_str(), origFullName.c_str());
@@ -272,7 +228,6 @@ inline QuickRenameStep BeginQuickRename(PathFlavor flavor, const std::wstring& d
         }
         if (!done && (err == ERROR_ALREADY_EXISTS || err == ERROR_FILE_EXISTS) && !sameButCase(path, tgtPath))
         {
-            // overwrite the file? (only a file onto a file)
             const DWORD inAttr = s.fs->GetFileAttributes(path.c_str());
             const DWORD outAttr = s.fs->GetFileAttributes(tgtPath.c_str());
             if ((inAttr & FILE_ATTRIBUTE_DIRECTORY) == 0 && (outAttr & FILE_ATTRIBUTE_DIRECTORY) == 0)
@@ -282,7 +237,7 @@ inline QuickRenameStep BeginQuickRename(PathFlavor flavor, const std::wstring& d
                 step.error = err;
                 if (!s.askOverwrite)
                 {
-                    step.askOverwrite = true; // the caller asks, then ContinueQuickRename
+                    step.askOverwrite = true;
                     return step;
                 }
                 step.outcome = quick_rename_detail::Answered(step, s.askOverwrite(tgtPath, path), s);
@@ -300,14 +255,12 @@ inline QuickRenameStep BeginQuickRename(PathFlavor flavor, const std::wstring& d
     return step;
 }
 
-// The rename with the overwrite question answered
 inline QuickRenameOutcome ContinueQuickRename(const QuickRenameStep& step, QuickRenameOverwrite answer,
                                               const QuickRenameServices& s)
 {
     return quick_rename_detail::Answered(step, answer, s);
 }
 
-// The whole rename, the question asked through services.askOverwrite
 inline QuickRenameOutcome RunQuickRename(PathFlavor flavor, const std::wstring& dir, const std::wstring& name,
                                          const std::wstring& dosName, const std::wstring& typed,
                                          const QuickRenameServices& s)

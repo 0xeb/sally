@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <cstdint>
 
@@ -10,8 +11,6 @@ inline std::uint16_t ReadSftpSmallCardinal(const void* source)
     const auto* value = static_cast<const std::uint8_t*>(source);
     return static_cast<std::uint16_t>((std::uint16_t(value[0]) << 8) | value[1]);
 }
-// The caller checks that four bytes are available. Width is independent of
-// sizeof(long), which differs between Windows and POSIX hosts.
 inline std::uint32_t ReadSftpCardinal(const void* source)
 {
     const auto* value = static_cast<const std::uint8_t*>(source);

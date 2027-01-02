@@ -18,7 +18,7 @@
 
 namespace sally::qt
 {
-bool QtReadIconPixels(HICON icon, int size, SalIconPixels& pixels); // QtShellIconsWindows.cpp
+bool QtReadIconPixels(HICON icon, int size, SalIconPixels& pixels);
 
 namespace
 {
@@ -27,14 +27,14 @@ constexpr std::array<int, 3> Sizes = {16, 32, 48};
 struct Handler
 {
     CLSID classId = {};
-    int priority = 100; // 0 the highest; 100: it does not say
+    int priority = 100;
     std::array<SalIconPixels, 3> images;
 };
 
 struct State
 {
     std::vector<QtIconOverlayHandler> registered;
-    std::vector<Handler> loaded; // in the order they are asked; not changed after the start
+    std::vector<Handler> loaded;
 };
 State& Overlays()
 {
@@ -42,8 +42,6 @@ State& Overlays()
     return state;
 }
 
-// The old Google Drive program's handlers crash when two threads ask them (native asks them in its folder only); that
-// program is gone, its successor's have other names
 bool IsOldGoogleDrive(const std::wstring& name)
 {
     const size_t first = name.find_first_not_of(L' ');
@@ -56,7 +54,6 @@ bool IsOldGoogleDrive(const std::wstring& name)
     return false;
 }
 
-// GetOverlayInfoDynamic: the icon's file whatever the length of its path
 bool OverlayIcon(IShellIconOverlayIdentifier& identifier, std::wstring& file, int& index)
 {
     for (size_t capacity = 512; capacity <= 65536; capacity *= 2)
@@ -79,7 +76,6 @@ bool OverlayIcon(IShellIconOverlayIdentifier& identifier, std::wstring& file, in
     return false;
 }
 
-// InitShellIconOverlaysAuxAux: a handler is used when it starts and its icon has every size
 void Load(const CLSID& classId)
 {
     IShellIconOverlayIdentifier* identifier = nullptr;
@@ -97,7 +93,7 @@ void Load(const CLSID& classId)
     identifier->Release();
     for (size_t i = 0; whole && i < Sizes.size(); i++)
     {
-        HICON icon = nullptr; // one size at a time: a file with a single icon has it scaled (shiconov_icons.h)
+        HICON icon = nullptr;
         whole = SHDefExtractIconW(file.c_str(), index, 0, &icon, nullptr, static_cast<UINT>(Sizes[i])) == S_OK && icon != nullptr &&
                 QtReadIconPixels(icon, Sizes[i], handler.images[i]);
         if (icon != nullptr)
@@ -106,7 +102,7 @@ void Load(const CLSID& classId)
     if (whole)
         Overlays().loaded.push_back(std::move(handler));
 }
-} // namespace
+}
 
 void QtInitIconOverlays(bool enabled, const std::wstring& disabled)
 {
@@ -119,7 +115,6 @@ void QtInitIconOverlays(bool enabled, const std::wstring& disabled)
         return;
     std::vector<std::wstring> names;
     registry.EnumSubKeys(key, names);
-    // by their names, as Explorer orders them
     std::stable_sort(names.begin(), names.end(), [](const std::wstring& a, const std::wstring& b) { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
     for (const std::wstring& name : names)
     {
@@ -164,7 +159,7 @@ const SalIconPixels* QtIconOverlayImage(int handler, int size)
 struct QtIconOverlayReader::Impl
 {
     bool apartment = false;
-    std::vector<IShellIconOverlayIdentifier*> identifiers; // beside the loaded handlers; null: it did not start here
+    std::vector<IShellIconOverlayIdentifier*> identifiers;
 };
 
 QtIconOverlayReader::QtIconOverlayReader() : impl_(std::make_unique<Impl>())
@@ -200,4 +195,4 @@ int QtIconOverlayReader::Overlay(const std::wstring& path, unsigned long attribu
             return static_cast<int>(i);
     return -1;
 }
-} // namespace sally::qt
+}

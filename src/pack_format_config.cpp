@@ -5,6 +5,7 @@
 #include "precomp.h"
 
 #include "common/text/CaseFolding.h"
+#include "common/ConfigArchiveAssociations.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -138,18 +139,9 @@ const wchar_t* PACK_LST_DOSNAME = L"ListDOSFullName";
 
 // the archivers' program variables: common/PackerConfig.h's PackerPrograms (shared with the Qt frontend's menu)
 const wchar_t* PACK_EXE_JAR32 = sally::packers::PackerPrograms[0].variable;
-const wchar_t* PACK_EXE_JAR16 = sally::packers::PackerPrograms[1].variable;
-const wchar_t* PACK_EXE_RAR32 = sally::packers::PackerPrograms[2].variable;
-const wchar_t* PACK_EXE_RAR16 = sally::packers::PackerPrograms[3].variable;
-const wchar_t* PACK_EXE_ARJ32 = sally::packers::PackerPrograms[4].variable;
-const wchar_t* PACK_EXE_ARJ16 = sally::packers::PackerPrograms[5].variable;
-const wchar_t* PACK_EXE_ACE32 = sally::packers::PackerPrograms[6].variable;
-const wchar_t* PACK_EXE_ACE16 = sally::packers::PackerPrograms[7].variable;
-const wchar_t* PACK_EXE_LHA16 = sally::packers::PackerPrograms[8].variable;
-const wchar_t* PACK_EXE_UC216 = sally::packers::PackerPrograms[9].variable;
-const wchar_t* PACK_EXE_ZIP32 = sally::packers::PackerPrograms[10].variable;
-const wchar_t* PACK_EXE_ZIP16 = sally::packers::PackerPrograms[11].variable;
-const wchar_t* PACK_EXE_UZP16 = sally::packers::PackerPrograms[12].variable;
+const wchar_t* PACK_EXE_RAR32 = sally::packers::PackerPrograms[1].variable;
+const wchar_t* PACK_EXE_ARJ32 = sally::packers::PackerPrograms[2].variable;
+const wchar_t* PACK_EXE_ACE32 = sally::packers::PackerPrograms[3].variable;
 
 // Menu in configuration
 
@@ -159,18 +151,9 @@ MENU_TEMPLATE_ITEM CmdCustomPackers[] =
 {
   {MNTT_PB, 0
   {MNTT_IT, IDS_PACK_EXE_JAR32
-  {MNTT_IT, IDS_PACK_EXE_JAR16
   {MNTT_IT, IDS_PACK_EXE_RAR32
-  {MNTT_IT, IDS_PACK_EXE_RAR16
   {MNTT_IT, IDS_PACK_EXE_ARJ32
-  {MNTT_IT, IDS_PACK_EXE_ARJ16
   {MNTT_IT, IDS_PACK_EXE_ACE32
-  {MNTT_IT, IDS_PACK_EXE_ACE16
-  {MNTT_IT, IDS_PACK_EXE_LHA16
-  {MNTT_IT, IDS_PACK_EXE_UC216
-  {MNTT_IT, IDS_PACK_EXE_ZIP32
-  {MNTT_IT, IDS_PACK_EXE_ZIP16
-  {MNTT_IT, IDS_PACK_EXE_UZP16
   {MNTT_IT, IDS_PACK_EXE_BROWSE
   {MNTT_PE, 0
 };
@@ -183,15 +166,6 @@ CExecuteItem CmdCustomPackers[] =
         {sally::packers::PackerPrograms[1].variable, sally::packers::PackerPrograms[1].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
         {sally::packers::PackerPrograms[2].variable, sally::packers::PackerPrograms[2].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
         {sally::packers::PackerPrograms[3].variable, sally::packers::PackerPrograms[3].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {sally::packers::PackerPrograms[4].variable, sally::packers::PackerPrograms[4].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {sally::packers::PackerPrograms[5].variable, sally::packers::PackerPrograms[5].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {sally::packers::PackerPrograms[6].variable, sally::packers::PackerPrograms[6].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {sally::packers::PackerPrograms[7].variable, sally::packers::PackerPrograms[7].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {sally::packers::PackerPrograms[8].variable, sally::packers::PackerPrograms[8].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {sally::packers::PackerPrograms[9].variable, sally::packers::PackerPrograms[9].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {sally::packers::PackerPrograms[10].variable, sally::packers::PackerPrograms[10].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {sally::packers::PackerPrograms[11].variable, sally::packers::PackerPrograms[11].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {sally::packers::PackerPrograms[12].variable, sally::packers::PackerPrograms[12].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
         {EXECUTE_SEPARATOR, 0, 0},
         {EXECUTE_BROWSE, IDS_PACK_EXE_BROWSE, EIF_REPLACE_ALL | EIF_BROWSE_TEMPLATE | EIF_BROWSE_QUOTED},
         {EXECUTE_TERMINATOR, 0, 0},
@@ -314,22 +288,16 @@ void CPackerFormatConfig::AddDefault(int SalamVersion)
         SetFormat(index, L"zip", TRUE, -1, -1, TRUE);
         if ((index = AddFormat()) == -1)
             return;
-        SetFormat(index, L"j", TRUE, 0, 0, TRUE);
+        SetFormat(index, L"j", TRUE, PACKJAR32INDEX, PACKJAR32INDEX, TRUE);
         if ((index = AddFormat()) == -1)
             return;
-        SetFormat(index, L"rar;r##", TRUE, 1, 1, TRUE);
+        SetFormat(index, L"rar;r##", TRUE, PACKRAR32INDEX, PACKRAR32INDEX, TRUE);
         if ((index = AddFormat()) == -1)
             return;
-        SetFormat(index, L"arj;a##", TRUE, 9, 9, TRUE);
+        SetFormat(index, L"arj;a##", TRUE, PACKARJ32INDEX, PACKARJ32INDEX, TRUE);
         if ((index = AddFormat()) == -1)
             return;
-        SetFormat(index, L"lzh", TRUE, 3, 3, TRUE);
-        if ((index = AddFormat()) == -1)
-            return;
-        SetFormat(index, L"uc2", TRUE, 4, 4, TRUE);
-        if ((index = AddFormat()) == -1)
-            return;
-        SetFormat(index, L"ace", TRUE, 10, 10, TRUE);
+        SetFormat(index, L"ace", TRUE, PACKACE32INDEX, PACKACE32INDEX, TRUE);
 
     case 2: // what was added after beta1
         // workaround to add the PK3 extension to ZIP
@@ -365,6 +333,30 @@ void CPackerFormatConfig::AddDefault(int SalamVersion)
                 Formats[index]->Ext += L";jar";
                 break;
             }
+    }
+    if (SalamVersion > 1 && SalamVersion < 107)
+    {
+        for (index = 0; index < Formats.Count; index++)
+        {
+            const auto unpacker = sally::archives::RemapLegacyExternalArchiverIndex(Formats[index]->UnpackerIndex);
+            if (!unpacker)
+            {
+                DeleteFormat(index--);
+                continue;
+            }
+            Formats[index]->UnpackerIndex = *unpacker;
+            if (Formats[index]->UsePacker)
+            {
+                const auto packer = sally::archives::RemapLegacyExternalArchiverIndex(Formats[index]->PackerIndex);
+                if (packer)
+                    Formats[index]->PackerIndex = *packer;
+                else
+                {
+                    Formats[index]->UsePacker = FALSE;
+                    Formats[index]->PackerIndex = 0;
+                }
+            }
+        }
     }
 }
 
@@ -667,59 +659,17 @@ void CArchiverConfig::AddDefault(int SalamVersion)
     {
     case 0: // default
     case 1: // version 1.52 had no packers
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_JAR32, LoadStrW(IDS_EXT_JAR32), EXE_32BIT, TRUE, PACK_EXE_JAR32, NULL,
-                    L"jar32", NULL, L"jar32", NULL);
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_RAR32, LoadStrW(IDS_EXT_RAR32), EXE_32BIT, TRUE, PACK_EXE_RAR32, NULL,
-                    L"rar", NULL, L"rar", NULL);
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_ARJ16, LoadStrW(IDS_EXT_ARJ16), EXE_16BIT, TRUE, PACK_EXE_ARJ16, NULL,
-                    L"arj", NULL, L"arj", NULL);
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_LHA16, LoadStrW(IDS_EXT_LHA16), EXE_16BIT, TRUE, PACK_EXE_LHA16, NULL,
-                    L"lha", NULL, L"lha", NULL);
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_UC216, LoadStrW(IDS_EXT_UC216), EXE_16BIT, TRUE, PACK_EXE_UC216, NULL,
-                    L"uc", NULL, L"uc", NULL);
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_JAR16, LoadStrW(IDS_EXT_JAR16), EXE_16BIT, TRUE, PACK_EXE_JAR16, NULL,
-                    L"jar16", NULL, L"jar16", NULL);
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_RAR16, LoadStrW(IDS_EXT_RAR16), EXE_16BIT, TRUE, PACK_EXE_RAR16, NULL,
-                    L"rar", NULL, L"rar", NULL);
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_ZIP32, LoadStrW(IDS_EXT_ZIP32), EXE_32BIT, TRUE, PACK_EXE_ZIP32, NULL,
-                    L"pkzip25", NULL, L"pkzip25", NULL);
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_ZIP16, LoadStrW(IDS_EXT_ZIP16), EXE_16BIT, FALSE, PACK_EXE_ZIP16, PACK_EXE_UZP16,
-                    L"pkzip", L"pkunzip", L"pkzip", L"pkunzip");
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_ARJ32, LoadStrW(IDS_EXT_ARJ32), EXE_32BIT, TRUE, PACK_EXE_ARJ32, NULL,
-                    L"arj32", NULL, L"arj32", NULL);
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_ACE32, LoadStrW(IDS_EXT_ACE32), EXE_32BIT, TRUE, PACK_EXE_ACE32, NULL,
-                    L"ace32", NULL, L"ace32", NULL);
-        if ((index = AddArchiver()) == -1)
-            return;
-        SetArchiver(index, ARC_UID_ACE16, LoadStrW(IDS_EXT_ACE16), EXE_16BIT, TRUE, PACK_EXE_ACE16, NULL,
-                    L"ace", NULL, L"ace", NULL);
-        //    case 2:  // what was added after beta1
-        //    case 3:  // what was added after beta2
-        //    case 4:  // beta3 but with old configuration (contains $(SpawnName))
-        //    case 5:   // beta3 but without tar
-        //    case 6:   // what's new in beta4?
+        for (const auto& spec : sally::packers::PredefinedArchivers)
+        {
+            if ((index = AddArchiver()) == -1)
+                return;
+            SetArchiver(index, spec.uid, LoadStrW(static_cast<int>(spec.titleId)), EXE_32BIT,
+                        spec.unpackVar == nullptr ? TRUE : FALSE,
+                        spec.packVar, spec.unpackVar,
+                        spec.defaultPackExe, spec.defaultUnpackExe,
+                        spec.defaultPackExe, spec.defaultUnpackExe);
+        }
+        break;
     }
 }
 
@@ -1324,19 +1274,9 @@ std::wstring PackExpJar32ExeName(void*)
     return PackExpExeName(PACKJAR32INDEX);
 }
 
-std::wstring PackExpJar16ExeName(void*)
-{
-    return PackExpExeName(PACKJAR16INDEX);
-}
-
 std::wstring PackExpRar32ExeName(void*)
 {
     return PackExpExeName(PACKRAR32INDEX);
-}
-
-std::wstring PackExpRar16ExeName(void*)
-{
-    return PackExpExeName(PACKRAR16INDEX);
 }
 
 std::wstring PackExpArj32ExeName(void*)
@@ -1344,44 +1284,9 @@ std::wstring PackExpArj32ExeName(void*)
     return PackExpExeName(PACKARJ32INDEX);
 }
 
-std::wstring PackExpArj16ExeName(void*)
-{
-    return PackExpExeName(PACKARJ16INDEX);
-}
-
-std::wstring PackExpLha16ExeName(void*)
-{
-    return PackExpExeName(PACKLHA16INDEX);
-}
-
-std::wstring PackExpUc216ExeName(void*)
-{
-    return PackExpExeName(PACKUC216INDEX);
-}
-
 std::wstring PackExpAce32ExeName(void*)
 {
     return PackExpExeName(PACKACE32INDEX);
-}
-
-std::wstring PackExpAce16ExeName(void*)
-{
-    return PackExpExeName(PACKACE16INDEX);
-}
-
-std::wstring PackExpZip32ExeName(void*)
-{
-    return PackExpExeName(PACKZIP32INDEX);
-}
-
-std::wstring PackExpZip16ExeName(void*)
-{
-    return PackExpExeName(PACKZIP16INDEX);
-}
-
-std::wstring PackExpUzp16ExeName(void*)
-{
-    return PackExpExeName(PACKZIP16INDEX, TRUE);
 }
 
 //
@@ -1408,18 +1313,9 @@ sally::unicode::WideVarEntry PackCmdLineExpArrayW[] =
         {PACK_LST_DOSNAME, PackExpLstDosName},
         {PACK_EXT_NAME, PackExpExtName},
         {PACK_EXE_JAR32, PackExpJar32ExeName},
-        {PACK_EXE_JAR16, PackExpJar16ExeName},
         {PACK_EXE_RAR32, PackExpRar32ExeName},
-        {PACK_EXE_RAR16, PackExpRar16ExeName},
         {PACK_EXE_ARJ32, PackExpArj32ExeName},
-        {PACK_EXE_ARJ16, PackExpArj16ExeName},
-        {PACK_EXE_LHA16, PackExpLha16ExeName},
-        {PACK_EXE_UC216, PackExpUc216ExeName},
         {PACK_EXE_ACE32, PackExpAce32ExeName},
-        {PACK_EXE_ACE16, PackExpAce16ExeName},
-        {PACK_EXE_ZIP32, PackExpZip32ExeName},
-        {PACK_EXE_ZIP16, PackExpZip16ExeName},
-        {PACK_EXE_UZP16, PackExpUzp16ExeName},
         // sentinel
         {NULL, NULL}};
 

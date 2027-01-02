@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "RemoteFiles.h"
 #include "SessionChannel.h"
@@ -30,8 +31,6 @@ struct SynchronizeOptions
     bool existingOnly = false, deleteExtraneous = false, timestampsOnly = false;
     bool recurse = true, includeDirectoriesWhenNonRecursive = false;
     std::function<bool(const TreeEntry&)> include;
-    // The local adapter supplies its filesystem's name comparison. Collisions
-    // are errors, never an arbitrary choice between two remote names.
     std::function<std::string(const std::string&)> comparisonKey;
 };
 struct SynchronizeItem
@@ -42,8 +41,6 @@ struct SynchronizeItem
     std::optional<TreeEntry> local, remote;
     std::string reason;
 };
-// Port of TTerminal::SynchronizeCollect's comparison policy. Collection is pure:
-// selecting a checklist item never changes either tree.
 std::vector<SynchronizeItem> SynchronizeCollect(const std::vector<TreeEntry>& local,
     const std::vector<TreeEntry>& remote, const SynchronizeOptions&);
 class SynchronizeCollectTask
@@ -89,14 +86,9 @@ private:
     std::size_t index_ = 0;
     bool applying_ = false, done_ = false;
 };
-// Preflight the entire selected checklist, then recheck each file immediately
-// before executing it. Partial results survive any operation failure.
 SynchronizeReport SynchronizeApply(const std::vector<SynchronizeItem>&,
     const SynchronizeOperations&, const OperationContext& = {});
 
-// TSynchronizeController's debounce/reconciliation lifecycle. A platform watcher
-// feeds notifications on the engine thread. Its overflow and reconnect paths call
-// NotifyOverflow; the callback performs a full local/remote comparison.
 class KeepUpToDate
 {
 public:

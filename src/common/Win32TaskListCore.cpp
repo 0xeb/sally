@@ -127,7 +127,7 @@ BOOL ReadActivationRequest(const CActivationRequestRef& ref,
         return FALSE;
     }
 }
-} // namespace
+}
 
 CProcessListItem Win32TaskListCore::MakeCurrentItem(DWORD salmonPid)
 {
@@ -505,7 +505,6 @@ BOOL Win32TaskListCore::Init(const Win32TaskListHooks& hooks, BOOL* firstInstanc
         ReleaseMutex(fmoMutex_);
     }
 
-    // Detection of other Sally instances across sessions.
     std::vector<uint8_t> sidBytes;
     std::wstring sid;
     if (!ReadCurrentUserSid(sidBytes, sid))

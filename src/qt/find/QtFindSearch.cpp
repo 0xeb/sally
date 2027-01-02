@@ -27,8 +27,6 @@ namespace
 {
 using Clock = std::chrono::steady_clock;
 
-// a duplicates' candidate (CDuplicateCandidates' item): the found file and its MD5 sum while the sums
-// decide; read by common/find/FindDuplicates.h
 struct DuplicateCandidate
 {
     sally::find::FindFoundItem item;
@@ -42,7 +40,6 @@ int FindItemDifferent(const DuplicateCandidate& c) { return c.item.different; }
 void FindSetDifferent(DuplicateCandidate& c, int different) { c.item.different = different; }
 void FindSetGroup(DuplicateCandidate& c, std::uint64_t group) { c.item.group = group; }
 
-// RegSetStrICmpW: the panels' name comparison without case (their collation's defaults)
 int CompareCandidateText(const std::wstring& a, const std::wstring& b)
 {
     CWideCollationOptions options;
@@ -50,7 +47,6 @@ int CompareCandidateText(const std::wstring& a, const std::wstring& b)
     return PaneCompareText(a.c_str(), static_cast<int>(a.size()), b.c_str(), static_cast<int>(b.size()), true, nullptr, options);
 }
 
-// the walk's file system: the platform's
 class QtFindEnumerator final : public sally::find::FindWalkEnumerator
 {
 public:
@@ -63,7 +59,6 @@ private:
     IFileSystem& files_;
 };
 
-// the root SkipRootW skips (Windows: "C:", "\\server\share"; POSIX: none)
 size_t RootLength(const std::wstring& path, wchar_t separator)
 {
     if (separator != L'\\')
@@ -86,12 +81,11 @@ size_t RootLength(const std::wstring& path, wchar_t separator)
 namespace
 {
 std::mutex RegExpTextsLock;
-std::vector<std::string> RegExpTexts; // in the engine's order (CRegExpErrors)
+std::vector<std::string> RegExpTexts;
 }
 
 void QtFindSetRegExpErrorTexts(const std::vector<std::wstring>& texts)
 {
-    // Win32EncodeAcpExact, else the engine's fallback (as native's)
     std::vector<std::string> encoded;
     for (const std::wstring& text : texts)
     {
@@ -101,12 +95,10 @@ void QtFindSetRegExpErrorTexts(const std::vector<std::wstring>& texts)
         encoded.push_back(std::move(bytes));
     }
     std::lock_guard<std::mutex> guard(RegExpTextsLock);
-    if (encoded != RegExpTexts && RegExpTexts.empty()) // kept once made: the engine holds its pointers
+    if (encoded != RegExpTexts && RegExpTexts.empty())
         RegExpTexts = std::move(encoded);
 }
 
-// the content search's needs on this search's thread: the stop, the searching text, the file
-// system's handles; the log comes with its window
 class QtFindContentContext final : public sally::find::FindContentContext
 {
 public:
@@ -131,8 +123,6 @@ private:
     QtFindSearch& search_;
 };
 
-// NativeFindWalkSink's checks and results for this search: the found items kept, the refreshes asked
-// for, the searching text
 class QtFindSearchSink final : public sally::find::FindWalkSink
 {
 public:
@@ -148,7 +138,6 @@ public:
     }
     void Skipped(const std::wstring& pathWithSeparator) override
     {
-        // WM_USER_ADDLOG: "Skipping directory", the folder (find.cpp:1111-1118)
         const sally::find::FindLogItem item = sally::find::FindLogSkip(search_.request_.logSkip, pathWithSeparator);
         std::lock_guard<std::mutex> guard(search_.lock_);
         search_.log_.Add(item.flags, item.text, item.path);
@@ -161,7 +150,6 @@ public:
     }
     void Entry() override
     {
-        // after an item found and not shown, once half a second passed since the last refresh
         if (needRefresh_ && Clock::now() - shownTick_ >= std::chrono::milliseconds(500))
             Refresh();
     }
@@ -175,7 +163,6 @@ public:
     bool AcceptsName(const wchar_t* name) override { return masks_.Agree(name, nullptr, folds_); }
     bool AcceptsContent(const std::wstring& fullPath, const WIN32_FIND_DATAW& file, bool isLink) override
     {
-        // links: no size of their own, the target's is read
         return sally::find::FindTestFileContent(search_.files_, file.nFileSizeLow, file.nFileSizeHigh, fullPath.c_str(), isLink,
                                                 search_.content_, content_);
     }
@@ -190,14 +177,12 @@ public:
         item.isDir = isDir;
         if (search_.request_.duplicates != 0)
         {
-            // AddFoundItem: a duplicates' candidate (folders are never duplicates)
             if (!isDir)
                 candidates_.push_back({std::move(item), {}});
             return;
         }
         Add(std::move(item));
     }
-    // AddFoundItem: the item kept, the list told
     void Add(sally::find::FindFoundItem item)
     {
         size_t count;
@@ -206,7 +191,6 @@ public:
             search_.items_.push_back(std::move(item));
             count = search_.items_.size();
         }
-        // AddFoundItem: a refresh after every hundred items or half a second, else one owed
         if (count >= shownCount_ + 100 || Clock::now() - shownTick_ >= std::chrono::milliseconds(500))
             Refresh();
         else
@@ -214,7 +198,6 @@ public:
     }
     void DirectoryError(const std::wstring& directory, DWORD error, bool atFirst) override
     {
-        // IDS_DIRERRORFORMAT with the system's text; a listing that never started may be ignored (find.cpp:1149-1157)
         std::wstring message = search_.request_.logDirError;
         const std::wstring reason = search_.request_.errorText ? search_.request_.errorText(error) : std::wstring();
         if (const size_t at = message.find(L"%s"); at != std::wstring::npos)
@@ -226,7 +209,6 @@ public:
     bool Stopped() override { return search_.stop_; }
     bool FollowLink(const std::wstring& link, const std::wstring& parent) override
     {
-        // a link to the folder it is in, or to one above it, would be walked again and again: left out
         const QString target = QFileInfo(QString::fromStdWString(link)).canonicalFilePath();
         const QString holder = QFileInfo(QString::fromStdWString(parent)).canonicalFilePath();
         if (target.isEmpty() || holder.isEmpty())
@@ -234,8 +216,6 @@ public:
         return !(holder == target || holder.startsWith(target.endsWith(QLatin1Char('/')) ? target : target + QLatin1Char('/')));
     }
 
-    // RefineData: each earlier result checked again (common/find/FindRefine.h) and kept or left out;
-    // without a content search the progress in percent
     void Refine(const std::vector<sally::find::FindFoundItem>& earlier)
     {
         const QtFindSearchRequest& request = search_.request_;
@@ -277,10 +257,6 @@ public:
         }
     }
 
-    // CDuplicateCandidates::Examine (common/find/FindDuplicates.h): sorted by name and/or size, the
-    // singles dropped; with content each non-empty file's MD5 sum read (a file that cannot be read left
-    // out; a stop keeps the duplicates found so far), sorted and dropped again by the sums; the groups
-    // marked and numbered; then listed
     void ExamineDuplicates()
     {
         std::vector<DuplicateCandidate>& c = candidates_;
@@ -301,11 +277,10 @@ public:
                 {
                     if (search_.stop_)
                     {
-                        // the unprocessed ones cut off: at least the duplicates found so far shown
                         c.erase(c.begin(), c.begin() + i + 1);
                         break;
                     }
-                    erase(i); // a file that cannot be read is no candidate
+                    erase(i);
                 }
             Searching(search_.request_.duplicatesText);
             if (!c.empty())
@@ -320,7 +295,6 @@ public:
     }
 
 private:
-    // GetMD5Digest: the file read in 16 KB pieces into its MD5 sum; false on a read error or a stop
     bool Digest(DuplicateCandidate& candidate)
     {
         std::wstring full = candidate.item.path;
@@ -330,9 +304,9 @@ private:
         Searching(full);
         HANDLE file = content_.OpenFile(full.c_str());
         if (file == INVALID_HANDLE_VALUE)
-            return false; // the log comes with its window
+            return false;
         QCryptographicHash md5(QCryptographicHash::Md5);
-        std::vector<char> buffer(16384); // DUPLICATES_BUFFER_SIZE
+        std::vector<char> buffer(16384);
         while (true)
         {
             DWORD read = 0;
@@ -393,7 +367,6 @@ sally::find::FindContentPrepared QtFindSearch::PrepareContent(const sally::find:
 
 void QtFindSearch::Start()
 {
-    // Append: the earlier results first, the new ones after them
     if (request_.refine == sally::find::FindRefineNone)
         items_ = request_.earlier;
     thread_ = std::thread([this] { Run(); });
@@ -441,7 +414,6 @@ std::wstring QtFindSearch::SearchingText(bool* dirty)
 
 void QtFindSearch::Run()
 {
-    // GrepThreadFBody: each folder with its masks, the ignore list prepared once
     request_.criteria.PrepareForTest();
     const std::vector<sally::find::FindIgnorePrepared> ignore = sally::find::FindIgnorePrepare(request_.ignore, request_.separator);
     MaskGroup masks;
@@ -452,8 +424,6 @@ void QtFindSearch::Run()
     QtFindSearchSink sink(*this, masks, ignore);
     if (request_.refine != sally::find::FindRefineNone)
     {
-        // Intersect, Subtract: the earlier results checked again, no folder walked (the first folder's
-        // masks: every folder's are the same)
         if (!stop_ && !request_.folders.empty())
             sink.Refine(request_.earlier);
         stopped_ = stop_;
@@ -478,14 +448,12 @@ void QtFindSearch::Run()
         sink.ExamineDuplicates();
     stopped_ = stop_;
     if (refresh_)
-        refresh_(); // the list view brought up to date
+        refresh_();
     if (finished_)
         finished_();
 }
 }
 
-// regexp.cpp's messages: native's are its language's (viewer_thread_buffering.cpp), these the Find
-// window's catalog's
 const char* RegExpErrorText(CRegExpErrors err)
 {
     std::lock_guard<std::mutex> guard(sally::qt::RegExpTextsLock);

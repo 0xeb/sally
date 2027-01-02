@@ -1,10 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// CSalamanderGeneral::ValidateVarString and ExpandVarString: a text with "$(name)" variables of a plugin. The errors go to
-// the caller, which shows them. Include it after the plugin SDK (spl_gen.h)
+#pragma once
 
 #include "PluginStringBuffer.h"
 #include "unicode/WideTextRange.h"
@@ -60,7 +58,6 @@ BOOL Validate(const wchar_t* varText, int& errorPos1, int& errorPos2, const CSal
     return FALSE;
 }
 
-// 'environment': a variable of the environment that is missing or too long; true goes on without it
 template <class Report, class Environment>
 BOOL Expand(HWND msgParent, const wchar_t* varText, CSalamanderStringBuffer* buffer, const CSalamanderVarStrEntry* variables, void* param,
             CSalamanderTextRangeBuffer* varPlacements, BOOL detectMaxVarWidths, int* maxVarWidths, int maxVarWidthsCount,
@@ -158,4 +155,4 @@ BOOL Expand(HWND msgParent, const wchar_t* varText, CSalamanderStringBuffer* buf
         return FALSE;
     }
 }
-} // namespace sally::plugin_variables
+}

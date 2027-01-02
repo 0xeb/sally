@@ -41,7 +41,7 @@ void WriteInt(IRegistry& registry, HKEY key, const wchar_t* name, int value)
 {
     registry.SetDWord(key, name, static_cast<DWORD>(value));
 }
-} // namespace
+}
 
 void ReadGeneralSettings(IRegistry& registry, HKEY configKey, ConfigGeneralValues& values)
 {
@@ -170,7 +170,7 @@ void WriteAppearanceSettings(IRegistry& registry, HKEY configKey, const ConfigAp
     WriteFlag(registry, configKey, L"Show Panel Caption", values.panelCaption);
     WriteFlag(registry, configKey, L"Show Panel Zoom", values.panelZoom);
     WriteFlag(registry, configKey, L"Use Custom Panel Font", values.panelFont.custom);
-    if (!(values.panelFont.font == sally::configuration::FontSetting().font)) // one was chosen, in use or not
+    if (!(values.panelFont.font == sally::configuration::FontSetting().font))
         registry.SetString(configKey, L"Panel Font W", sally::viewer::FormatViewerFont(values.panelFont.font).c_str());
     WriteInt(registry, configKey, L"Thumbnail Size", values.thumbnailSize);
     Sally::Artwork::IdentityStyle identity = values.identity;
@@ -482,4 +482,4 @@ std::vector<std::pair<std::wstring, std::wstring>> ReadDefaultDirectoriesSetting
     return result;
 }
 
-} // namespace sally::config
+}

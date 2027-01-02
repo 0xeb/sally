@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 1997-2026 Simon Tatham and contributors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-// These unchanged platform sources are compiled together so the embedding
-// adapter can release their private resources after the last backend closes.
+
 #include "../../putty/upstream/windows/network.c"
 #include "../../putty/upstream/windows/select-cli.c"
 #include "../../putty/upstream/windows/handle-wait.c"

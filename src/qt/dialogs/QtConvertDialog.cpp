@@ -20,9 +20,8 @@ namespace sally::qt
 namespace
 {
 constexpr std::uint32_t IdHelp = 9;
-constexpr int ConvertHistorySize = 15; // CONVERT_HISTORY_SIZE
+constexpr int ConvertHistorySize = 15;
 
-// ti.RadioButton(id, value, EOFType)
 struct RadioValue
 {
     std::uint32_t id;
@@ -42,8 +41,6 @@ QtConvertDialog::QtConvertDialog(const CLanguageCatalog& catalog, const sally::v
     : QtDialogHost(*Template(catalog), painter, owner), catalog_(catalog), tables_(tables), history_(std::move(history)),
       context_(std::move(context))
 {
-    // Transfer, ttDataToWindow: the history in the list, "*.*" in the edit; No change; the box off and
-    // enabled only for a folder in the selection
     if (auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDE_FILEMASK)))
     {
         std::vector<std::wstring> rows;
@@ -59,7 +56,6 @@ QtConvertDialog::QtConvertDialog(const CLanguageCatalog& catalog, const sally::v
                 CheckRadio(radio);
     if (QtDialogControl* box = Control(IDC_RECURSESUBDIRS))
         box->SetEnabled(selectionContainsDirectory);
-    // WM_INITDIALOG: the Convert button's arrow (BTF_RIGHTARROW), the coding's name, the mask hints link
     if (auto* button = dynamic_cast<QtDialogPushButton*>(Control(IDC_CHC_CHANGECODING)))
         button->SetSallyButton(QtDialogPushButton::SallyRightArrow);
     UpdateCodingText();
@@ -83,7 +79,6 @@ std::wstring QtConvertDialog::String(std::uint32_t id) const
 
 void QtConvertDialog::UpdateCodingText()
 {
-    // GetCodeName (IDS_VIEWERNONECODING for 0), the '&' removed
     std::wstring name;
     tables_.CodeName(codeType_, String(IDS_VIEWERNONECODING), name);
     std::wstring shown;
@@ -96,8 +91,6 @@ void QtConvertDialog::UpdateCodingText()
 
 void QtConvertDialog::CodingMenu()
 {
-    // CodeTables.InitMenu(hMenu, CodeType): "Don't Convert", the rows (a trailing separator left out), the
-    // chosen one checked as a radio item; shown right of the button
     const QtDialogControl* button = Control(IDC_CHC_CHANGECODING);
     if (!context_.openMenu || button == nullptr)
         return;
@@ -148,14 +141,12 @@ void QtConvertDialog::Command(std::uint32_t id)
         return;
     }
     if (id == IdHelp)
-        return; // no help in the Qt build yet
+        return;
     QtDialogHost::Command(id);
 }
 
 bool QtConvertDialog::Validate()
 {
-    // the mask (the error, the bad character selected), then an action ("At least one convert action
-    // must be specified.", the focus on the Convert button)
     if (auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDE_FILEMASK)))
     {
         MaskGroup masks;
@@ -182,7 +173,6 @@ bool QtConvertDialog::Validate()
 
 void QtConvertDialog::TransferFromControls()
 {
-    // Transfer, ttDataFromWindow: the mask (to the history's front, without case), the end of line, the box
     if (const QtDialogControl* combo = Control(IDE_FILEMASK))
     {
         mask_ = combo->Text();

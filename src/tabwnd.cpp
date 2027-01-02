@@ -748,6 +748,7 @@ void CTabWindow::ShowTabMenu(std::size_t index, POINT screen, unsigned mode)
     if (command == CM_TAB_SHOWFOLDERS)
     {
         if (tabs.At(index).Kind == sally::tabs::LocationKind::Archive) return;
+        tabs.At(index).AdoptTreeCompanion();
         tabs.At(index).ShowFolders = !tabs.At(index).ShowFolders;
         if (index == tabs.Active()) { FilesWindow->ShowFoldersInPanel = tabs.At(index).ShowFolders; FilesWindow->RefreshDirectory(); }
         FilesWindow->RepaintTabStrip(); return;

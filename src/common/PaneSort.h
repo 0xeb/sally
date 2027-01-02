@@ -4,15 +4,8 @@
 
 #pragma once
 
-// A pane's sort, toolkit-neutral: the five orders native sorts a panel by, its name comparison
-// and its quicksort, over a view of each row (PaneSortKey) built from native's CFileData or a
-// listing's PaneRowValue. The options are captured by value for a whole sort: nothing here reads
-// Configuration. The quicksort is native's, exactly - it is not stable, so rows that compare equal
-// (the same name twice, in an archive or a plugin file system) keep the order native gives them only
-// through the same algorithm.
-
 #include "PaneListing.h"
-#include "PanelSort.h" // CSortType
+#include "PanelSort.h"
 #include "text/WideCollation.h"
 
 #include <algorithm>
@@ -26,16 +19,11 @@ struct PaneSortOptions
 {
     CSortType type = stName;
     bool reverse = false;
-    bool dirsByName = false; // Configuration.SortDirsByName: the time sort orders directories by name
-    bool newerOnTop = false; // Configuration.SortNewerOnTop: the time order flipped (its tie-break not)
-    // UsesLocale (Configuration.SortUsesLocale), DetectNumbers (SortDetectNumbers), BreakOnDots, the
-    // locale comparison
+    bool dirsByName = false;
+    bool newerOnTop = false;
     CWideCollationOptions collation;
 };
 
-// CFilesWindow::ChangeSortType's order: another type sorts ascending; the same type again with
-// 'reverse' (a header click, the sort commands and keys) flips the direction. False when nothing
-// changes ('force': sorted again all the same).
 inline bool PaneChangeSort(PaneSortOptions& options, CSortType type, bool reverse, bool force = false)
 {
     if (!force && options.type == type && !reverse)
@@ -50,19 +38,16 @@ inline bool PaneChangeSort(PaneSortOptions& options, CSortType type, bool revers
     return true;
 }
 
-// One row as the sort sees it
 struct PaneSortKey
 {
     const wchar_t* name = nullptr;
     int nameLen = 0;
-    int extOffset = 0;          // where the extension starts (after its dot); nameLen when there is none
+    int extOffset = 0;
     std::uint64_t size = 0;
-    std::uint64_t lastWrite = 0; // FILETIME ticks
+    std::uint64_t lastWrite = 0;
     std::uint32_t attributes = 0;
 };
 
-// Native's RegSetStrICmpExW / RegSetStrCmpExW with explicit options: the logical comparison when
-// numbers are detected, else the locale's, else code units (folded when 'ignoreCase')
 inline int PaneCompareText(const wchar_t* s1, int l1, const wchar_t* s2, int l2, bool ignoreCase,
                            BOOL* numericalyEqual, const CWideCollationOptions& o)
 {
@@ -76,14 +61,11 @@ inline int PaneCompareText(const wchar_t* s1, int l1, const wchar_t* s2, int l2,
     return ret;
 }
 
-// CmpNameExtIgnCase: the whole name, extension included (as Explorer compares)
 inline int PaneCompareNameExtIgnCase(const PaneSortKey& a, const PaneSortKey& b, const CWideCollationOptions& o)
 {
     return PaneCompareText(a.name, a.nameLen, b.name, b.nameLen, true, nullptr, o);
 }
 
-// CmpNameExt: case-insensitive, then - for names equal so (an archive's or a plugin file system's)
-// - case-sensitive; the same record is equal to itself
 inline int PaneCompareNameExt(const PaneSortKey& a, const PaneSortKey& b, const CWideCollationOptions& o)
 {
     const int res = PaneCompareNameExtIgnCase(a, b, o);
@@ -96,10 +78,8 @@ namespace pane_sort_detail
 {
 inline bool Ordered(int res, bool reverse) { return reverse ? res > 0 : res < 0; }
 
-// the name without its extension and its dot (the whole name when it has no extension)
 inline int StemLength(const PaneSortKey& k) { return k.extOffset < k.nameLen ? k.extOffset - 1 : k.nameLen; }
 
-// LessExtName: the extension, then the name; numerically equal parts defer to the other part
 inline bool LessExtName(const PaneSortKey& a, const PaneSortKey& b, bool reverse, const CWideCollationOptions& o)
 {
     const wchar_t* ea = a.name + a.extOffset;
@@ -113,7 +93,7 @@ inline bool LessExtName(const PaneSortKey& a, const PaneSortKey& b, bool reverse
     int res2 = PaneCompareText(a.name, StemLength(a), b.name, StemLength(b), true, &numericalyEqual2, o);
     if (numericalyEqual2 && res1 != 0)
         return Ordered(res1, reverse);
-    if (res2 == 0 && a.name != b.name) // equal names: letter case decides
+    if (res2 == 0 && a.name != b.name)
     {
         res1 = PaneCompareText(ea, la, eb, lb, false, &numericalyEqual1, o);
         if (!numericalyEqual1)
@@ -125,31 +105,27 @@ inline bool LessExtName(const PaneSortKey& a, const PaneSortKey& b, bool reverse
     return Ordered(res2, reverse);
 }
 
-// LessAttrNameExt's key: the shown attributes in alphabetical order (A, C, E, H, R, S, T), as
-// Explorer sorts them; the offline bit is not part of it
 inline std::uint32_t AttrKey(std::uint32_t attr)
 {
     std::uint32_t k = 0;
-    if (attr & 0x00000020) // FILE_ATTRIBUTE_ARCHIVE
+    if (attr & 0x00000020)
         k |= 0x01;
-    if (attr & 0x00000800) // FILE_ATTRIBUTE_COMPRESSED
+    if (attr & 0x00000800)
         k |= 0x02;
-    if (attr & 0x00004000) // FILE_ATTRIBUTE_ENCRYPTED
+    if (attr & 0x00004000)
         k |= 0x04;
-    if (attr & 0x00000002) // FILE_ATTRIBUTE_HIDDEN
+    if (attr & 0x00000002)
         k |= 0x08;
-    if (attr & 0x00000001) // FILE_ATTRIBUTE_READONLY
+    if (attr & 0x00000001)
         k |= 0x10;
-    if (attr & 0x00000004) // FILE_ATTRIBUTE_SYSTEM
+    if (attr & 0x00000004)
         k |= 0x20;
-    if (attr & 0x00000100) // FILE_ATTRIBUTE_TEMPORARY
+    if (attr & 0x00000100)
         k |= 0x40;
     return k;
 }
-} // namespace pane_sort_detail
+}
 
-// a before b in the order 'type' ('reverse' flips it); the time order's direction also flips with
-// newerOnTop. Each order breaks ties by CmpNameExt.
 inline bool PaneLess(CSortType type, const PaneSortKey& a, const PaneSortKey& b, bool reverse, const PaneSortOptions& o)
 {
     using namespace pane_sort_detail;
@@ -163,7 +139,7 @@ inline bool PaneLess(CSortType type, const PaneSortKey& a, const PaneSortKey& b,
         break;
     case stSize:
         if (a.size != b.size)
-            return reverse ? a.size > b.size : a.size < b.size; // smallest first
+            return reverse ? a.size > b.size : a.size < b.size;
         break;
     case stAttr:
     {
@@ -178,8 +154,6 @@ inline bool PaneLess(CSortType type, const PaneSortKey& a, const PaneSortKey& b,
     return Ordered(PaneCompareNameExt(a, b, o.collation), reverse);
 }
 
-// The order and direction the directories are sorted by: the time sort with dirsByName sorts them
-// by name, ascending
 inline CSortType PaneDirectorySortType(const PaneSortOptions& o)
 {
     return o.type == stTime && o.dirsByName ? stName : o.type;
@@ -189,9 +163,6 @@ inline bool PaneDirectorySortReverse(const PaneSortOptions& o)
     return o.type == stTime && o.dirsByName ? false : o.reverse;
 }
 
-// Native's quicksort of rows [left, right] (inclusive): the pivot a copy of the middle row, the
-// smaller part recursed and the larger looped, so the recursion stays log(n) deep. 'rows' is
-// indexable (rows[i]: a row, copied and swapped as a value); 'keyOf' gives a row's PaneSortKey.
 template <class Rows, class KeyOf>
 void PaneQuickSort(Rows& rows, int left, int right, CSortType type, bool reverse, const PaneSortOptions& o,
                    const KeyOf& keyOf)
@@ -242,9 +213,6 @@ void PaneQuickSort(Rows& rows, int left, int right, CSortType type, bool reverse
     }
 }
 
-// Both halves of a listing, as SortFilesAndDirectories: the directories (a leading ".." stays first
-// and is never sorted; the time sort may order them by name), then the files - directories come
-// before files in either direction because they are sorted apart
 template <class Rows, class KeyOf>
 void PaneSortListing(Rows& dirs, int dirCount, Rows& files, int fileCount, const PaneSortOptions& o, const KeyOf& keyOf)
 {
@@ -259,7 +227,6 @@ void PaneSortListing(Rows& dirs, int dirCount, Rows& files, int fileCount, const
         PaneQuickSort(files, 0, fileCount - 1, o.type, o.reverse, o, keyOf);
 }
 
-// A listing's row as the sort sees it
 inline PaneSortKey PaneRowKey(const PaneRowValue& r)
 {
     PaneSortKey k;
@@ -272,9 +239,6 @@ inline PaneSortKey PaneRowKey(const PaneRowValue& r)
     return k;
 }
 
-// The indices [from, to) in a stable sort's order by 'less' (a refresh's transfer orders both listings by name).
-// A range already in that order - a panel sorted by name - is returned as it is after one pass: a stable sort of
-// a sorted range leaves it unchanged, so the result is the same and the n log n comparisons are saved.
 template <class Less>
 std::vector<int> PaneNameOrder(int from, int to, Less less)
 {
@@ -285,9 +249,6 @@ std::vector<int> PaneNameOrder(int from, int to, Less less)
     return order;
 }
 
-// True when rows sorted with 'recorded' are already in the name order a refresh's merge builds with 'current': both
-// by name, ascending, with the same comparison options. Anything else (a sort by size or date, a reversed one, a sort
-// changed since the rows were sorted) is false, and the merge checks the order itself.
 inline bool PaneSortedByNameFor(const PaneSortOptions& recorded, const PaneSortOptions& current)
 {
     const CWideCollationOptions& a = recorded.collation;
@@ -297,8 +258,6 @@ inline bool PaneSortedByNameFor(const PaneSortOptions& recorded, const PaneSortO
            a.LocaleCompare == b.LocaleCompare;
 }
 
-// PaneNameOrder, its one-pass check skipped when the range is known to be in that order already ('inNameOrder':
-// PaneSortedByNameFor) - the same result, since a stable sort of a sorted range leaves it unchanged.
 template <class Less>
 std::vector<int> PaneNameOrderKnown(int from, int to, Less less, bool inNameOrder)
 {
@@ -309,10 +268,6 @@ std::vector<int> PaneNameOrderKnown(int from, int to, Less less, bool inNameOrde
     return order;
 }
 
-// A listing's rows sorted in place (rows [0, dirCount) the ".." and the directories, then the
-// files); returns the order: the row now at i was at order[i] (to carry along what goes with each
-// row). The rows are sorted through their indices, so the quicksort compares the same records
-// native's would.
 inline std::vector<std::size_t> PaneSortRows(PaneRows& rows, const PaneSortOptions& o)
 {
     const int dirCount = static_cast<int>(rows.dirCount);

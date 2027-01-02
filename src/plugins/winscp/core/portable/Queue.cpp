@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "Queue.h"
 #include <algorithm>
 #include <limits>
@@ -15,7 +16,7 @@ struct TransferQueue::Job
     QueueItem item;
     Task task;
     StepFactory factory;
-    Step step; // only touched on the worker; always cleared there
+    Step step;
     bool active = false, cancelled = false, paused = false;
     std::chrono::milliseconds interval{0};
     std::chrono::steady_clock::time_point due{};
@@ -132,7 +133,7 @@ bool TransferQueue::Wait(std::uint64_t id, std::chrono::milliseconds timeout)
 bool TransferQueue::Checkpoint(const std::shared_ptr<Job>& job)
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    if (job->factory) return job->cancelled || stopping_; // pauses take effect between steps
+    if (job->factory) return job->cancelled || stopping_;
     while (job->paused && !job->cancelled && !stopping_) {
         if (idle_) {
             lock.unlock(); idle_(); lock.lock();
@@ -149,8 +150,6 @@ void TransferQueue::Run()
         {
             std::unique_lock<std::mutex> lock(mutex_);
             const auto ready = [&] {
-                // Cancelled stepped jobs must release their handles before a
-                // subsequent control operation may close their SSH session.
                 for (const auto& candidate : jobs_) if (candidate->active && candidate->factory && (candidate->cancelled || stopping_)) {
                     job = candidate; return true;
                 }
@@ -189,8 +188,6 @@ void TransferQueue::Run()
                     else changed_.wait(lock, ready);
                     continue;
                 }
-                // The dispatcher owns the sessions even when no transfer is
-                // running. Never hold the queue lock across network callbacks.
                 lock.unlock(); idle_(); lock.lock();
                 changed_.wait_for(lock, std::chrono::milliseconds(10), ready);
             }

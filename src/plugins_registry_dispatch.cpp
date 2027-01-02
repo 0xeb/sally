@@ -2472,18 +2472,8 @@ void CPlugins::FindViewEdit(const wchar_t* extensions, int exclude, BOOL& viewFo
             {
                 {L"J", 0},
                 {L"RAR", 1},
-                // {L"ARJ", 2},
-                {L"LZH", 3},
-                {L"UC2", 4},
-                // {L"J", 5},
-                // {L"RAR", 6},
-                {L"ZIP", 7},
-                {L"PK3", 7},
-                {L"JAR", 7},
-                // {L"ZIP;PK3;JAR", 8},
-                {L"ARJ", 9},
-                {L"ACE", 10},
-                // {L"ACE", 11},
+                {L"ARJ", 2},
+                {L"ACE", 3},
                 {NULL, 0}};
 
         i = 0;

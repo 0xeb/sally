@@ -24,10 +24,9 @@ namespace sally::qt
 namespace
 {
 constexpr std::uint32_t WsVisible = 0x10000000, WsChild = 0x40000000;
-constexpr int UpDownWidth = 16;  // UPDOWN_SetBuddy's DEFAULT_WIDTH
-// the section lines (IDC_STATIC_2, _4, _6, _8: statics.rh2's IDC_STATIC_1 + 1, + 3, + 5, + 7)
+constexpr int UpDownWidth = 16;
 constexpr std::uint32_t SectionLines[] = {1150 + 1, 1150 + 3, 1150 + 5, 1150 + 7};
-constexpr int UpDownOverlap = 2; // DEFAULT_BUDDYBORDER: over the buddy's border
+constexpr int UpDownOverlap = 2;
 
 struct Attribute
 {
@@ -40,9 +39,6 @@ constexpr Attribute Attributes[] = {
     {IDC_FFA_ATTRCOMPRESSED, FILE_ATTRIBUTE_COMPRESSED}, {IDC_FFA_ATTRENCRYPTED, FILE_ATTRIBUTE_ENCRYPTED},
     {IDC_FFA_ATTRDIRECTORY, FILE_ATTRIBUTE_DIRECTORY}};
 
-// the dark skin's GDI: FillRect, Rectangle with a null brush (its right and bottom edges left
-// out), MoveToEx/LineTo, Polygon, DrawText (DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX |
-// DT_END_ELLIPSIS, clipped to its rectangle)
 void Put(QImage& image, int x, int y, SalRgb c)
 {
     if (LogicalImageRect(image).contains(x, y))
@@ -79,7 +75,7 @@ void TextDark(QImage& image, const QtGdiText& font, const std::wstring& text, co
 {
     if (r.right <= r.left || r.bottom <= r.top || text.empty())
         return;
-    std::wstring escaped; // DT_NOPREFIX: every '&' a character
+    std::wstring escaped;
     for (wchar_t ch : text)
     {
         if (ch == L'&')
@@ -99,7 +95,7 @@ void TextDark(QImage& image, const QtGdiText& font, const std::wstring& text, co
     if (clip.isEmpty())
         return;
     QImage cell = CopyLogicalRect(image, clip);
-    const int y = r.top + (r.bottom - r.top) / 2 - font.Metrics().height / 2; // DT_VCENTER
+    const int y = r.top + (r.bottom - r.top) / 2 - font.Metrics().height / 2;
     font.DrawPlain(cell, r.left - clip.left(), y - clip.top(), plain, QColor(c.R, c.G, c.B));
     QPainter(&image).drawImage(clip.topLeft(), cell);
 }
@@ -110,7 +106,7 @@ FilterDarkRect DarkRectOf(const QRect& r)
 
 unsigned __int64 Number(const std::wstring& text)
 {
-    return StrToUInt64W(text.c_str(), static_cast<int>(text.size()), nullptr); // _wcstoui64 of the edit's text
+    return StrToUInt64W(text.c_str(), static_cast<int>(text.size()), nullptr);
 }
 }
 
@@ -134,8 +130,6 @@ QtAdvancedOptionsDialog::QtAdvancedOptionsDialog(const CLanguageCatalog& catalog
     for (std::uint32_t id : {IDC_FFA_FROM_TIME, IDC_FFA_TO_TIME})
         if (auto* picker = dynamic_cast<QtDialogDateTime*>(Control(id)))
             picker->SetFormat(time);
-    // WM_INITDIALOG: an up-down at each number's right (UDS_ALIGNRIGHT: the edit narrowed by its
-    // width, the up-down over the edit's border; 0 - 10000, the span from 1), right after it
     const struct
     {
         std::uint32_t edit, upDown;
@@ -162,7 +156,6 @@ QtAdvancedOptionsDialog::QtAdvancedOptionsDialog(const CLanguageCatalog& catalog
             return std::make_unique<QtDialogUpDown>(*this, item, buddyId, minimum, 10000);
         });
     }
-    // the units: the sizes' (bytes in the number's form, then KB ... EB), the span's
     for (std::uint32_t edit : {IDC_FFA_SIZEMIN_VALUE, IDC_FFA_SIZEMAX_VALUE, IDC_FFA_TIMEDURING_VALUE})
         if (QtDialogControl* e = Control(edit))
             e->SetText(L"1");
@@ -176,8 +169,6 @@ QtAdvancedOptionsDialog::QtAdvancedOptionsDialog(const CLanguageCatalog& catalog
 
 void QtAdvancedOptionsDialog::ApplyDarkSkin()
 {
-    // ApplyFilterDarkSkin: the section lines hidden (the dialog draws them), the others without
-    // their borders and edges, painted by the skin (filter.cpp's PaintFilterDark*)
     for (std::uint32_t id : SectionLines)
         if (QtDialogControl* line = Control(id))
             line->SetVisible(false);
@@ -187,8 +178,7 @@ void QtAdvancedOptionsDialog::ApplyDarkSkin()
     for (std::uint32_t id : {IDC_FFA_SIZEMIN_VALUE, IDC_FFA_SIZEMAX_VALUE, IDC_FFA_TIMEDURING_VALUE})
         if (QtDialogControl* edit = Control(id))
         {
-            // the edit paints itself, its frame outlined over it (PaintFilterDarkEditFrame)
-            edit->SetStyle(edit->Style() & ~0x00800000u); // WS_BORDER off
+            edit->SetStyle(edit->Style() & ~0x00800000u);
             edit->SetSkin([edit](QImage& client, bool focused) {
                 edit->Paint(client, focused);
                 OutlineDark(client, DarkRectOf(edit->Rect()), FilterDarkFrame);
@@ -197,7 +187,6 @@ void QtAdvancedOptionsDialog::ApplyDarkSkin()
     for (std::uint32_t id : {IDC_FFA_SIZEMIN_UPDOWN, IDC_FFA_SIZEMAX_UPDOWN, IDC_FFA_TIMEDURING_UPDOWN})
         if (QtDialogControl* upDown = Control(id))
             upDown->SetSkin([upDown, ink](QImage& client, bool) {
-                // PaintFilterDarkUpDown
                 const FilterDarkRect r = DarkRectOf(upDown->Rect());
                 FillDark(client, r, FilterDarkButton);
                 const int mid = (r.top + r.bottom) / 2;
@@ -212,7 +201,6 @@ void QtAdvancedOptionsDialog::ApplyDarkSkin()
     for (std::uint32_t id : {IDC_FFA_SIZEMIN_UNITS, IDC_FFA_SIZEMAX_UNITS, IDC_FFA_TIMEDURING_UNITS})
         if (QtDialogControl* combo = Control(id))
             combo->SetSkin([combo, ink, font, scroll](QImage& client, bool) {
-                // PaintFilterDarkCombo: the selected unit, the button with its line and arrow
                 const FilterDarkRect r = DarkRectOf(combo->Rect());
                 FillDark(client, r, DarkInputBackground);
                 const FilterDarkRect button = FilterDarkButtonRect(r, scroll);
@@ -230,8 +218,6 @@ void QtAdvancedOptionsDialog::ApplyDarkSkin()
     for (std::uint32_t id : {IDC_FFA_FROM_DATE, IDC_FFA_FROM_TIME, IDC_FFA_TO_DATE, IDC_FFA_TO_TIME})
         if (auto* picker = dynamic_cast<QtDialogDateTime*>(Control(id)))
             picker->SetSkin([this, picker, ink, font, scroll](QImage& client, bool) {
-                // PaintFilterDarkDateTime: the box and its check mark, the value, the button (the
-                // time's split for its arrows)
                 const FilterDarkRect r = DarkRectOf(picker->Rect());
                 FillDark(client, r, DarkInputBackground);
                 const FilterDarkRect button = FilterDarkButtonRect(r, scroll);
@@ -276,12 +262,6 @@ void QtAdvancedOptionsDialog::ApplyDarkSkin()
                     }
                 }
                 OutlineDark(client, r, FilterDarkFrame);
-                // the control's own children paint over the skin: DTS_SHOWNONE's check box (a
-                // BS_AUTOCHECKBOX at (2, 2), 13 x 13: the dialog's background, the style's glyph 2
-                // pixels in, clipped to the button) and the time's up-down (at the client's right less
-                // 14, 15 wide, as high as the client: the style's arrows in its halves, as the light
-                // picker's; never disabled with the control; the mode's ApplyEditLikeTheme outlining
-                // the window after)
                 const QtControlPainter& painter = Painter();
                 if (picker->ShowNone())
                 {
@@ -304,7 +284,6 @@ void QtAdvancedOptionsDialog::ApplyDarkSkin()
                     painter.StyledUpDownArrow(cell, QRect(local.left(), local.top() + half, local.width(), local.height() - half), false,
                                               QtButtonLook::Normal);
                     QPainter(&client).drawImage(shown.topLeft(), cell);
-                    // PaintDarkControlFrame: the window's outline, the picker's edge clipping it
                     const FilterDarkRect frame = DarkRectOf(window);
                     for (int x = frame.left; x < (std::min)(frame.right, r.right); x++)
                     {
@@ -326,7 +305,6 @@ void QtAdvancedOptionsDialog::PaintBackground(QImage& client) const
     QtDialogHost::PaintBackground(client);
     if (!Painter().Colors().dark)
         return;
-    // PaintFilterCriteriaDialogSectionLines: a line across each section line's rectangle, in its middle
     for (std::uint32_t id : SectionLines)
         if (const QtDialogControl* line = Control(id))
         {
@@ -345,7 +323,6 @@ std::wstring QtAdvancedOptionsDialog::String(std::uint32_t id) const
 
 void QtAdvancedOptionsDialog::FillUnits(std::uint32_t editId, std::uint32_t comboId, bool sizes)
 {
-    // FillUnits (EN_UPDATE): each unit's name in the number's singular or plural, the selection kept
     auto* combo = dynamic_cast<QtDialogListCombo*>(Control(comboId));
     const QtDialogControl* edit = Control(editId);
     if (combo == nullptr || edit == nullptr)
@@ -374,15 +351,14 @@ void QtAdvancedOptionsDialog::FillUnits(std::uint32_t editId, std::uint32_t comb
 
 void QtAdvancedOptionsDialog::TransferToControls()
 {
-    // Transfer, ttDataToWindow
-    for (const Attribute& a : Attributes) // AttributeCheckBox: indeterminate unless asked for
+    for (const Attribute& a : Attributes)
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(a.id)))
             box->SetCheckState((data_.AttributesMask & a.attribute) == 0 ? 2 : (data_.AttributesValue & a.attribute) != 0 ? 1 : 0);
     auto check = [this](std::uint32_t id, bool on) {
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             box->SetChecked(on);
     };
-    auto number = [this](std::uint32_t id, const CQuadWord& value) { // EM_LIMITTEXT 21
+    auto number = [this](std::uint32_t id, const CQuadWord& value) {
         if (QtDialogControl* edit = Control(id))
             edit->SetText(std::to_wstring(value.Value));
     };
@@ -405,7 +381,6 @@ void QtAdvancedOptionsDialog::TransferToControls()
     number(IDC_FFA_TIMEDURING_VALUE, data_.DuringTime);
     FillUnits(IDC_FFA_TIMEDURING_VALUE, IDC_FFA_TIMEDURING_UNITS, false);
     units(IDC_FFA_TIMEDURING_UNITS, data_.DuringTimeUnits);
-    // the pickers: From's and To's date and time, each used or "none"
     auto picker = [this](std::uint32_t id, unsigned __int64 local, int use) {
         SYSTEMTIME st{};
         SalFileTimeToSystemTime(reinterpret_cast<const FILETIME*>(&local), &st);
@@ -421,7 +396,6 @@ void QtAdvancedOptionsDialog::TransferToControls()
 
 void QtAdvancedOptionsDialog::ReadControls(SalFilterCriteria& data) const
 {
-    // Transfer, ttDataFromWindow
     for (const Attribute& a : Attributes)
         if (const auto* box = dynamic_cast<const QtDialogCheck*>(Control(a.id)))
         {
@@ -461,7 +435,6 @@ void QtAdvancedOptionsDialog::ReadControls(SalFilterCriteria& data) const
     data.TimeMode = checked(IDC_FFA_TIMEDURING) ? fctmDuring : checked(IDC_FFA_TIMEFROMTO) ? fctmFromTo : fctmIgnore;
     number(IDC_FFA_TIMEDURING_VALUE, data.DuringTime);
     data.DuringTimeUnits = static_cast<CFilterCriteriaTimeUnitsEnum>(units(IDC_FFA_TIMEDURING_UNITS));
-    // a date and its time put together (the time's when used, else midnight); 0 when that fails
     auto moment = [this](std::uint32_t dateId, std::uint32_t timeId, int& useDate, int& useTime, unsigned __int64& out) {
         SYSTEMTIME st{}, st2{};
         const auto* date = dynamic_cast<const QtDialogDateTime*>(Control(dateId));
@@ -475,7 +448,7 @@ void QtAdvancedOptionsDialog::ReadControls(SalFilterCriteria& data) const
         st.wSecond = useTime ? st2.wSecond : 0;
         st.wMilliseconds = 0;
         if (!SalSystemTimeToFileTime(&st, reinterpret_cast<FILETIME*>(&out)))
-            out = 0; // the validation's error
+            out = 0;
     };
     moment(IDC_FFA_FROM_DATE, IDC_FFA_FROM_TIME, data.UseFromDate, data.UseFromTime, data.From);
     moment(IDC_FFA_TO_DATE, IDC_FFA_TO_TIME, data.UseToDate, data.UseToTime, data.To);
@@ -483,8 +456,6 @@ void QtAdvancedOptionsDialog::ReadControls(SalFilterCriteria& data) const
 
 void QtAdvancedOptionsDialog::EnableControls()
 {
-    // EnableControls: the sizes' numbers, up-downs and units by their boxes; a size asked for makes
-    // Directory indeterminate and disabled; the span's by its radio button
     auto checked = [this](std::uint32_t id) {
         const auto* box = dynamic_cast<const QtDialogCheck*>(Control(id));
         return box != nullptr && box->Checked();
@@ -505,7 +476,6 @@ void QtAdvancedOptionsDialog::EnableControls()
     const bool during = checked(IDC_FFA_TIMEDURING);
     for (std::uint32_t id : {IDC_FFA_TIMEDURING_VALUE, IDC_FFA_TIMEDURING_UPDOWN, IDC_FFA_TIMEDURING_UNITS})
         enable(id, during);
-    // from - to: the dates by the radio button; a time only while its date is used (else "none")
     const bool fromTo = checked(IDC_FFA_TIMEFROMTO);
     for (const auto& [dateId, timeId] : {std::pair<std::uint32_t, std::uint32_t>{IDC_FFA_FROM_DATE, IDC_FFA_FROM_TIME},
                                           std::pair<std::uint32_t, std::uint32_t>{IDC_FFA_TO_DATE, IDC_FFA_TO_TIME}})
@@ -522,7 +492,6 @@ void QtAdvancedOptionsDialog::EnableControls()
         }
         enable(timeId, used);
     }
-    // a control the change disabled while it had the focus: the focus to the first size's box
     const int focus = FocusIndex();
     if (focus >= 0 && focus < static_cast<int>(Layout().controls.size()) && Layout().controls[focus].control != nullptr)
         if (const QtDialogControl* focused = Control(Layout().controls[focus].control->Id); focused != nullptr && !focused->Enabled())
@@ -531,7 +500,7 @@ void QtAdvancedOptionsDialog::EnableControls()
 
 void QtAdvancedOptionsDialog::Clicked(std::uint32_t)
 {
-    EnableControls(); // BN_CLICKED
+    EnableControls();
 }
 
 void QtAdvancedOptionsDialog::EditUpdated(std::uint32_t id)
@@ -546,7 +515,7 @@ void QtAdvancedOptionsDialog::EditUpdated(std::uint32_t id)
 
 void QtAdvancedOptionsDialog::Command(std::uint32_t id)
 {
-    if (id == IDC_FFA_DEFAULTVALS) // Reset: the defaults, everything shown again
+    if (id == IDC_FFA_DEFAULTVALS)
     {
         data_.Reset();
         TransferToControls();
@@ -558,8 +527,6 @@ void QtAdvancedOptionsDialog::Command(std::uint32_t id)
 
 bool QtAdvancedOptionsDialog::Validate()
 {
-    // Validate on a copy: a size beyond 16 EB in its unit, a maximum below the minimum, a span of
-    // less than one or beyond its limit - the error, then the number
     SalFilterCriteria data = data_;
     ReadControls(data);
     auto fail = [this](std::uint32_t textId, std::uint32_t focusId) {
@@ -597,7 +564,7 @@ bool QtAdvancedOptionsDialog::Validate()
         MaxTimeForUnits(&most, data.DuringTimeUnits);
         if (data.DuringTime.Value > most)
             return fail(IDS_TIME_MAX, IDC_FFA_TIMEDURING_VALUE);
-        data.PrepareForTest(); // the span back reaches an existing date
+        data.PrepareForTest();
         if (!data.PreparedMinTime())
             return fail(IDS_INVALIDDATE, IDC_FFA_TIMEDURING_VALUE);
     }

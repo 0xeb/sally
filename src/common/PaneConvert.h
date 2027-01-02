@@ -1,15 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Convert on a panel's items, toolkit-neutral: the plan native's CFilesWindow::Convert has BuildScriptMain
-// make (atConvert, atRecursiveConvert: every selected file whose name the mask takes, with "Include
-// subdirectories" the files at every depth of the selected folders, a folder without it left alone), the
-// bytes DoConvert writes (each byte through the code table, the line ends rewritten, a CR LF split
-// between two reads kept as one), and one file's conversion through a temporary "cnv*.tmp" in its folder
-// that then replaces it, keeping its times, attributes, permissions and streams; the original is there until then. The questions (Retry, Skip, Skip All,
-// Cancel) and the progress window are the caller's.
+#pragma once
 
 #include "ByteTextConversion.h"
 #include "ConvertedFileReplacement.h"
@@ -24,7 +17,6 @@
 #include <utility>
 #include <vector>
 
-// CConvertFilesDlg's EOFType: 0 no change, 1 CR LF, 2 LF, 3 CR
 enum class PaneConvertEol
 {
     None = 0,
@@ -43,8 +35,6 @@ inline PaneConvertTable PaneConvertIdentity()
     return t;
 }
 
-// DoConvert's loop over one read: 'in' through 'table' appended to 'out' (the converter native's workers use).
-// 'previousWasCr' carries a CR that ended the previous read: only the very next byte may complete its CR LF.
 inline void PaneConvertBytes(const std::uint8_t* in, size_t count, const PaneConvertTable& table, PaneConvertEol eol,
                              bool& previousWasCr, std::string& out)
 {
@@ -56,7 +46,6 @@ inline void PaneConvertBytes(const std::uint8_t* in, size_t count, const PaneCon
     out.resize(before + written);
 }
 
-// One selected item of the panel: its name, a folder or not
 struct PaneConvertItem
 {
     std::wstring name;
@@ -65,13 +54,10 @@ struct PaneConvertItem
 
 enum class PaneConvertBuild
 {
-    Done,    // the plan made (it may hold no file: "There is no file that matches...")
-    Stopped, // the hooks stopped it (Esc in the wait window)
+    Done,
+    Stopped,
 };
 
-// The files to convert (PaneCopyStep::Convert, the file and its size and attributes) for 'items' of
-// 'folder', in native's order: the selected items in turn, a folder's entries as listed, every name matched
-// by 'masks' (the bare name); folders themselves are never converted, nor a link to a folder entered.
 inline PaneConvertBuild PaneConvertPlan(PathFlavor flavor, IFileSystem& fs, const std::wstring& folder,
                                         const std::vector<PaneConvertItem>& items, bool subDirs,
                                         const std::function<bool(const std::wstring& name)>& masks,
@@ -117,7 +103,7 @@ inline PaneConvertBuild PaneConvertPlan(PathFlavor flavor, IFileSystem& fs, cons
             return PaneConvertBuild::Stopped;
         if (!item.folder)
             addFile(folder, item.name);
-        else if (subDirs) // without it a selected folder is left alone
+        else if (subDirs)
         {
             const std::wstring path = PathJoin(flavor, folder, item.name);
             const DWORD a = fs.GetFileAttributes(path.c_str());
@@ -130,22 +116,18 @@ inline PaneConvertBuild PaneConvertPlan(PathFlavor flavor, IFileSystem& fs, cons
     return PaneConvertBuild::Done;
 }
 
-// Where one file's conversion stopped (DoConvert's questions): the caption's text id is the caller's
 enum class PaneConvertStage
 {
     Done,
-    InvalidName,  // a name ending in a space or a dot: "Error Opening File", ERROR_INVALID_NAME
-    Open,         // IDS_ERROROPENINGFILE (the file)
-    CreateTemp,   // IDS_ERRORCREATINGTMPFILE (the temporary file, "cnv0000.tmp" when none was made)
-    Read,         // IDS_ERRORREADINGFILE (the file)
-    Write,        // IDS_ERRORWRITINGFILE (the temporary file)
-    Move,         // the cannot-move question ('replacement': retried or stopped; the original is kept)
+    InvalidName,
+    Open,
+    CreateTemp,
+    Read,
+    Write,
+    Move,
     Cancelled,
 };
 
-// The temporary file taking the original's place. On Windows the shared safe replacement (ConvertedFileReplacement.h:
-// a backup until it is done, the times, attributes, permissions and streams kept); elsewhere a rename replaces the
-// file in one step. Dropped unfinished, it removes the temporary file and leaves the original.
 class PaneConvertReplacement
 {
 public:
@@ -160,7 +142,6 @@ public:
     PaneConvertReplacement(const PaneConvertReplacement&) = delete;
     PaneConvertReplacement& operator=(const PaneConvertReplacement&) = delete;
 
-    // One attempt (also the question's Retry): true when the file is replaced
     bool Advance()
     {
         if (safe_)
@@ -175,10 +156,8 @@ public:
     }
     std::wstring From() const { return safe_ ? safe_->From() : temp_; }
     DWORD Error() const { return safe_ ? safe_->Error() : error_; }
-    bool Recovery() const { return safe_ && safe_->Recovery(); } // asked also after Skip All
+    bool Recovery() const { return safe_ && safe_->Recovery(); }
 
-    // Skip or Cancel: the temporary file removed. False when the operation must not go on (the original could not be
-    // put back). 'Retained': the files left behind, for the caller to name
     bool Stop(bool skip)
     {
         if (finished_)
@@ -208,12 +187,10 @@ struct PaneConvertResult
 {
     PaneConvertStage stage = PaneConvertStage::Done;
     DWORD error = 0;
-    std::wstring path;                                   // the name the question shows
-    std::shared_ptr<PaneConvertReplacement> replacement; // stage Move: to retry or stop
+    std::wstring path;
+    std::shared_ptr<PaneConvertReplacement> replacement;
 };
 
-// The hooks a conversion calls: the bytes done (the progress), whether to stop, and the platform's own
-// touches on the temporary file before it replaces the original (Linux: the source's permission bits)
 struct PaneConvertHooks
 {
     std::function<void(std::uint64_t done)> progress;
@@ -221,7 +198,6 @@ struct PaneConvertHooks
     std::function<void(const std::wstring& source, const std::wstring& temp)> keepMode;
 };
 
-// FileNameIsInvalidW(name, TRUE): a name that ends in a space or a dot
 inline bool PaneConvertNameInvalid(PathFlavor flavor, const std::wstring& path)
 {
     if (flavor != PathFlavor::Windows || path.empty())
@@ -229,7 +205,6 @@ inline bool PaneConvertNameInvalid(PathFlavor flavor, const std::wstring& path)
     return path.back() == L' ' || path.back() == L'.';
 }
 
-// One attempt at the last step (a retry's too): Done, or Move with the question's name and error
 inline PaneConvertResult PaneConvertReplace(const std::shared_ptr<PaneConvertReplacement>& replacement)
 {
     PaneConvertResult r;
@@ -242,9 +217,6 @@ inline PaneConvertResult PaneConvertReplace(const std::shared_ptr<PaneConvertRep
     return r;
 }
 
-// DoConvert for one file: read in 320 KB pieces, converted into a new temporary file of its folder, which then
-// replaces it. Every stage but Done leaves the original as it was; the temporary file is removed, except after Move,
-// whose 'replacement' still holds it.
 inline PaneConvertResult PaneConvertFile(PathFlavor flavor, IFileSystem& fs, const std::wstring& path, const PaneConvertTable& table,
                                          PaneConvertEol eol, const PaneConvertHooks& hooks = PaneConvertHooks())
 {
@@ -264,7 +236,6 @@ inline PaneConvertResult PaneConvertFile(PathFlavor flavor, IFileSystem& fs, con
         r.error = SalGetLastError();
         return r;
     }
-    // what the converted file keeps, taken before reading (which may change the access time)
     sally::conversion::FileMetadata metadata;
     const FileResult captured = flavor == PathFlavor::Windows
                                     ? sally::conversion::CaptureMetadata(fs, source, path, metadata)
@@ -276,7 +247,6 @@ inline PaneConvertResult PaneConvertFile(PathFlavor flavor, IFileSystem& fs, con
         r.error = captured.errorCode;
         return r;
     }
-    // SalGetTempFileNameW(folder, "cnv"): a new file "cnvXXXX.tmp" beside the source
     const wchar_t sep = PathSeparator(flavor);
     const size_t slash = path.rfind(sep);
     const std::wstring folder = slash == std::wstring::npos ? std::wstring() : path.substr(0, slash);
@@ -319,7 +289,7 @@ inline PaneConvertResult PaneConvertFile(PathFlavor flavor, IFileSystem& fs, con
         r.path = shown;
         return r;
     };
-    constexpr DWORD OperationBuffer = 32768 * 10; // OPERATION_BUFFER
+    constexpr DWORD OperationBuffer = 32768 * 10;
     std::vector<std::uint8_t> buffer(OperationBuffer);
     std::string out;
     bool crlfBreak = false;

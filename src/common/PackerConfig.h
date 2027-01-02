@@ -2,10 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// The custom packers' list and one entry's registry layout, shared by native Sally (packers.cpp CPackerConfig)
-// and the Qt frontend: the value names, the list's add/move/delete/set with its preferred entry, and one entry's
-// Save/Load over IRegistry. The configuration version and the extension's lowercasing come from the caller.
-
 #pragma once
 
 #include "CommandLinePathText.h"
@@ -22,31 +18,26 @@
 
 namespace sally::packers
 {
-// the registry value names of a custom packer/unpacker key
 inline constexpr const wchar_t* PackerValueTitle = L"Title";
 inline constexpr const wchar_t* PackerValueExt = L"Ext";
 inline constexpr const wchar_t* PackerValueType = L"Type";
 inline constexpr const wchar_t* PackerValueSupportLongNames = L"Support Long Names";
 inline constexpr const wchar_t* PackerValueNeedANSIList = L"Need ANSI List";
-// custom packers only
 inline constexpr const wchar_t* PackerValueCopyCommand = L"Copy Command";
 inline constexpr const wchar_t* PackerValueCopyArguments = L"Copy Arguments";
 inline constexpr const wchar_t* PackerValueSupportMove = L"Support Move";
 inline constexpr const wchar_t* PackerValueMoveCommand = L"Move Command";
 inline constexpr const wchar_t* PackerValueMoveArguments = L"Move Arguments";
-// custom unpackers only
 inline constexpr const wchar_t* UnpackerValueExtractCommand = L"Extract Command";
 inline constexpr const wchar_t* UnpackerValueExtractArguments = L"Extract Arguments";
 
-// an external packer's type (native CUSTOMPACKER_EXTERNAL); configurations before version 6 used 1 instead
 inline constexpr int PackerTypeExternal = 0;
 inline constexpr int PackerTypeExternalOld = 1;
-// the version that reads every value as it is now (no old types, no extension lowercasing)
 inline constexpr int PackerConfigVersionCurrent = 44;
 
 struct PackerEntry
 {
-    int type = 1; // native's Empty(): neither old nor external
+    int type = 1;
     bool oldType = false;
     std::wstring title;
     std::wstring ext;
@@ -70,7 +61,6 @@ struct PackerEntry
         return true;
     }
 
-    // native SetPacker: the commands are kept only for an external packer and the move ones only with Support Move
     static PackerEntry Filled(const PackerEntry& src, bool old)
     {
         PackerEntry e;
@@ -95,15 +85,14 @@ struct PackerEntry
     }
 };
 
-// an external unpacker's type (native CUSTOMUNPACKER_EXTERNAL); before version 6 it was 1
 inline constexpr int UnpackerTypeExternal = 0;
 
 struct UnpackerEntry
 {
-    int type = 1; // native's Empty(): neither old nor external
+    int type = 1;
     bool oldType = false;
     std::wstring title;
-    std::wstring ext; // masks separated by semicolons
+    std::wstring ext;
     bool supportLongNames = false;
     bool needANSIListFile = false;
     std::wstring cmdExecExtract;
@@ -119,7 +108,6 @@ struct UnpackerEntry
         return true;
     }
 
-    // native SetUnpacker: the commands are kept only for an external unpacker
     static UnpackerEntry Filled(const UnpackerEntry& src, bool old)
     {
         UnpackerEntry e;
@@ -138,7 +126,6 @@ struct UnpackerEntry
     }
 };
 
-// the packers' or unpackers' list and its preferred entry (native CPackerConfig / CUnpackerConfig)
 template <class Entry>
 struct EntryList
 {
@@ -147,7 +134,6 @@ struct EntryList
 
     int Count() const { return static_cast<int>(items.size()); }
 
-    // a new empty entry at the end, or first (the preferred index then follows its entry)
     int Add(bool toFirst)
     {
         if (toFirst)
@@ -161,7 +147,6 @@ struct EntryList
         return Count() - 1;
     }
 
-    // the entry at src moves to dst, the ones between shift by one
     void Move(int src, int dst)
     {
         Entry tmp = std::move(items[src]);
@@ -179,43 +164,71 @@ struct EntryList
         if (preferred >= 0 && preferred < Count())
         {
             if (index < preferred)
-                preferred--; // the same entry
+                preferred--;
             else if (index == preferred)
-                preferred = -1; // the preferred entry is gone
+                preferred = -1;
         }
         items.erase(items.begin() + index);
     }
 
-    // fills the entry at index (Entry::Filled keeps what native's Set keeps); an invalid entry is deleted and the
-    // call fails; with no preferred entry the last one becomes it
     bool Set(int index, const Entry& src, bool old)
     {
         items[index] = Entry::Filled(src, old);
         if (items[index].IsValid())
         {
             if (preferred == -1)
-                preferred = Count() - 1;
+                preferred = index;
             return true;
         }
-        items.erase(items.begin() + index); // native removes it without touching the preferred index
+        items.erase(items.begin() + index);
         return false;
     }
 
-    // stores an in-progress dialog entry without deleting an incomplete row (original Open Salamander zip.h:364
-    // checked pointer allocation == NULL, not .empty(), so a new row survives until Validate checks it on OK)
     void Store(int index, const Entry& src, bool old)
     {
         items[index] = Entry::Filled(src, old);
         if (preferred == -1)
-            preferred = Count() - 1;
+            preferred = index;
     }
 };
 
 using PackerList = EntryList<PackerEntry>;
 using UnpackerList = EntryList<UnpackerEntry>;
 
-// writes one entry into its key: Type, Title, Ext; an external one also its options and copy command, and the
-// move command only with Support Move
+inline void SelectPreferredPacker(PackerList& list, bool preferZip = false)
+{
+    if (!preferZip && list.preferred >= 0 && list.preferred < list.Count())
+        return;
+    for (int i = 0; i < list.Count(); ++i)
+    {
+        const PackerEntry& e = list.items[static_cast<size_t>(i)];
+        if (!e.IsExternal() && e.ext.size() == 3 &&
+            (e.ext[0] == L'z' || e.ext[0] == L'Z') &&
+            (e.ext[1] == L'i' || e.ext[1] == L'I') &&
+            (e.ext[2] == L'p' || e.ext[2] == L'P'))
+        {
+            list.preferred = i;
+            return;
+        }
+    }
+    if (list.preferred < 0 || list.preferred >= list.Count())
+        list.preferred = list.Count() > 0 ? 0 : -1;
+}
+
+inline bool IsRetiredExternalArchiverCommand(const std::wstring& cmd)
+{
+    static constexpr const wchar_t* Retired[] = {
+        L"$(Jar16bitExecutable)", L"$(Rar16bitExecutable)", L"$(Arj16bitExecutable)",
+        L"$(Ace16bitExecutable)", L"$(Lha16bitExecutable)", L"$(UC216bitExecutable)",
+        L"$(Zip32bitExecutable)", L"$(Zip16bitExecutable)", L"$(Unzip16bitExecutable)",
+        L"jar16",                 L"lha",                   L"uc",
+        L"pkzip25",               L"pkzip",                 L"pkunzip"};
+    for (const wchar_t* candidate : Retired)
+        if (cmd == candidate)
+            return true;
+    return false;
+}
+
 inline bool SavePacker(IRegistry& reg, HKEY key, const PackerEntry& e)
 {
     bool ok = reg.SetDWord(key, PackerValueType, static_cast<DWORD>(e.type)).success;
@@ -237,8 +250,6 @@ inline bool SavePacker(IRegistry& reg, HKEY key, const PackerEntry& e)
     return ok;
 }
 
-// reads one entry from its key and appends it to the list; configVersion is the stored configuration's version
-// (before 6: old types; before 44: the extension is lowercased with lowerCase)
 inline bool LoadPacker(IRegistry& reg, HKEY key, int configVersion,
                        const std::function<void(std::wstring&)>& lowerCase, PackerList& list)
 {
@@ -253,7 +264,7 @@ inline bool LoadPacker(IRegistry& reg, HKEY key, int configVersion,
     {
         ok = ok && reg.GetDWord(key, PackerValueSupportLongNames, supLong).success;
         if (ok && !reg.GetDWord(key, PackerValueNeedANSIList, needANSI).success)
-            needANSI = 0; // older versions don't have it
+            needANSI = 0;
         ok = ok && reg.GetString(key, PackerValueCopyCommand, e.cmdExecCopy).success;
         ok = ok && reg.GetString(key, PackerValueCopyArguments, e.cmdArgsCopy).success;
         ok = ok && reg.GetDWord(key, PackerValueSupportMove, supMove).success;
@@ -274,7 +285,6 @@ inline bool LoadPacker(IRegistry& reg, HKEY key, int configVersion,
     return list.Set(list.Add(false), e, old);
 }
 
-// writes one unpacker into its key: Type, Title, Ext; an external one also its options and extract command
 inline bool SaveUnpacker(IRegistry& reg, HKEY key, const UnpackerEntry& e)
 {
     bool ok = reg.SetDWord(key, PackerValueType, static_cast<DWORD>(e.type)).success;
@@ -290,7 +300,6 @@ inline bool SaveUnpacker(IRegistry& reg, HKEY key, const UnpackerEntry& e)
     return ok;
 }
 
-// reads one unpacker from its key and appends it to the list (Need ANSI List optional, read first as native does)
 inline bool LoadUnpacker(IRegistry& reg, HKEY key, int configVersion,
                          const std::function<void(std::wstring&)>& lowerCase, UnpackerList& list)
 {
@@ -304,7 +313,7 @@ inline bool LoadUnpacker(IRegistry& reg, HKEY key, int configVersion,
     if (ok && (old ? type == PackerTypeExternalOld : type == UnpackerTypeExternal))
     {
         if (!reg.GetDWord(key, PackerValueNeedANSIList, needANSI).success)
-            needANSI = 0; // older versions don't have it
+            needANSI = 0;
         ok = ok && reg.GetDWord(key, PackerValueSupportLongNames, supLong).success;
         ok = ok && reg.GetString(key, UnpackerValueExtractCommand, e.cmdExecExtract).success;
         ok = ok && reg.GetString(key, UnpackerValueExtractArguments, e.cmdArgsExtract).success;
@@ -319,22 +328,15 @@ inline bool LoadUnpacker(IRegistry& reg, HKEY key, int configVersion,
     return list.Set(list.Add(false), e, old);
 }
 
-// ---- the lists in the configuration (main_window_config_persistence.cpp: SaveConfig 1602-1659, LoadConfig
-// 2824-2876) ----------------------------------------------------------------------------------------------------
-
-// "Packers & Unpackers\Custom Packers" and "...\Custom Unpackers" (:883-884) and the preferred entry's value (:889)
 inline constexpr const wchar_t* PackAndUnpackKey = L"Packers & Unpackers";
 inline constexpr const wchar_t* CustomPackersKey = L"Custom Packers";
 inline constexpr const wchar_t* CustomUnpackersKey = L"Custom Unpackers";
-inline constexpr const wchar_t* PreferredValue = L"Preffered"; // native's spelling, kept in every configuration
-// the Pack and Unpack dialogs' options beside the lists (:888, :890)
+inline constexpr const wchar_t* PreferredValue = L"Preffered";
 inline constexpr const wchar_t* UseAnotherPanelValue = L"Use Another Panel";
 inline constexpr const wchar_t* UseSubdirNameByArchiveValue = L"Use Subdir Name By Archive";
 
 namespace packer_detail
 {
-// LoadConfig: the entries "1", "2", ... until one is missing (each through Load), then "Preffered" when there;
-// none when the key is not there (the defaults stay)
 template <class List, class LoadOne>
 std::optional<List> ReadList(IRegistry& reg, HKEY root, const wchar_t* name, LoadOne loadOne)
 {
@@ -361,9 +363,6 @@ std::optional<List> ReadList(IRegistry& reg, HKEY root, const wchar_t* name, Loa
     return list;
 }
 
-// SaveConfig: the entries emptied (ClearKey) and written under "1", "2", ... (each through Save, stopping at the
-// first key that cannot be made), then "Preffered" as GetPreferedPacker gives it (-1 past the end); the key's other
-// values (the Pack and Unpack dialogs' options) are left as they are
 template <class List, class SaveOne>
 void WriteList(IRegistry& reg, HKEY root, const wchar_t* name, const List& list, SaveOne saveOne)
 {
@@ -390,10 +389,8 @@ void WriteList(IRegistry& reg, HKEY root, const wchar_t* name, const List& list,
     reg.SetDWord(key, PreferredValue, static_cast<DWORD>(preferred));
     reg.CloseKey(key);
 }
-} // namespace packer_detail
+}
 
-// the stored lists as they are (the caller then runs UpgradePackers/UpgradeUnpackers with the stored version, as
-// LoadConfig runs AddDefault(ConfigVersion) after reading them)
 inline std::optional<PackerList> SalReadCustomPackers(IRegistry& reg, HKEY root, int configVersion,
                                                       const std::function<void(std::wstring&)>& lowerCase)
 {
@@ -422,7 +419,6 @@ inline void SalWriteCustomUnpackers(IRegistry& reg, HKEY root, const UnpackerLis
                              [&](HKEY item, const UnpackerEntry& e) { SaveUnpacker(reg, item, e); });
 }
 
-// Pack and Unpack dialogs' options beside the custom lists (main_window_config_persistence.cpp:1621-1622, 1652-1655)
 inline void SalWritePackUnpackOptions(IRegistry& reg, HKEY root, bool anotherPanelForPack, bool anotherPanelForUnpack,
                                       bool subdirByArchive)
 {
@@ -444,9 +440,6 @@ inline void SalWritePackUnpackOptions(IRegistry& reg, HKEY root, bool anotherPan
     reg.CloseKey(pack);
 }
 
-// ---- the defaults and the version-staged upgrades (native CPackerConfig::AddDefault) ----------------------------
-
-// an executable's old name and the variable that replaced it (1.6b6)
 struct ExeVariable
 {
     const wchar_t* exe;
@@ -455,21 +448,11 @@ struct ExeVariable
 
 inline constexpr ExeVariable ExeVariables[] = {
     {L"jar32", L"$(Jar32bitExecutable)"},
-    {L"jar16", L"$(Jar16bitExecutable)"},
     {L"rar", L"$(Rar32bitExecutable)"},
     {L"arj32", L"$(Arj32bitExecutable)"},
-    {L"arj", L"$(Arj16bitExecutable)"},
     {L"ace32", L"$(Ace32bitExecutable)"},
-    {L"ace", L"$(Ace16bitExecutable)"},
-    {L"lha", L"$(Lha16bitExecutable)"},
-    {L"uc", L"$(UC216bitExecutable)"},
-    {L"pkzip25", L"$(Zip32bitExecutable)"},
-    {L"pkzip", L"$(Zip16bitExecutable)"},
-    {L"pkunzip", L"$(Unzip16bitExecutable)"},
     {nullptr, nullptr}};
 
-// the archivers' program variables offered by the arrow beside a custom packer's or unpacker's Command
-// (pack_format_config.cpp CmdCustomPackers: the menu text's string id and the variable's name, in the menu's order)
 struct PackerProgram
 {
     int textId;
@@ -477,26 +460,19 @@ struct PackerProgram
 };
 
 inline constexpr PackerProgram PackerPrograms[] = {
-    {IDS_PACK_EXE_JAR32, L"Jar32bitExecutable"}, {IDS_PACK_EXE_JAR16, L"Jar16bitExecutable"},
-    {IDS_PACK_EXE_RAR32, L"Rar32bitExecutable"}, {IDS_PACK_EXE_RAR16, L"Rar16bitExecutable"},
-    {IDS_PACK_EXE_ARJ32, L"Arj32bitExecutable"}, {IDS_PACK_EXE_ARJ16, L"Arj16bitExecutable"},
-    {IDS_PACK_EXE_ACE32, L"Ace32bitExecutable"}, {IDS_PACK_EXE_ACE16, L"Ace16bitExecutable"},
-    {IDS_PACK_EXE_LHA16, L"Lha16bitExecutable"}, {IDS_PACK_EXE_UC216, L"UC216bitExecutable"},
-    {IDS_PACK_EXE_ZIP32, L"Zip32bitExecutable"}, {IDS_PACK_EXE_ZIP16, L"Zip16bitExecutable"},
-    {IDS_PACK_EXE_UZP16, L"Unzip16bitExecutable"}};
+    {IDS_PACK_EXE_JAR32, L"Jar32bitExecutable"},
+    {IDS_PACK_EXE_RAR32, L"Rar32bitExecutable"},
+    {IDS_PACK_EXE_ARJ32, L"Arj32bitExecutable"},
+    {IDS_PACK_EXE_ACE32, L"Ace32bitExecutable"}};
 
-// the archive and list-file variables offered by the arrows beside a custom packer's or unpacker's Arguments
-// (pack_format_config.cpp ArgsCustomPackers: textId == 0 marks the separator)
 inline constexpr PackerProgram PackerArguments[] = {
     {IDS_PACK_ARC_NAME, L"ArchiveFullName"},       {IDS_PACK_ARC_FILE, L"ArchiveFileName"},
     {IDS_PACK_ARC_PATH, L"ArchivePath"},           {IDS_PACK_LST_NAME, L"ListFullName"},
     {0, nullptr},                                  {IDS_PACK_ARC_DOSNAME, L"ArchiveDOSFullName"},
     {IDS_PACK_ARC_DOSFILE, L"ArchiveDOSFileName"}, {IDS_PACK_LST_DOSNAME, L"ListDOSFullName"}};
 
-// the order in which the custom packers/unpackers were historically added
-inline constexpr int DefaultOrder[] = {0, 1, 9, 10, 2, 3, 4, 11, 5, 6, 7, 8};
+inline constexpr int DefaultOrder[] = {0, 1, 2, 3};
 
-// one external packer of the defaults; [1] is its 1440 KB volume variant (none when CopyArgs[1] is null)
 struct DefaultPacker
 {
     const wchar_t* CopyArgs[2];
@@ -509,7 +485,6 @@ struct DefaultPacker
 };
 
 inline constexpr DefaultPacker DefaultPackers[] = {
-    // JAR32
     {{L"a \"$(ArchiveFullName)\" !\"$(ListFullName)\"", L"a -v1440 \"$(ArchiveFullName)\" !\"$(ListFullName)\""},
      {L"m \"$(ArchiveFullName)\" !\"$(ListFullName)\"", L"m -v1440 \"$(ArchiveFullName)\" !\"$(ListFullName)\""},
      {IDS_DP_JAR_E, IDS_DP_JARV_E},
@@ -517,7 +492,6 @@ inline constexpr DefaultPacker DefaultPackers[] = {
      1,
      0,
      L"jar32"},
-    // RAR32 (since RAR 5.0 the -scol switch is needed, 4.20 is fine with it)
     {{L"a -scol \"$(ArchiveFullName)\" @\"$(ListFullName)\"", L"a -scol -v1440 \"$(ArchiveFullName)\" @\"$(ListFullName)\""},
      {L"m -scol \"$(ArchiveFullName)\" @\"$(ListFullName)\"", L"m -scol -v1440 \"$(ArchiveFullName)\" @\"$(ListFullName)\""},
      {IDS_DP_RAR_E, IDS_DP_RARV_E},
@@ -525,63 +499,6 @@ inline constexpr DefaultPacker DefaultPackers[] = {
      1,
      0,
      L"rar"},
-    // ARJ16
-    {{L"a -pa $(ArchiveDOSFullName) !$(ListDOSFullName)", L"a -pav1440 $(ArchiveDOSFullName) !$(ListDOSFullName)"},
-     {L"m -pa $(ArchiveDOSFullName) !$(ListDOSFullName)", L"m -pav1440 $(ArchiveDOSFullName) !$(ListDOSFullName)"},
-     {IDS_DP_ARJ16_E, IDS_DP_ARJ16V_E},
-     L"arj",
-     0,
-     0,
-     L"arj"},
-    // LZH
-    {{L"a -m -p -a -l1 -x1 -c $(ArchiveDOSFullName) @$(ListDOSFullName)", nullptr},
-     {L"m -m -p -a -l1 -x1 -c $(ArchiveDOSFullName) @$(ListDOSFullName)", nullptr},
-     {IDS_DP_LHA_E, -1},
-     L"lzh",
-     0,
-     0,
-     L"lha"},
-    // UC2
-    {{L"A !SYSHID=ON ##\\ $(ArchiveDOSFullName) @$(ListDOSFullName)", nullptr},
-     {L"AM !SYSHID=ON ##\\ $(ArchiveDOSFullName) @$(ListDOSFullName)", nullptr},
-     {IDS_DP_UC2_E, -1},
-     L"uc2",
-     0,
-     0,
-     L"uc"},
-    // JAR16
-    {{L"a $(ArchiveDOSFullName) !$(ListDOSFullName)", L"a -v1440 $(ArchiveDOSFullName) !$(ListDOSFullName)"},
-     {L"m $(ArchiveDOSFullName) !$(ListDOSFullName)", L"m -v1440 $(ArchiveDOSFullName) !$(ListDOSFullName)"},
-     {IDS_DP_JAR16_E, IDS_DP_JAR16V_E},
-     L"j",
-     0,
-     0,
-     L"jar16"},
-    // RAR16
-    {{L"a $(ArchiveDOSFullName) @$(ListDOSFullName)", L"a -v1440 $(ArchiveDOSFullName) @$(ListDOSFullName)"},
-     {L"m $(ArchiveDOSFullName) @$(ListDOSFullName)", L"m -v1440 $(ArchiveDOSFullName) @$(ListDOSFullName)"},
-     {IDS_DP_RAR16_E, IDS_DP_RAR16V_E},
-     L"rar",
-     0,
-     0,
-     L"rar"},
-    // ZIP32
-    {{L"-add -nozipextension -path -attr \"$(ArchiveFullName)\" @\"$(ListFullName)\"", nullptr},
-     {L"-add -nozipextension -move -path -attr \"$(ArchiveFullName)\" @\"$(ListFullName)\"", nullptr},
-     {IDS_DP_ZIP32_E, -1},
-     L"zip",
-     1,
-     1,
-     L"pkzip25"},
-    // ZIP16
-    {{L"-P -whs $(ArchiveDOSFullName) @$(ListDOSFullName)", nullptr},
-     {L"-m -P -whs $(ArchiveDOSFullName) @$(ListDOSFullName)", nullptr},
-     {IDS_DP_ZIP16_E, -1},
-     L"zip",
-     0,
-     0,
-     L"pkzip"},
-    // ARJ32
     {{L"a -pa \"$(ArchiveFullName)\" !\"$(ListFullName)\"", L"a -pav1440 \"$(ArchiveFullName)\" !\"$(ListFullName)\""},
      {L"m -pa \"$(ArchiveFullName)\" !\"$(ListFullName)\"", L"m -pav1440 \"$(ArchiveFullName)\" !\"$(ListFullName)\""},
      {IDS_DP_ARJ32_E, IDS_DP_ARJ32V_E},
@@ -589,7 +506,6 @@ inline constexpr DefaultPacker DefaultPackers[] = {
      1,
      0,
      L"arj32"},
-    // ACE32
     {{L"a \"$(ArchiveFullName)\" @\"$(ListFullName)\"", L"a -v1440 \"$(ArchiveFullName)\" @\"$(ListFullName)\""},
      {L"m \"$(ArchiveFullName)\" @\"$(ListFullName)\"", L"m -v1440 \"$(ArchiveFullName)\" @\"$(ListFullName)\""},
      {IDS_DP_ACE_E, IDS_DP_ACEV_E},
@@ -597,17 +513,8 @@ inline constexpr DefaultPacker DefaultPackers[] = {
      1,
      1,
      L"ace32"},
-    // ACE16
-    {{L"a $(ArchiveDOSFullName) @$(ListDOSFullName)", L"a -v1440 $(ArchiveDOSFullName) @$(ListDOSFullName)"},
-     {L"m $(ArchiveDOSFullName) @$(ListDOSFullName)", L"m -v1440 $(ArchiveDOSFullName) @$(ListDOSFullName)"},
-     {IDS_DP_ACE16_E, IDS_DP_ACE16V_E},
-     L"ace",
-     0,
-     0,
-     L"ace"},
 };
 
-// one external unpacker of the defaults
 struct DefaultUnpacker
 {
     const wchar_t* Args;
@@ -619,36 +526,14 @@ struct DefaultUnpacker
 };
 
 inline constexpr DefaultUnpacker DefaultUnpackers[] = {
-    // JAR32
     {L"x -jyc \"$(ArchiveFullName)\" !\"$(ListFullName)\"", IDS_DU_JAR_E, L"*.j", 1, 0, L"jar32"},
-    // RAR32 (since RAR 5.0 the -scol switch is needed, 4.20 is fine with it)
     {L"x -scol \"$(ArchiveFullName)\" @\"$(ListFullName)\"", IDS_DU_RAR_E, L"*.rar", 1, 0, L"rar"},
-    // ARJ16
-    {L"x -va -jyc $(ArchiveDOSFullName) !$(ListDOSFullName)", IDS_DU_ARJ16_E, L"*.arj", 0, 0, L"arj"},
-    // LZH
-    {L"x -a -l1 -c $(ArchiveDOSFullName) @$(ListDOSFullName)", IDS_DU_LHA_E, L"*.lzh", 0, 0, L"lha"},
-    // UC2
-    {L"ESF $(ArchiveDOSFullName) @$(ListDOSFullName)", IDS_DU_UC2_E, L"*.uc2", 0, 0, L"uc"},
-    // JAR16
-    {L"x -jyc $(ArchiveDOSFullName) !$(ListDOSFullName)", IDS_DU_JAR16_E, L"*.j", 0, 0, L"jar16"},
-    // RAR16
-    {L"x $(ArchiveDOSFullName) @$(ListDOSFullName)", IDS_DU_RAR16_E, L"*.rar", 0, 0, L"rar"},
-    // ZIP32
-    {L"-ext -nozipextension -directories -path \"$(ArchiveFullName)\" @\"$(ListFullName)\"", IDS_DU_ZIP32_E,
-     L"*.zip;*.pk3;*.jar", 1, 1, L"pkzip25"},
-    // ZIP16
-    {L"-d -Jhrs $(ArchiveDOSFullName) @$(ListDOSFullName)", IDS_DU_ZIP16_E, L"*.zip", 0, 0, L"pkunzip"},
-    // ARJ32
     {L"x -va -jyc \"$(ArchiveFullName)\" !\"$(ListFullName)\"", IDS_DU_ARJ32_E, L"*.arj", 1, 0, L"arj32"},
-    // ACE32
     {L"x \"$(ArchiveFullName)\" @\"$(ListFullName)\"", IDS_DU_ACE_E, L"*.ace", 1, 1, L"ace32"},
-    // ACE16
-    {L"x $(ArchiveDOSFullName) @$(ListDOSFullName)", IDS_DU_ACE16_E, L"*.ace", 0, 0, L"ace"},
 };
 
 namespace packer_detail
 {
-// native SetPacker's argument list: fills the entry at index (Set may delete it)
 inline bool SetFields(PackerList& list, int index, int type, const std::wstring& title, const std::wstring& ext, bool old,
                       bool supLN, bool supMove, const std::wstring& execCopy, const std::wstring& argsCopy,
                       const std::wstring& execMove, const std::wstring& argsMove, bool ansi)
@@ -684,50 +569,43 @@ inline void AddDefaultPackers(PackerList& list, int from, int to, const std::fun
 
 inline bool StartsWith(const std::wstring& s, const wchar_t* prefix) { return s.rfind(prefix, 0) == 0; }
 
-// a variable for the old exe name; RAR (the table's third row) is the 16-bit one without long names
 inline bool ExeToVariable(std::wstring& cmd, bool supLN)
 {
     bool found = false;
     for (int i = 0; ExeVariables[i].exe != nullptr; i++)
         if (cmd == ExeVariables[i].exe)
         {
-            cmd = (i == 2 && !supLN) ? std::wstring(L"$(Rar16bitExecutable)") : std::wstring(ExeVariables[i].variable);
+            cmd = (i == 1 && !supLN) ? std::wstring(L"$(Rar16bitExecutable)") : std::wstring(ExeVariables[i].variable);
             found = true;
         }
     return found;
 }
-} // namespace packer_detail
+}
 
-// adds the packers introduced since salamVersion and upgrades the loaded ones, step by step from that version on
-// (native CPackerConfig::AddDefault, packers.cpp); loadText gives a title's text from its string id
 inline void UpgradePackers(PackerList& list, int salamVersion, const std::function<std::wstring(int)>& loadText)
 {
     using namespace packer_detail;
-    // the plugin packers first, to keep them sorted (old types: 0 ZIP, 3 PAK)
     switch (salamVersion)
     {
-    case 0: // default configuration
-    case 1: // v1.52 had no packers
+    case 0:
+    case 1:
         SetFields(list, list.Add(false), 0, L"ZIP (Plugin)", L"zip", true, false, false, L"", L"", L"", L"", false);
         [[fallthrough]];
-    case 2: // added after beta 1
+    case 2:
         SetFields(list, list.Add(false), 3, L"PAK (Plugin)", L"pak", true, false, false, L"", L"", L"", L"", false);
         break;
     default:
         break;
     }
-    // then the external ones and the upgrades
     switch (salamVersion)
     {
     case 0:
     case 1:
-        AddDefaultPackers(list, 0, 7, loadText);
+        AddDefaultPackers(list, 0, static_cast<int>(std::size(DefaultOrder)), loadText);
         [[fallthrough]];
-    case 2: // added after beta 1
-        AddDefaultPackers(list, 7, 12, loadText);
-        [[fallthrough]];
+    case 2:
     case 3:
-    case 4: // the $(SpawnName) variable no longer exists
+    case 4:
         for (int index = 0; index < list.Count(); index++)
         {
             const PackerEntry& e = list.items[index];
@@ -752,7 +630,7 @@ inline void UpgradePackers(PackerList& list, int salamVersion, const std::functi
     case 5:
     case 6:
     case 7:
-    case 8: // the exe names became variables
+    case 8:
         for (int index = 0; index < list.Count(); index++)
         {
             const PackerEntry& e = list.items[index];
@@ -770,7 +648,7 @@ inline void UpgradePackers(PackerList& list, int salamVersion, const std::functi
             }
         }
         [[fallthrough]];
-    case 9: // the ANSI file list for ACE32 and PKZIP25; a plugin's "<name> (Internal)" became "<name> (Plugin)"
+    case 9:
         for (PackerEntry& e : list.items)
             if (e.IsExternal() && (e.cmdExecCopy == L"$(Zip32bitExecutable)" || e.cmdExecCopy == L"$(Ace32bitExecutable)"))
                 e.needANSIListFile = true;
@@ -785,7 +663,7 @@ inline void UpgradePackers(PackerList& list, int salamVersion, const std::functi
         [[fallthrough]];
     case 10:
     case 11:
-    case 12: // LHA gained "-m"; a second LHA entry (the archivers' auto-configuration added it again) is removed
+    case 12:
     {
         const wchar_t* newCopy = L"a -m -p -a -l1 -x1 -c $(ArchiveDOSFullName) @$(ListDOSFullName)";
         const wchar_t* newMove = L"m -m -p -a -l1 -x1 -c $(ArchiveDOSFullName) @$(ListDOSFullName)";
@@ -843,7 +721,7 @@ inline void UpgradePackers(PackerList& list, int salamVersion, const std::functi
     case 30:
     case 31:
     case 32:
-    case 33: // PKZIP25 gained "-nozipextension"
+    case 33:
         for (PackerEntry& e : list.items)
             if (e.IsExternal() && e.cmdExecCopy == L"$(Zip32bitExecutable)" && e.cmdExecMove == L"$(Zip32bitExecutable)" &&
                 e.cmdArgsCopy == L"-add -path -attr \"$(ArchiveFullName)\" @\"$(ListFullName)\"" &&
@@ -856,7 +734,7 @@ inline void UpgradePackers(PackerList& list, int salamVersion, const std::functi
     default:
         break;
     }
-    if (salamVersion > 1 && salamVersion < 81) // since RAR 5.0 file lists need -scol (OEM)
+    if (salamVersion > 1 && salamVersion < 81)
     {
         for (PackerEntry& e : list.items)
         {
@@ -875,6 +753,18 @@ inline void UpgradePackers(PackerList& list, int salamVersion, const std::functi
                 e.cmdArgsMove = L"m -scol -v1440 \"$(ArchiveFullName)\" @\"$(ListFullName)\"";
             }
         }
+    }
+    if (salamVersion > 0 && salamVersion < 107)
+    {
+        for (int index = list.Count() - 1; index >= 0; --index)
+        {
+            const PackerEntry& e = list.items[static_cast<size_t>(index)];
+            if (e.IsExternal() &&
+                (IsRetiredExternalArchiverCommand(e.cmdExecCopy) ||
+                 (e.supportMove && IsRetiredExternalArchiverCommand(e.cmdExecMove))))
+                list.Delete(index);
+        }
+        SelectPreferredPacker(list);
     }
 }
 
@@ -905,7 +795,6 @@ inline void AddDefaultUnpackers(UnpackerList& list, int from, int to, const std:
     }
 }
 
-// native _wcsnicmp(ext, L"*.zip", 5) == 0 (the pattern is ASCII)
 inline bool StartsWithZipMask(const std::wstring& ext)
 {
     const wchar_t* zip = L"*.zip";
@@ -921,13 +810,11 @@ inline bool StartsWithZipMask(const std::wstring& ext)
     }
     return true;
 }
-} // namespace packer_detail
+}
 
-// the unpackers' defaults and upgrades from salamVersion on (native CUnpackerConfig::AddDefault, packers.cpp)
 inline void UpgradeUnpackers(UnpackerList& list, int salamVersion, const std::function<std::wstring(int)>& loadText)
 {
     using namespace packer_detail;
-    // 1.6b1 configurations: the extensions were not masks ("EXT" -> "*.EXT", each ;-separated part)
     if (salamVersion == 2)
         for (UnpackerEntry& e : list.items)
         {
@@ -942,14 +829,13 @@ inline void UpgradeUnpackers(UnpackerList& list, int salamVersion, const std::fu
             }
             e.ext = result;
         }
-    // the plugin unpackers first, to keep them sorted (old types: 0 ZIP, 2 TAR, 3 PAK)
     switch (salamVersion)
     {
-    case 0: // default configuration
-    case 1: // v1.52 had no packers
+    case 0:
+    case 1:
         SetUnpackerFields(list, list.Add(false), 0, L"ZIP (Plugin)", L"*.zip", true, false, L"", L"", false);
         [[fallthrough]];
-    case 2: // added after beta 1: pk3 and jar for the (first) ZIP, then PAK
+    case 2:
         for (UnpackerEntry& e : list.items)
             if (StartsWithZipMask(e.ext))
             {
@@ -974,18 +860,15 @@ inline void UpgradeUnpackers(UnpackerList& list, int salamVersion, const std::fu
     default:
         break;
     }
-    // then the external ones and the upgrades
     switch (salamVersion)
     {
     case 0:
     case 1:
-        AddDefaultUnpackers(list, 0, 7, loadText);
+        AddDefaultUnpackers(list, 0, static_cast<int>(std::size(DefaultOrder)), loadText);
         [[fallthrough]];
-    case 2: // added after beta 1
-        AddDefaultUnpackers(list, 7, 12, loadText);
-        [[fallthrough]];
+    case 2:
     case 3:
-    case 4: // the $(SpawnName) variable no longer exists
+    case 4:
         for (int index = 0; index < list.Count(); index++)
         {
             const UnpackerEntry& e = list.items[index];
@@ -999,7 +882,7 @@ inline void UpgradeUnpackers(UnpackerList& list, int salamVersion, const std::fu
     case 5:
     case 6:
     case 7:
-    case 8: // the exe names became variables
+    case 8:
         for (int index = 0; index < list.Count(); index++)
         {
             const UnpackerEntry& e = list.items[index];
@@ -1014,7 +897,7 @@ inline void UpgradeUnpackers(UnpackerList& list, int salamVersion, const std::fu
             }
         }
         [[fallthrough]];
-    case 9: // the ANSI file list for ACE32 and PKZIP25; a plugin's "<name> (Internal)" became "<name> (Plugin)"
+    case 9:
         for (UnpackerEntry& e : list.items)
             if (e.IsExternal() &&
                 (e.cmdExecExtract == L"$(Zip32bitExecutable)" || e.cmdExecExtract == L"$(Ace32bitExecutable)"))
@@ -1051,8 +934,7 @@ inline void UpgradeUnpackers(UnpackerList& list, int salamVersion, const std::fu
     case 30:
     case 31:
     case 32:
-    case 33: // PKZIP25 gained "-nozipextension -directories" and "*.pk3;*.jar"
-        // native checks CUSTOMPACKER_EXTERNAL here (the same 0 as CUSTOMUNPACKER_EXTERNAL)
+    case 33:
         for (UnpackerEntry& e : list.items)
             if (e.IsExternal() && e.cmdExecExtract == L"$(Zip32bitExecutable)" &&
                 e.cmdArgsExtract == L"-ext -path \"$(ArchiveFullName)\" @\"$(ListFullName)\"" && e.ext == L"*.zip")
@@ -1064,19 +946,27 @@ inline void UpgradeUnpackers(UnpackerList& list, int salamVersion, const std::fu
     default:
         break;
     }
-    if (salamVersion > 1 && salamVersion < 81) // since RAR 5.0 file lists need -scol (OEM)
+    if (salamVersion > 1 && salamVersion < 81)
         for (UnpackerEntry& e : list.items)
             if (e.IsExternal() && e.cmdExecExtract == L"$(Rar32bitExecutable)" &&
                 e.cmdArgsExtract == L"x \"$(ArchiveFullName)\" @\"$(ListFullName)\"")
                 e.cmdArgsExtract = L"x -scol \"$(ArchiveFullName)\" @\"$(ListFullName)\"";
+    if (salamVersion > 0 && salamVersion < 107)
+    {
+        for (int index = list.Count() - 1; index >= 0; --index)
+        {
+            const UnpackerEntry& e = list.items[static_cast<size_t>(index)];
+            if (e.IsExternal() && IsRetiredExternalArchiverCommand(e.cmdExecExtract))
+                list.Delete(index);
+        }
+        if (list.preferred < 0 || list.preferred >= list.Count())
+            list.preferred = list.Count() > 0 ? 0 : -1;
+    }
 }
 
 static_assert(PackerTypeExternal == UnpackerTypeExternal, "native's PKZIP25 and RAR steps compare unpackers with "
                                                           "the packers' external type");
 
-// converts old stored types (version < 6 / AddDefault defaults: 0 ZIP, 1 external, 2 TAR, 3 PAK) to the
-// plugin-index convention (-pluginIndex - 1) or external (0), as CPlugins::Load does
-// (plugins_registry_dispatch.cpp:1990-2016, 2065-2114)
 template <class List>
 inline void ConvertOldEntryTypes(List& list, bool defaultConfig, int zipPluginIndex = 0, int tarPluginIndex = 1,
                                  int pakPluginIndex = 2, bool keepUnresolvedPlugin = false)
@@ -1100,7 +990,7 @@ inline void ConvertOldEntryTypes(List& list, bool defaultConfig, int zipPluginIn
         e.oldType = false;
         switch (e.type)
         {
-        case 0: // ZIP
+        case 0:
             if (zipPluginIndex >= 0)
                 e.type = -zipPluginIndex - 1;
             else if (!keepUnresolvedPlugin)
@@ -1108,10 +998,10 @@ inline void ConvertOldEntryTypes(List& list, bool defaultConfig, int zipPluginIn
             else
                 e.type = -1;
             break;
-        case 1: // external
+        case 1:
             e.type = PackerTypeExternal;
             break;
-        case 2: // TAR
+        case 2:
             if (tarPluginIndex >= 0)
                 e.type = -tarPluginIndex - 1;
             else if (!keepUnresolvedPlugin)
@@ -1119,7 +1009,7 @@ inline void ConvertOldEntryTypes(List& list, bool defaultConfig, int zipPluginIn
             else
                 e.type = -2;
             break;
-        case 3: // PAK
+        case 3:
             if (pakPluginIndex >= 0)
                 e.type = -pakPluginIndex - 1;
             else if (!keepUnresolvedPlugin)
@@ -1134,8 +1024,6 @@ inline void ConvertOldEntryTypes(List& list, bool defaultConfig, int zipPluginIn
     }
 }
 
-// Predefined Packers (External Archivers Locations): UID 1..12 -> variable name(s) and default executable name
-// (pack.h ARC_UID_*, pack_format_config.cpp:114-118, 831-875)
 inline constexpr const wchar_t* PredefinedPackersKey = L"Predefined Packers";
 inline constexpr const wchar_t* PredefinedPackerUidValue = L"Packer UID";
 inline constexpr const wchar_t* PredefinedPackerExeValue = L"Packer Executable";
@@ -1145,25 +1033,18 @@ inline constexpr const wchar_t* PredefinedExesSameValue = L"Use Packer Executabl
 struct PredefinedArchiverSpec
 {
     DWORD uid;
+    std::uint32_t titleId;
     const wchar_t* packVar;
-    const wchar_t* unpackVar; // nullptr when exes are the same
+    const wchar_t* unpackVar;
     const wchar_t* defaultPackExe;
     const wchar_t* defaultUnpackExe;
 };
 
 inline constexpr PredefinedArchiverSpec PredefinedArchivers[] = {
-    {1, L"Jar32bitExecutable", nullptr, L"jar32", nullptr},
-    {2, L"Rar32bitExecutable", nullptr, L"rar", nullptr},
-    {3, L"Arj16bitExecutable", nullptr, L"arj", nullptr},
-    {4, L"Lha16bitExecutable", nullptr, L"lha", nullptr},
-    {5, L"UC216bitExecutable", nullptr, L"uc", nullptr},
-    {6, L"Jar16bitExecutable", nullptr, L"jar16", nullptr},
-    {7, L"Rar16bitExecutable", nullptr, L"rar", nullptr},
-    {8, L"Zip32bitExecutable", nullptr, L"pkzip25", nullptr},
-    {9, L"Zip16bitExecutable", L"Unzip16bitExecutable", L"pkzip", L"pkunzip"},
-    {10, L"Arj32bitExecutable", nullptr, L"arj32", nullptr},
-    {11, L"Ace32bitExecutable", nullptr, L"ace32", nullptr},
-    {12, L"Ace16bitExecutable", nullptr, L"ace", nullptr},
+    {1, IDS_EXT_JAR32, L"Jar32bitExecutable", nullptr, L"jar32", nullptr},
+    {2, IDS_EXT_RAR32, L"Rar32bitExecutable", nullptr, L"rar", nullptr},
+    {10, IDS_EXT_ARJ32, L"Arj32bitExecutable", nullptr, L"arj32", nullptr},
+    {11, IDS_EXT_ACE32, L"Ace32bitExecutable", nullptr, L"ace32", nullptr},
 };
 
 using ArchiverExecutables = std::vector<std::pair<std::wstring, std::wstring>>;
@@ -1211,7 +1092,6 @@ inline RegistryResult SaveArchiverExecutable(IRegistry& reg, HKEY item, DWORD ui
     return status;
 }
 
-// Reads stored External Archivers Locations overrides (variable name -> executable path).
 inline ArchiverExecutables SalReadArchiverExecutables(IRegistry& reg, HKEY root)
 {
     auto result = DefaultArchiverExecutables();
@@ -1253,7 +1133,6 @@ inline ArchiverExecutables SalReadArchiverExecutables(IRegistry& reg, HKEY root)
     return result;
 }
 
-// Numbered keys need not be in UID order. Update only edited records, preserving other installations' entries.
 inline RegistryResult SalWriteArchiverExecutables(IRegistry& reg, HKEY root, const ArchiverExecutables& before,
                                                   const ArchiverExecutables& programs)
 {
@@ -1320,16 +1199,12 @@ inline RegistryResult SalWriteArchiverExecutables(IRegistry& reg, HKEY root, con
     return status;
 }
 
-// A program browsed for an external packer's or unpacker's Command (FormatBrowsedFileName, EIF_BROWSE_TEMPLATE and
-// EIF_BROWSE_QUOTED): a literal '$' doubled; on Windows quoted where the command line needs it, or a path with a space
-// would start another program
 inline std::wstring PackerBrowsedCommand(PathFlavor flavor, const std::wstring& file)
 {
     const std::wstring literal = HotPathLiteralExpression(file);
     return flavor == PathFlavor::Windows ? sally::input::QuoteCommandLinePath(literal) : literal;
 }
 
-// The program of an expanded Command: the quotes around the whole of it are the command line's, not the path's
 inline std::wstring PackerProgram(const std::wstring& expanded)
 {
     if (expanded.size() > 2 && expanded.front() == L'"' && expanded.find(L'"', 1) == expanded.size() - 1)
@@ -1337,7 +1212,6 @@ inline std::wstring PackerProgram(const std::wstring& expanded)
     return expanded;
 }
 
-// DecodeBrowsedFileName: the path a Command names, where browsing starts
 inline std::wstring PackerCommandPath(const std::wstring& command)
 {
     std::wstring path = PackerProgram(command);
@@ -1346,8 +1220,6 @@ inline std::wstring PackerCommandPath(const std::wstring& command)
     return path;
 }
 
-// expands $(Variable) references in a custom external packer/unpacker command line
-// (rule/menu-cmd-custom-packers/values, rule/archive-support/variables)
 inline std::wstring ExpandPackerCommand(const std::wstring& input, const std::wstring& archiveFull,
                                         const std::wstring& archiveFile, const std::wstring& archivePath,
                                         const std::wstring& listFull,
@@ -1392,4 +1264,4 @@ inline std::wstring ExpandPackerCommand(const std::wstring& input, const std::ws
     }
     return out;
 }
-} // namespace sally::packers
+}

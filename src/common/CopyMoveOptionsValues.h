@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The Copy/Move options saved as defaults (CopyMoveOptions: Configuration\Copy Move Options\1) as
-// CCriteriaData::Save writes them and Load reads them, toolkit-neutral, on an IRegistry: native's
-// CCriteriaData and the Qt frontend's PaneCopyOptions keep the same values.
+#pragma once
 
 #include "IRegistry.h"
 #include "PaneCopyOptions.h"
@@ -15,7 +12,7 @@
 #include <string>
 #include <vector>
 
-constexpr const wchar_t* SalConfigCopyMoveOptionsKey = L"Copy Move Options"; // under Configuration
+constexpr const wchar_t* SalConfigCopyMoveOptionsKey = L"Copy Move Options";
 
 namespace sal_copy_options_detail
 {
@@ -39,7 +36,6 @@ inline void ReadFlag(IRegistry& registry, HKEY key, const wchar_t* name, bool& f
         flag = value != 0;
 }
 
-// ClearKey: every subkey (emptied first) and every value removed
 inline bool ClearKey(IRegistry& registry, HKEY key)
 {
     std::vector<std::wstring> subKeys;
@@ -65,8 +61,6 @@ inline bool ClearKey(IRegistry& registry, HKEY key)
 }
 }
 
-// CCriteriaData::Save: only the values that differ from the defaults (the key cleared before), then
-// the Advanced Options' (CFilterCriteria::Save)
 inline void SalWriteCopyOptions(IRegistry& registry, HKEY key, const PaneCopyOptions& options)
 {
     const PaneCopyOptions def;
@@ -91,7 +85,6 @@ inline void SalWriteCopyOptions(IRegistry& registry, HKEY key, const PaneCopyOpt
     options.criteria.SaveTo(registry, key);
 }
 
-// CCriteriaData::Load: a missing Name Masks leaves the constructor's "*.*" intact.
 inline void SalReadCopyOptions(IRegistry& registry, HKEY key, PaneCopyOptions& options)
 {
     using namespace sal_copy_options_detail;
@@ -112,8 +105,6 @@ inline void SalReadCopyOptions(IRegistry& registry, HKEY key, PaneCopyOptions& o
     options.criteria.LoadFrom(registry, key);
 }
 
-// CCopyMoveOptions::Save over 'key' (Configuration\Copy Move Options): cleared, then the one item
-// (the defaults saved) under "1", or none
 inline void SalWriteCopyMoveDefaults(IRegistry& registry, HKEY key, const PaneCopyOptions* item)
 {
     sal_copy_options_detail::ClearKey(registry, key);
@@ -126,7 +117,6 @@ inline void SalWriteCopyMoveDefaults(IRegistry& registry, HKEY key, const PaneCo
     registry.CloseKey(subKey);
 }
 
-// CCopyMoveOptions::Load: the first item (only it is read), over the defaults
 inline std::optional<PaneCopyOptions> SalReadCopyMoveDefaults(IRegistry& registry, HKEY key)
 {
     HKEY subKey = NULL;

@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Drive Information's values (CDriveInfo::Transfer, IDD_DRIVEINFO), toolkit-neutral: what each field shows from the
-// volume's information (its name, serial number, file system and flags), its free-space and cluster figures and its
-// kind of drive. The strings and number formats are the caller's (the language's).
+#pragma once
 
 #include <cstdint>
 #include <cstdio>
@@ -16,23 +13,23 @@
 
 struct DriveInfoInput
 {
-    std::wstring caption;     // the template's caption ("Drive Information")
-    std::wstring root;        // the volume's root as the caption names it ("C:", "/media/user/STICK")
-    std::wstring mountPoint;  // GetResolvedPathMountPointAndGUIDW's mount point (POSIX: the mount point)
-    std::wstring guidPath;    // its GUID path (POSIX: none)
-    bool volumeKnown = false; // GetVolumeInformation succeeded
+    std::wstring caption;
+    std::wstring root;
+    std::wstring mountPoint;
+    std::wstring guidPath;
+    bool volumeKnown = false;
     std::wstring volumeName;
-    bool serialKnown = false; // a volume serial number exists (POSIX: none)
+    bool serialKnown = false;
     std::uint32_t serial = 0;
     std::uint32_t maximumComponentLength = 0;
-    std::uint32_t fileSystemFlags = 0; // FILE_* volume flags
+    std::uint32_t fileSystemFlags = 0;
     std::wstring fileSystemName;
-    bool geometryKnown = false; // GetDiskFreeSpace succeeded
+    bool geometryKnown = false;
     std::uint32_t bytesPerSector = 0, sectorsPerCluster = 0;
-    bool spaceKnown = false; // GetDiskFreeSpaceEx (else the clusters' product)
+    bool spaceKnown = false;
     std::uint64_t totalBytes = 0, freeBytes = 0;
-    int driveType = 3;         // GetDriveType: 2 removable, 3 fixed, 4 remote, 5 CD-ROM, 6 RAM disk, other unknown
-    std::wstring typeSuffix;   // "(subst: ...)", "(name: ..., user: ...)" already formatted, or empty
+    int driveType = 3;
+    std::wstring typeSuffix;
 };
 
 struct DriveInfoTexts
@@ -42,31 +39,29 @@ struct DriveInfoTexts
     std::wstring used, usedShort, free, freeShort, capacity, capacityShort;
     std::wstring bytesPerSector, sectorsPerCluster, bytesPerCluster, clusters;
     std::wstring fileSystemName, longNames, flags;
-    double usedRatio = 0; // the graph's used share, 0..1
+    double usedRatio = 0;
     bool spaceShown = false;
 };
 
 struct DriveInfoFormats
 {
-    std::function<std::wstring(std::uint32_t id)> text;         // a language string
-    std::function<std::wstring(std::uint64_t)> number;          // NumberToStr
-    std::function<std::wstring(std::uint64_t, int mode)> size;  // PrintDiskSize: 2 "1,234 bytes", 0 "1.23 KB"
+    std::function<std::wstring(std::uint32_t id)> text;
+    std::function<std::wstring(std::uint64_t)> number;
+    std::function<std::wstring(std::uint64_t, int mode)> size;
 };
 
-// IDS_INFODLGFLAG1 .. 13 by their volume flags, in native's order
-inline constexpr std::uint32_t DriveInfoFlagBits[] = {0x2 /* FS_CASE_IS_PRESERVED */, 0x1 /* FS_CASE_SENSITIVE */,
-                                                      0x4 /* FS_UNICODE_STORED_ON_DISK */, 0x8 /* FS_PERSISTENT_ACLS */,
-                                                      0x10 /* FS_FILE_COMPRESSION */, 0x8000 /* FS_VOL_IS_COMPRESSED */,
-                                                      0x40000 /* FILE_NAMED_STREAMS */, 0x80000 /* FILE_READ_ONLY_VOLUME */,
-                                                      0x20000 /* FILE_SUPPORTS_ENCRYPTION */, 0x10000 /* FILE_SUPPORTS_OBJECT_IDS */,
-                                                      0x80 /* FILE_SUPPORTS_REPARSE_POINTS */, 0x40 /* FILE_SUPPORTS_SPARSE_FILES */,
-                                                      0x20 /* FILE_VOLUME_QUOTAS */};
+inline constexpr std::uint32_t DriveInfoFlagBits[] = {0x2  , 0x1  ,
+                                                      0x4  , 0x8  ,
+                                                      0x10  , 0x8000  ,
+                                                      0x40000  , 0x80000  ,
+                                                      0x20000  , 0x10000  ,
+                                                      0x80  , 0x40  ,
+                                                      0x20  };
 
-// the ids the caller's text() is asked for (texts.rh2's, given here so the header needs no resource file)
 struct DriveInfoIds
 {
     std::uint32_t yes, no, type1, type2, type3, type4, type5, type6;
-    std::uint32_t flags[13]; // IDS_INFODLGFLAG1 .. 13, by DriveInfoFlagBits
+    std::uint32_t flags[13];
 };
 
 inline DriveInfoTexts DriveInfoMake(const DriveInfoInput& in, const DriveInfoFormats& f, const DriveInfoIds& ids)
@@ -98,7 +93,7 @@ inline DriveInfoTexts DriveInfoMake(const DriveInfoInput& in, const DriveInfoFor
         t.fileSystemName = in.fileSystemName;
     }
     const std::uint64_t total = in.totalBytes, freeBytes = in.freeBytes;
-    const bool space = in.spaceKnown; // GetDiskFreeSpaceEx, else the caller gives the clusters' product
+    const bool space = in.spaceKnown;
     const std::uint64_t cluster = static_cast<std::uint64_t>(in.bytesPerSector) * in.sectorsPerCluster;
     if (in.geometryKnown)
     {
@@ -118,7 +113,7 @@ inline DriveInfoTexts DriveInfoMake(const DriveInfoInput& in, const DriveInfoFor
         t.capacityShort = f.size(total, 0);
         t.free = f.size(freeBytes, 2);
         t.freeShort = f.size(freeBytes, 0);
-        const std::uint64_t used = total >= freeBytes ? total - freeBytes : 0; // rather zero than nonsense
+        const std::uint64_t used = total >= freeBytes ? total - freeBytes : 0;
         t.used = f.size(used, 2);
         t.usedShort = f.size(used, 0);
     }

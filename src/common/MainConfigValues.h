@@ -1,13 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The main window's part of the configuration as CMainWindow::SaveConfig writes it and LoadConfig
-// reads it, toolkit-neutral, on an IRegistry: each panel's key (Left Panel, Right Panel), the
-// Window key (the normal rectangle, showCmd, the split), the configuration's version. Native's
-// SavePanelConfig/LoadPanelConfig and its Window key read and write through these, and the Qt
-// frontend keeps the same values in the same keys.
+#pragma once
 
 #include "IRegistry.h"
 #include "configuration/RegistryWriteBatch.h"
@@ -19,23 +14,20 @@
 #include <string>
 #include <vector>
 
-// THIS_CONFIG_VERSION: one more for each change of the configuration's shape (the history above it
-// in main_window_config_persistence.cpp)
-constexpr DWORD SalCurrentConfigVersion = 106;
+constexpr DWORD SalCurrentConfigVersion = 107;
 
 constexpr const wchar_t* SalConfigLeftPanelKey = L"Left Panel";
 constexpr const wchar_t* SalConfigRightPanelKey = L"Right Panel";
 constexpr const wchar_t* SalConfigWindowKey = L"Window";
-constexpr const wchar_t* SalConfigVersionKey = L"Version";             // SALAMANDER_VERSION_REG
-constexpr const wchar_t* SalConfigVersionValue = L"Configuration";     // SALAMANDER_VERSIONREG_REG
-constexpr const wchar_t* SalConfigConfigurationKey = L"Configuration"; // SALAMANDER_CONFIG_REG
+constexpr const wchar_t* SalConfigVersionKey = L"Version";
+constexpr const wchar_t* SalConfigVersionValue = L"Configuration";
+constexpr const wchar_t* SalConfigConfigurationKey = L"Configuration";
 constexpr const wchar_t* SalConfigRightPanelFocused = L"Right Panel Focused";
 constexpr const wchar_t* SalConfigSaveOnExit = L"Save Configuration On Exit";
 constexpr const wchar_t* SalConfigSaveHistory = L"Save History";
 
 namespace sal_config_detail
 {
-// GetValueW's contract: the value of exactly this type, no larger than the buffer
 inline bool ReadDWord(IRegistry& registry, HKEY key, const wchar_t* name, DWORD& value)
 {
     RegValueType type = RegValueType::None;
@@ -57,15 +49,11 @@ inline std::optional<DWORD> ReadDWord(IRegistry& registry, HKEY key, const wchar
     return value;
 }
 
-// A split stored as "%.1lf" percent (REG_SZ of at most 18 characters: native's 20-character
-// buffer less a terminator, read with its last place kept free), back to 0..1; nothing when it is
-// missing, longer or no number
 inline std::optional<double> ReadSplit(IRegistry& registry, HKEY key, const wchar_t* name)
 {
     std::wstring text;
     if (!registry.GetString(key, name, text).success || text.size() > 18)
         return std::nullopt;
-    // swscanf's "%lf": leading space skipped, the longest number at the start
     wchar_t* end = nullptr;
     const double percent = std::wcstod(text.c_str(), &end);
     if (end == text.c_str())
@@ -86,9 +74,6 @@ inline std::wstring SplitText(double split)
 }
 }
 
-// A panel's key. Native reads nothing else when Path is missing, and converts two values: the
-// Detailed view stored as 0 by configurations before version 13, an order beyond stAttr (4) taken
-// as stName.
 struct SalPanelConfigValues
 {
     std::wstring path;
@@ -108,11 +93,11 @@ inline bool SalReadPanelConfig(IRegistry& registry, HKEY root, const wchar_t* ke
     {
         out.headerLine = ReadDWord(registry, key, L"Header Line");
         out.viewTemplate = ReadDWord(registry, key, L"View Type");
-        if (out.viewTemplate && configVersion < 13 && *out.viewTemplate == 0) // the Detailed view was stored as FALSE
+        if (out.viewTemplate && configVersion < 13 && *out.viewTemplate == 0)
             out.viewTemplate = 2;
         out.reverseSort = ReadDWord(registry, key, L"Reverse Sort");
         out.sortType = ReadDWord(registry, key, L"Sort Type");
-        if (out.sortType && *out.sortType > 4) // beyond stAttr: stName
+        if (out.sortType && *out.sortType > 4)
             out.sortType = 0;
         out.directoryLine = ReadDWord(registry, key, L"Directory Line");
         out.statusLine = ReadDWord(registry, key, L"Status Line");
@@ -125,7 +110,6 @@ inline bool SalReadPanelConfig(IRegistry& registry, HKEY root, const wchar_t* ke
     return loaded;
 }
 
-// Every value SavePanelConfig writes, in its order
 inline RegistryResult SalWritePanelConfig(IRegistry& registry, HKEY root, const wchar_t* keyName, const SalPanelConfigValues& in)
 {
     sally::configuration::RegistryWriteBatch writes;
@@ -150,8 +134,6 @@ inline RegistryResult SalWritePanelConfig(IRegistry& registry, HKEY root, const 
     return writes.result;
 }
 
-// The Window key: the normal rectangle and showCmd (read only all five together), the split and
-// the split before a zoom (each on its own, only with the five)
 struct SalConfigRect
 {
     int left = 0, top = 0, right = 0, bottom = 0;
@@ -160,7 +142,7 @@ struct SalConfigRect
 struct SalWindowConfigValues
 {
     SalConfigRect normal;
-    DWORD show = 1; // SW_SHOWNORMAL
+    DWORD show = 1;
     std::optional<double> split, beforeZoomSplit;
 };
 
@@ -206,8 +188,6 @@ inline RegistryResult SalWriteWindowConfig(IRegistry& registry, HKEY root, const
     return writes.result;
 }
 
-// A DWORD of the Configuration key or the Version key's version (1: a configuration from 1.52 or
-// older without the key; 2: the key without the value)
 inline std::optional<DWORD> SalReadConfigurationDWord(IRegistry& registry, HKEY root, const wchar_t* name)
 {
     HKEY key = NULL;
@@ -258,11 +238,6 @@ inline bool SalWriteConfigVersion(IRegistry& registry, HKEY root, DWORD version)
     return written.success;
 }
 
-// A history list (LoadHistory, SaveHistory) under the Configuration key's 'name' ("Copy History W",
-// ...): the entries as "1W", "2W", ... (UTF-16 REG_SZ, common/HistoryValueIo.h's honest shape; the
-// legacy "1", "2", ... are native's Windows-only import). Reading takes the slots 1..maxCount, a
-// missing one left out. Writing clears the key first, then writes the entries; 'onlyClear' (Save
-// History off) leaves it empty.
 inline std::vector<std::wstring> SalReadHistoryList(IRegistry& registry, HKEY configuration, const wchar_t* name, int maxCount)
 {
     std::vector<std::wstring> entries;
@@ -295,7 +270,6 @@ inline void SalWriteHistoryList(IRegistry& registry, HKEY configuration, const w
     registry.CloseKey(key);
 }
 
-// The Configuration key, opened or made under the root
 inline HKEY SalOpenConfiguration(IRegistry& registry, HKEY root, bool create)
 {
     HKEY key = NULL;

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "SftpPacket.h"
 #include <chrono>
@@ -25,8 +26,6 @@ struct OperationContext
     };
     std::function<void(const TransferProgress&)> transferProgress;
 };
-// SecureShell's packet boundary. A protocol error, deadline or cancellation
-// invalidates the connection, including every outstanding request and handle.
 class SessionChannel
 {
 public:

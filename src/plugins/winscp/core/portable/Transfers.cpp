@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "Transfers.h"
 #include "TextConverter.h"
 #include "FileMasks.h"
@@ -178,7 +179,6 @@ struct TransferTask::State
             record.AddByte(entry->modified.has_value()); if (entry->modified) { record.AddInt64(static_cast<std::uint64_t>(entry->modified->seconds)); record.AddCardinal(entry->modified->nanoseconds); }
         };
         snapshot(source); snapshot(destination);
-        // Metadata decisions are part of recovery ownership, just like mapped paths.
         record.AddByte(options.copy.preserveRights); record.AddCardinal(options.copy.remotePermissions);
         record.AddByte(options.copy.addExecuteDirectories); record.AddByte(options.copy.preserveReadOnly);
         if (record.Bytes().size() > 65536) throw std::invalid_argument("Transfer recovery record exceeds its bound");
@@ -297,7 +297,7 @@ struct TransferTask::State
         if (entry->type == RemoteFileType::Symlink) {
             entry = upload ? local.ReadFile(work.path, true) : Info(work.path, context, true);
             if (!entry) throw std::runtime_error("Transfer source link has no target");
-            if (entry->type != RemoteFileType::Regular) return false; // Never traverse directory links.
+            if (entry->type != RemoteFileType::Regular) return false;
         }
         if (entry->type == RemoteFileType::Directory) {
             work.walk = std::make_shared<Walk>(options);
@@ -421,7 +421,7 @@ struct TransferTask::State
             }
             if (durable) { if (upload) fs.DeleteFile(Remote(journal), context); else local.Remove(journal); durable = false; }
             ++stats.files; stats.bytes += offset;
-            input.reset(); // Windows input handles must close before a move unlinks the source.
+            input.reset();
             if (upload && options.copy.clearArchive && !options.move) {
                 if (!Equal(source, SourceNow(context))) throw std::runtime_error("Upload source changed before archive-bit clearing");
                 local.ClearArchive(path, sourceLink.has_value());

@@ -1,34 +1,28 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The Drives page of the configuration (CCfgPageDrives, IDD_CFGPAGE_DRIVES), toolkit-neutral: its settings
-// with native's defaults (CConfiguration::CConfiguration) and the profile's names ("Drive Special Settings",
-// the rescue path's two values in "Configuration"), and the rescue field's rule (CCfgPageDrives::Transfer).
+#pragma once
 
 #include <string>
 
 struct ConfigDrivesValues
 {
-    bool floppyMon = true;          // DrvSpecFloppyMon, "Floppy Automatic Refresh"
-    bool floppySimple = true;       // DrvSpecFloppySimple, "Floppy Simple Icons"
-    bool removableMon = true;       // DrvSpecRemovableMon
-    bool removableSimple = false;   // DrvSpecRemovableSimple
-    bool fixedMon = true;           // DrvSpecFixedMon
-    bool fixedSimple = false;       // DrvSpecFixedSimple
-    bool remoteMon = true;          // DrvSpecRemoteMon
-    bool remoteSimple = false;      // DrvSpecRemoteSimple
-    bool remoteDoNotRefreshOnAct = false; // DrvSpecRemoteDoNotRefreshOnAct
-    bool cdromMon = true;           // DrvSpecCDROMMon
-    bool cdromSimple = false;       // DrvSpecCDROMSimple
-    // IfPathIsInaccessibleGoToIsMyDocs ("If Path Is Inaccessible Go To My Docs"), IfPathIsInaccessibleGoTo ("If
-    // Path Is Inaccessible Go To"): the rescue path, Documents while the first is set
+    bool floppyMon = true;
+    bool floppySimple = true;
+    bool removableMon = true;
+    bool removableSimple = false;
+    bool fixedMon = true;
+    bool fixedSimple = false;
+    bool remoteMon = true;
+    bool remoteSimple = false;
+    bool remoteDoNotRefreshOnAct = false;
+    bool cdromMon = true;
+    bool cdromSimple = false;
     bool rescueIsMyDocs = true;
     std::wstring rescue;
 };
 
-// The key "Drive Special Settings" and its values, in SaveConfig's order
 inline constexpr const wchar_t* ConfigDrivesKey = L"Drive Special Settings";
 struct ConfigDrivesFlag
 {
@@ -51,8 +45,6 @@ inline constexpr ConfigDrivesFlag ConfigDrivesFlags[] = {
 inline constexpr const wchar_t* ConfigRescueIsMyDocsName = L"If Path Is Inaccessible Go To My Docs";
 inline constexpr const wchar_t* ConfigRescueName = L"If Path Is Inaccessible Go To";
 
-// IsTheSamePath's comparison for 'caseless' file systems (native's), else exact: the separators at the ends do
-// not count
 inline bool ConfigDrivesSamePath(std::wstring a, std::wstring b, bool caseless)
 {
     auto trim = [](std::wstring& s) {
@@ -79,14 +71,11 @@ inline bool ConfigDrivesSamePath(std::wstring a, std::wstring b, bool caseless)
     return true;
 }
 
-// GetIfPathIsInaccessibleGoToW: the folder a lost panel goes to ('documents': the Documents folder)
 inline std::wstring ConfigDrivesRescuePath(const ConfigDrivesValues& values, const std::wstring& documents)
 {
     return values.rescueIsMyDocs ? documents : values.rescue;
 }
 
-// CCfgPageDrives::Transfer (ttDataFromWindow), only when the field was edited: Documents' path returns to the
-// default (then it follows Documents), any other text is kept as typed
 inline void ConfigDrivesSetRescue(ConfigDrivesValues& values, const std::wstring& typed, const std::wstring& documents,
                                   bool caseless)
 {

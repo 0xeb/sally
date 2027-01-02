@@ -1,0 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 Elias Bachaalany -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+
+- **Mappafa hálózati megosztásokon**: Nyomja meg a Ctrl+Shift+E billentyűkombinációt csatolt hálózati meghajtón, Windows UNC megosztáson (`\\server\share`), illetve Linuxon vagy macOS-en csatolt hálózati megosztáson, hogy a mappafát szinkronizált Fájlok lap mellett böngészhesse.
+- **Tömörítés ablak és nyugdíjazott DOS archiválók**: Az Alt+F5 mostantól alapértelmezés szerint a `ZIP (Plugin)` tömörítőt választja a régi DOS archiváló helyett (#217). A régi 16 bites MS-DOS archiválók és a külső PKZIP eltávolításra kerültek; a meglévő beállítások indításkor automatikusan átállnak, miközben a Win32 JAR, RAR, ARJ és ACE továbbra is támogatott Sally beépített archívumbővítményei mellett.
+- **Új fájl szerkesztése (Shift+F4)**: A nyíl menü immár három lehetőséget kínál — *Aktuális fájlnév mentése alapértelmezettként*, *Alapértelmezett fájlnév visszaállítása erre: új.txt* (`új.txt` rögzített alapértelmezettként) és *Fókuszált elemből képzett név használata* —, és a választást azonnal elmenti akkor is, ha a konfiguráció kilépéskori automatikus mentése ki van kapcsolva (#216).
+- **Mappák láthatósága a Mappafa után**: A Mappafa lap bezárása, a szinkronizálás leállítása, újrakapcsolás vagy egy bezárt társlap újranyitása automatikusan visszaállítja az almappákat és a `..` sort, hacsak nem kapcsolta át kifejezetten a *Mappák megjelenítése* opciót; mappa új lapon való megnyitásakor a mappák alapértelmezés szerint mindig láthatók (#218).
+- **WinSCP a Meghajtó váltása menüben**: A WinSCP bejegyzése a Meghajtó váltása menüben (Alt+F1 / Alt+F2) immár a leírás oszlopban igazodik a meghajtóbetű-oszlop kiszélesítése helyett (#215).

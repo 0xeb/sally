@@ -36,7 +36,10 @@ namespace sally::packers
     };
 
     inline constexpr ArchiverFormat ArchiverFormats[] = {
-        {L"j", 5, BinaryKind::Pe}, {L"rar;r##", 6, BinaryKind::Pe}, {L"arj;a##", 10, BinaryKind::Legacy}, {L"lzh", -1, BinaryKind::Legacy}, {L"uc2", -1, BinaryKind::Legacy}, {L"j", 0, BinaryKind::Legacy}, {L"rar;r##", 1, BinaryKind::Legacy}, {L"zip;pk3;jar", 8, BinaryKind::Pe}, {L"zip;pk3;jar", 7, BinaryKind::Legacy}, {L"arj;a##", 2, BinaryKind::Pe}, {L"ace;c##", 12, BinaryKind::Pe}, {L"ace;c##", 11, BinaryKind::Legacy}};
+        {L"j", -1, BinaryKind::Pe},
+        {L"rar;r##", -1, BinaryKind::Pe},
+        {L"arj;a##", -1, BinaryKind::Pe},
+        {L"ace;c##", -1, BinaryKind::Pe}};
     static_assert(std::size(ArchiverFormats) == std::size(PredefinedArchivers));
 
     // DirectorySearch only needs PE versus the older DOS, NE and OS/2 executable families.

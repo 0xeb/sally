@@ -12,24 +12,20 @@
 
 namespace sally::qt
 {
-// CExitingOpenSal (IDD_EXITINGOPENSAL, "Exiting Sally"): Sally closed while disk operations run - why
-// it cannot end yet, the number of operations still running (every 200 ms); it ends by itself (IDOK)
-// once none runs. Cancel All Operations cancels each of them without asking, Focus Next Operation
-// brings the next one's window up, Cancel keeps Sally open.
 class QtExitingDialog final : public QtDialogHost
 {
 public:
     struct Callbacks
     {
-        std::function<int()> running;     // ProgressDlgArray.RemoveFinishedDlgs: the operations still running
-        std::function<void()> cancelAll;  // PostCancelToAllDlgs
-        std::function<void()> focusNext;  // GetNextOpenedDlg, WM_USER_FOCUSPROGRDLG
+        std::function<int()> running;
+        std::function<void()> cancelAll;
+        std::function<void()> focusNext;
     };
 
     QtExitingDialog(const CLanguageCatalog& catalog, const QtControlPainter& painter, QWidget* owner, Callbacks callbacks);
 
     static const SalLangDialog* Template(const CLanguageCatalog& catalog);
-    void Start(); // WM_INITDIALOG's timer and its first tick (posted)
+    void Start();
 
 protected:
     void Command(std::uint32_t id) override;

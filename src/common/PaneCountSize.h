@@ -1,24 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// A folder's size counted as native counts it (FilesAction(atCountSize): BuildScriptFromSnapshot
-// with EActionType::CountSize, common/BuildScript.cpp), toolkit-neutral: the folder listed through
-// IFileEnumerator, its entries in _wcsicmp order without "." and "..", each file's listed size added,
-// each folder entered (a link too: counting follows it); a folder that cannot be listed asks
-// Skip / Skip All / Cancel (a skipped one counts as empty, a listing cut short keeps what it read;
-// Skip All answers the later ones). A listing that finds the folder gone counts as empty.
-//
-// Several items count in one walk, in the selection's order (Calculate Occupied Space, Calculate
-// Directory Sizes): each item's own total (PerItemTotalSizes, written back to its row), and the
-// operation's figures - the files' sizes, the folders, the files' on-disk sizes rounded up to the
-// source volume's cluster (OccupiedSpace; a compressed or sparse file's compressed size when asked
-// for, a failure asking once whether to go on without asking again), each file's size (Sizes).
-//
-// It runs until it is done or needs the answer to a question, so a frontend whose questions do
-// not block can ask between two runs; the order of the visits and the questions is the recursive
-// builder's.
+#pragma once
 
 #include "IFileEnumerator.h"
 #include "IFileSystem.h"
@@ -39,27 +23,21 @@ enum class PaneCountAnswer
     Cancel,
 };
 
-// one item of the selection
 struct PaneCountItem
 {
     std::wstring name;
     bool isFolder = false;
-    std::uint64_t size = 0;  // a file's listed size
+    std::uint64_t size = 0;
     DWORD attributes = 0;
 };
 
-// what the operation counts besides the sizes (CBuildConfig.CountCompressedSizes, the source's
-// BytesPerCluster - 0: the sizes charged unrounded)
 struct PaneCountOptions
 {
     std::uint32_t bytesPerCluster = 0;
-    // a compressed or sparse file's size on the disk (IFileSystem::GetCompressedSize); empty: not counted
     std::function<FileResult(const std::wstring& path, std::uint64_t& compressed)> compressedSize;
-    // the reparse tag of 'path' when its listing does not give one; empty or 0: not known
     std::function<std::uint32_t(const std::wstring& path)> reparseTag;
 };
 
-// ClusterRoundedSize: a size taken up to whole clusters
 inline std::uint64_t PaneClusterRounded(std::uint64_t size, std::uint64_t cluster)
 {
     if (cluster == 0 || size == 0)
@@ -73,36 +51,30 @@ public:
     enum class State
     {
         Running,
-        Ask,       // a folder cannot be listed: FailedFolder() and FailedError(), then Answer(); or a
-                   // compressed size cannot be read (AskingCompressed(): the file and its error, a Yes
-                   // or No: AnswerCompressed)
-        Done,      // Total() is the size
-        Cancelled, // Cancel answered, or the poll said so
+        Ask,
+        Done,
+        Cancelled,
     };
 
-    // The item 'name' in 'folder': a folder is walked; a file counts its size
     PaneCountSizeWalk(PathFlavor flavor, IFileEnumerator& enumerator, const std::wstring& folder, const std::wstring& name,
                       bool isFolder, std::uint64_t fileSize = 0)
         : PaneCountSizeWalk(flavor, enumerator, folder, {PaneCountItem{name, isFolder, fileSize, 0}})
     {
     }
 
-    // The items of 'folder', in their order
     PaneCountSizeWalk(PathFlavor flavor, IFileEnumerator& enumerator, const std::wstring& folder, std::vector<PaneCountItem> items,
                       PaneCountOptions options = {})
         : flavor_(flavor), enumerator_(enumerator), folder_(folder), items_(std::move(items)), options_(std::move(options))
     {
     }
 
-    // Walks until done or a question; 'cancelled' is polled before each entry (native's wait
-    // window: the caller throttles it)
     State Run(const std::function<bool()>& cancelled = {})
     {
         while (state_ == State::Running)
         {
             if (frames_.empty())
             {
-                if (started_) // the item before: its total
+                if (started_)
                     perItem_.push_back(total_ - itemStart_);
                 if (next_ >= items_.size())
                 {
@@ -120,7 +92,6 @@ public:
                     continue;
                 }
                 const std::wstring path = PathJoin(flavor_, folder_, item.name);
-                // a link chosen itself: not counted either; on POSIX the user's own choice of one is followed
                 if (flavor_ == PathFlavor::Windows && IsLink(path, item.attributes, 0))
                     continue;
                 Enter(path);
@@ -140,7 +111,7 @@ public:
             const FileEnumEntry entry = frame.entries[frame.next++];
             const std::wstring path = PathJoin(flavor_, frame.path, entry.name);
             if (entry.IsDirectory() && IsLink(path, entry.attributes, entry.reparseTag))
-                continue; // it leads elsewhere, also back to a folder above: never entered
+                continue;
             if (entry.IsDirectory())
                 Enter(path);
             else
@@ -149,19 +120,15 @@ public:
         return state_;
     }
 
-    // CountDirectoryShouldSkip: a junction or a symbolic link to a folder (a name surrogate, or a tag that cannot be
-    // read); a cloud provider's folder is a folder
     bool IsLink(const std::wstring& path, DWORD attributes, std::uint32_t tag) const
     {
         if ((attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0)
             return false;
         if (tag == 0 && options_.reparseTag)
             tag = options_.reparseTag(path);
-        return tag == 0 || (tag & 0x20000000u) != 0; // IsReparseTagNameSurrogate
+        return tag == 0 || (tag & 0x20000000u) != 0;
     }
 
-    // The answer to the question: the folder counts as empty (or as far as it was read), or
-    // nothing more is counted
     void Answer(PaneCountAnswer answer)
     {
         if (state_ != State::Ask || askingCompressed_)
@@ -179,7 +146,6 @@ public:
         state_ = State::Running;
     }
 
-    // the compressed size's question answered: Yes goes on without asking again
     void AnswerCompressed(bool skipAll)
     {
         if (state_ != State::Ask || !askingCompressed_)
@@ -197,8 +163,8 @@ public:
     std::uint64_t Total() const { return total_; }
     std::uint64_t Files() const { return files_; }
     std::uint64_t Folders() const { return folders_; }
-    std::uint64_t Occupied() const { return occupied_; }     // OccupiedSpace
-    std::uint64_t Compressed() const { return compressed_; } // CompressedSize: the files on the disk
+    std::uint64_t Occupied() const { return occupied_; }
+    std::uint64_t Compressed() const { return compressed_; }
     const std::vector<std::uint64_t>& Sizes() const { return sizes_; }
     const std::vector<std::uint64_t>& PerItemTotals() const { return perItem_; }
     const std::vector<PaneCountItem>& Items() const { return items_; }
@@ -211,7 +177,6 @@ private:
         size_t next = 0;
     };
 
-    // _wcsicmp in the C locale: A-Z folded, the rest compared as code units
     static bool LessNoCase(const std::wstring& a, const std::wstring& b)
     {
         auto fold = [](wchar_t c) { return c >= L'A' && c <= L'Z' ? static_cast<wchar_t>(c + (L'a' - L'A')) : c; };
@@ -225,8 +190,6 @@ private:
         return a.size() < b.size();
     }
 
-    // AddFileOperation's CountSize: the size, its place on the disk, the file counted; a compressed
-    // size that cannot be read is the size, after the question (once its Yes answered: not asked)
     void AddFile(const std::wstring& parent, const std::wstring& name, std::uint64_t size, DWORD attributes)
     {
         std::uint64_t onDisk = size;
@@ -251,7 +214,6 @@ private:
         files_++;
     }
 
-    // EnumerateDirectoryEntries: the listing, sorted; a failure asks (or Skip All answered it)
     void Enter(const std::wstring& path)
     {
         folders_++;
@@ -263,7 +225,7 @@ private:
         {
             error = SalGetLastError();
             if (error == ERROR_FILE_NOT_FOUND || error == ERROR_NO_MORE_FILES)
-                error = 0; // gone, or empty: nothing to count
+                error = 0;
         }
         else
         {
@@ -275,7 +237,7 @@ private:
                     break;
                 if (!r.success)
                 {
-                    error = r.errorCode; // what was read so far is kept
+                    error = r.errorCode;
                     break;
                 }
                 if (e.name.empty() || e.name == L"." || e.name == L"..")
@@ -317,8 +279,6 @@ private:
     std::uint64_t total_ = 0, files_ = 0, folders_ = 0;
 };
 
-// A folder listed as a panel lists it (FindFirstFile of "folder<separator>*" on the file system), for
-// frontends whose file system is an IFileSystem: a name with wildcards in it stays a name
 class PaneFileSystemEnumerator final : public IFileEnumerator
 {
 public:
@@ -330,7 +290,7 @@ public:
         const std::wstring query = PathJoin(flavor_, path != nullptr ? path : L"", pattern != nullptr && pattern[0] != 0 ? pattern : L"*");
         session->find = fs_.FindFirstFile(query.c_str(), &session->data);
         if (session->find == INVALID_HANDLE_VALUE)
-            return INVALID_HENUM; // the file system's last error stays
+            return INVALID_HENUM;
         session->firstRead = true;
         return static_cast<HENUM>(session.release());
     }

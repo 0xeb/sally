@@ -21,7 +21,6 @@ namespace
 using sally::disconnect::Row;
 using sally::disconnect::RowKind;
 
-// CreateImageList's: CONNECTION_ICON_NETWORK, _PLUGIN, _ACCESSIBLE, _INACCESSIBLE; the plugins' own follow
 enum ConnectionIcon
 {
     NetworkIcon,
@@ -41,7 +40,7 @@ SalIconPixels Stock(const char* name)
     }
     return icon;
 }
-} // namespace
+}
 
 const SalLangDialog* QtDisconnectDialog::Template(const CLanguageCatalog& catalog)
 {
@@ -59,7 +58,7 @@ QtDisconnectDialog::QtDisconnectDialog(const CLanguageCatalog& catalog, Services
                                        QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner), catalog_(catalog), services_(std::move(services))
 {
-    list_ = ReplaceControl<QtDialogListView>(IDC_DISCONNECT_LIST); // the host makes no list view by itself
+    list_ = ReplaceControl<QtDialogListView>(IDC_DISCONNECT_LIST);
     if (list_ != nullptr)
     {
         list_->InsertColumn(Text(IDS_DISCONNECT_NAME), false);
@@ -157,12 +156,12 @@ void QtDisconnectDialog::Refresh()
     if (list_ == nullptr)
         return;
     changing_ = true;
-    list_->SetItemCount(0); // no selection left of the rows before
+    list_->SetItemCount(0);
     list_->SetSmallImages(std::move(icons));
     list_->SetItemCount(static_cast<int>(rows_.size()));
     if (const int first = sally::disconnect::FirstSelected(rows_); first >= 0)
         list_->SetItemState(first, true, true);
-    list_->SetColumnWidth(0, -2); // LVSCW_AUTOSIZE_USEHEADER
+    list_->SetColumnWidth(0, -2);
     list_->SetColumnWidth(1, -2);
     changing_ = false;
     Changed();
@@ -173,7 +172,7 @@ void QtDisconnectDialog::Changed()
     if (list_ == nullptr || changing_)
         return;
     changing_ = true;
-    for (size_t i = 0; i < rows_.size(); i++) // a heading is never selected
+    for (size_t i = 0; i < rows_.size(); i++)
         if (rows_[i].kind == RowKind::Group && list_->Selected(static_cast<int>(i)))
             list_->SetItemState(static_cast<int>(i), list_->FocusedItem() == static_cast<int>(i), false);
     changing_ = false;
@@ -196,11 +195,11 @@ void QtDisconnectDialog::Disconnect()
                               : QtPlatformDisconnectNetworkDrive(window, row.deviceless ? row.path : row.name,
                                                                  row.deviceless ? std::wstring() : row.path);
         if (self == nullptr)
-            return; // Sally closed meanwhile
+            return;
         if (!gone)
         {
             disconnecting_ = false;
-            Refresh(); // those already disconnected are no longer listed
+            Refresh();
             return;
         }
     }
@@ -212,9 +211,8 @@ void QtDisconnectDialog::Command(std::uint32_t id)
 {
     if (disconnecting_)
         return;
-    if (id == 1) // IDOK
+    if (id == 1)
     {
-        // once the key or click is answered: the system or a plugin may ask the user
         disconnecting_ = true;
         QTimer::singleShot(0, this, [this] { Disconnect(); });
         return;
@@ -222,4 +220,4 @@ void QtDisconnectDialog::Command(std::uint32_t id)
     QtDialogHost::Command(id);
 }
 
-} // namespace sally::qt
+}

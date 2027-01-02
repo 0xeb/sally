@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "PaneIcon.h"
 #include "ui/StockIconNames.h"
 
-// CAssociations::GetIconFromAssocAux classifies the original registry text, before
-// expansion: paired %VARIABLE% is static; an unpaired placeholder such as %1 is dynamic.
 inline bool PaneAssociationDynamicIcon(const std::wstring& text)
 {
     for (size_t i = 0; i < text.size() && text[i] != L'\0'; ++i)
@@ -27,7 +26,6 @@ inline bool PaneAssociationDynamicIcon(const std::wstring& text)
     return false;
 }
 
-// Strip the quoted filename only for native's exact integer-index suffix grammar.
 inline std::wstring PaneAssociationIconLocation(std::wstring location)
 {
     const size_t comma = location.rfind(L',');
@@ -60,16 +58,11 @@ inline bool PaneAssociationFileIconException(const std::wstring& ext)
     return folded == L"scr" || folded == L"pif" || folded == L"lnk";
 }
 
-// DrawIcon: a file shows its own icon, read from the file, when its extension is one of the
-// per-file exceptions or its association's icon is dynamic (%1); every other file of the
-// extension shares the association's icon, read once.
 inline bool PaneAssociationPerFileIcon(const std::wstring& ext, bool dynamic)
 {
     return dynamic || PaneAssociationFileIconException(ext);
 }
 
-// DrawIcon's fixed association cache slots; presence and openability are independent.
-// An unknown executable uses NoAssociation unless it is one of the per-file exceptions.
 inline int PaneAssociationFallbackIcon(const std::wstring& ext, bool present, bool openable)
 {
     const bool exception = PaneAssociationFileIconException(ext);

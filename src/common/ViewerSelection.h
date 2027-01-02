@@ -1,14 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The internal viewer's selection, search and Go To, toolkit-neutral (code-page text and hex): the selection's
-// cells in a painted row as CViewerWindow::Paint splits them (viewer.cpp:1079-1225, 1352-1655), the offset under
-// a point (GetOffset, GetOffsetOrXAbs), the word or line a double click takes (WM_LBUTTONDBLCLK), the byte search
-// of Find (CM_FINDNEXT's CSearchData loops with Whole words, viewer_interaction_scrolling.cpp:1296-1440), the
-// view's move to a match (the "show the selection" block, 1478-1509) and Go To Offset's number
-// (CTransferInfo::EditLine for an unsigned __int64, winlib.cpp:1110-1220).
+#pragma once
 
 #include "ViewerHexLayout.h"
 #include "ViewerTextLayout.h"
@@ -21,8 +15,6 @@
 
 namespace sally::viewer
 {
-// StartSelection, EndSelection (-1: none) as Paint and the commands normalize them: the lower and the higher,
-// both 0 for an empty selection
 struct SelectionSpan
 {
     std::int64_t start = 0;
@@ -44,12 +36,10 @@ inline SelectionSpan NormalizedSelection(std::int64_t startSelection, std::int64
     return s;
 }
 
-// the cell where the byte at 'offset' of row 'index' starts: the paint's tabSpaces before it (a tab widened as
-// LayoutCodePageRow widens it); an offset past the row's text gets every tab's spaces and nothing more
 inline std::int64_t CodePageCellOf(const CodePageText& text, size_t index, std::int64_t offset)
 {
     const CodePageRow& row = text.Rows()[index];
-    if (row.decoded) // the cells that start before it
+    if (row.decoded)
         return static_cast<std::int64_t>(std::lower_bound(row.cellStart.begin(), row.cellStart.end(), (std::min)(offset, row.end)) -
                                          row.cellStart.begin());
     const CodePageLayout& layout = text.Layout();
@@ -71,11 +61,6 @@ inline std::int64_t CodePageCellOf(const CodePageText& text, size_t index, std::
     return cells;
 }
 
-// One code-page row's selection as the text paint splits it (viewer.cpp:1590-1655): u1 normal cells, u2
-// selected, u3 normal again, all from the first column shown; 'len2' the cells drawn (none: the row is left of the
-// view); 'blackEnd' the rest of the row filled with the selection's background (the selection goes on past the
-// row's end). The paint compares the selection's offsets, widened by the tabs' spaces before them, with the row's
-// start plus its cells
 struct RowSelection
 {
     std::int64_t len2 = 0;
@@ -89,7 +74,6 @@ inline RowSelection CodePageRowSelection(const CodePageText& text, size_t index,
     const CodePageRow& row = text.Rows()[index];
     const std::int64_t lineOffset = row.begin;
     const std::int64_t lineLen = static_cast<std::int64_t>(row.cells.size());
-    // the paint's startSelDone/endSelDone: an offset at or before the row's start is not widened
     auto widened = [&](std::int64_t sel) {
         if (sel <= lineOffset)
             return sel;
@@ -98,7 +82,6 @@ inline RowSelection CodePageRowSelection(const CodePageText& text, size_t index,
     };
     const std::int64_t startSel = widened(selection.start);
     const std::int64_t endSel = widened(selection.end);
-    // lineEndIsWrapped: the row ended by the wrap, not by a line end
     const bool wrapped = !row.eol && row.end < text.Size() && text.Layout().wrap;
     RowSelection r;
     if (originX < lineLen)
@@ -130,15 +113,12 @@ inline RowSelection CodePageRowSelection(const CodePageText& text, size_t index,
     return r;
 }
 
-// TranslateU2T: a character column's cell (u, from the row's start) to its pair's cell in the hex columns
 inline int HexPairCell(int u, bool left, int hexOffsetLength)
 {
     const int i = u - (62 - 8 + hexOffsetLength);
     return left ? (10 - 8 + hexOffsetLength + i * 3 + (i / 4)) : (9 - 8 + hexOffsetLength + i * 3 + ((i - 1) / 4));
 }
 
-// One hex line's selection (viewer.cpp:1144-1225): the characters [u1, u2) and the pairs [t1, t2), cells from
-// the first column shown (negative ones clipped to 0); an empty pair when nothing of the line is selected
 struct HexRowSelection
 {
     int u1 = 0, u2 = 0, t1 = 0, t2 = 0;
@@ -175,14 +155,11 @@ inline HexRowSelection HexLineSelection(std::int64_t size, std::int64_t lineOffs
     return r;
 }
 
-// GetOffset's column: the cell boundary nearest the point ('leftMost': the cell under it)
 inline std::int64_t PointColumn(int x, int borderWidth, int charWidth, bool leftMost)
 {
     return leftMost ? (x - borderWidth) / charWidth : (x - borderWidth + charWidth / 2) / charWidth;
 }
 
-// GetOffsetOrXAbs (vtText, code-page): the offset at absolute column 'x' of row 'index' - past the text its end,
-// at or before its start its start, inside a tab the nearer side of it
 inline std::int64_t CodePageOffsetAt(const CodePageText& text, size_t index, std::int64_t x)
 {
     const CodePageRow& row = text.Rows()[index];
@@ -191,7 +168,7 @@ inline std::int64_t CodePageOffsetAt(const CodePageText& text, size_t index, std
         return row.end;
     if (x <= 0)
         return row.begin;
-    if (row.decoded) // the character under the column; inside a tab the nearer side of it
+    if (row.decoded)
     {
         const size_t at = static_cast<size_t>(x);
         const std::int64_t byte = row.cellStart[at];
@@ -223,9 +200,6 @@ inline std::int64_t CodePageOffsetAt(const CodePageText& text, size_t index, std
     return row.end;
 }
 
-// GetOffsetOrXAbs (vtHex): the byte at absolute column 'x' of the line at 'lineBegin' - in the pairs (x past the
-// offset: which pair), else in the characters; never past the file's end. 'onHexNum': on a digit of a pair, or
-// on a character
 inline std::int64_t HexOffsetAt(std::int64_t size, std::int64_t lineBegin, std::int64_t x, bool* onHexNum)
 {
     int hexOffsetLength = 0;
@@ -253,21 +227,16 @@ inline std::int64_t HexOffsetAt(std::int64_t size, std::int64_t lineBegin, std::
     return (std::min)(found, size);
 }
 
-// a word's byte for a double click and Whole words (IsCharAlphaNumeric, '_'): ASCII letters and digits (on Linux
-// a byte of 128 or more is no character of the code page, rule/view-files/linux)
 inline bool WordByte(std::uint8_t c)
 {
     return c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
 }
 
-// a word's character for a double click in decoded text: every alphabet's letters and digits, '_', and the characters
-// outside the basic plane
 inline bool DecodedWordCharacter(std::uint32_t scalar)
 {
     return scalar == '_' || scalar > 0xFFFF || SalIsCharAlphaNumeric(static_cast<wchar_t>(scalar)) != FALSE;
 }
 
-// The text's bytes as the searches read them: through its buffer, a byte at a time
 struct TextBytes
 {
     const CodePageText& text;
@@ -275,14 +244,11 @@ struct TextBytes
     std::uint8_t operator[](size_t i) const { return text.ByteAt(static_cast<std::int64_t>(i)); }
 };
 
-// WM_LBUTTONDBLCLK: the word around 'offset' (letters, digits, '_'), or with 'wholeLine' its line with the
-// enabled line end that closes it
 template <class Bytes>
 SelectionSpan WordOrLineAt(const Bytes& bytes, std::int64_t offset, bool wholeLine, const CodePageLayout& layout)
 {
     const std::int64_t size = static_cast<std::int64_t>(bytes.size());
     SelectionSpan s;
-    // back: the byte before the word, or the line end before the line
     std::int64_t i = offset - 1;
     if (!wholeLine)
         while (i >= 0 && WordByte(bytes[static_cast<size_t>(i)]))
@@ -297,7 +263,6 @@ SelectionSpan WordOrLineAt(const Bytes& bytes, std::int64_t offset, bool wholeLi
                 break;
         }
     s.start = i + 1;
-    // forward: the word's end, or past the line end
     std::int64_t j = offset;
     if (!wholeLine)
         while (j < size && WordByte(bytes[static_cast<size_t>(j)]))
@@ -336,7 +301,6 @@ SelectionSpan WordOrLineAt(const Bytes& bytes, std::int64_t offset, bool wholeLi
     return s;
 }
 
-// CSearchData's comparison: byte for byte, or without case (the code page's lower case: ASCII here)
 inline std::uint8_t FoldByte(std::uint8_t c, bool caseSensitive)
 {
     return !caseSensitive && c >= 'A' && c <= 'Z' ? static_cast<std::uint8_t>(c - 'A' + 'a') : c;
@@ -351,7 +315,6 @@ bool MatchesAt(const Bytes& bytes, std::int64_t at, const std::vector<std::uint8
     return true;
 }
 
-// Whole words: neither byte around the match a letter, a digit or '_'
 template <class Bytes>
 bool WholeWordAt(const Bytes& bytes, std::int64_t at, std::int64_t length)
 {
@@ -361,8 +324,6 @@ bool WholeWordAt(const Bytes& bytes, std::int64_t at, std::int64_t length)
     return !(at + length < size && WordByte(bytes[static_cast<size_t>(at + length)]));
 }
 
-// The byte search of Find Next and Find Previous from FindOffset: forward the first match starting at or after
-// it, backward the last one ending at or before it; Whole words passes over the matches it refuses. -1: none
 template <class Bytes>
 std::int64_t FindBytes(const Bytes& bytes, const std::vector<std::uint8_t>& pattern, std::int64_t findOffset, bool forward,
                        bool caseSensitive, bool wholeWords)
@@ -384,9 +345,6 @@ std::int64_t FindBytes(const Bytes& bytes, const std::vector<std::uint8_t>& patt
     return -1;
 }
 
-// "Show the selection": a match outside the page (its start above SeekY, or its end past SeekY + ViewSize) puts
-// the row holding its start on top with up to three rows above it - at most (Height / CharHeight - 1) / 2 - never
-// past the last page. 'rowStarts' the starts of the rows (text) or the 16-byte lines (hex)
 inline std::int64_t MatchSeekY(const std::vector<std::int64_t>& rowStarts, std::int64_t matchStart, int pageRows,
                                std::int64_t maxSeekY)
 {
@@ -397,15 +355,6 @@ inline std::int64_t MatchSeekY(const std::vector<std::int64_t>& rowStarts, std::
     return rowStarts.empty() ? 0 : (std::min)(rowStarts[static_cast<size_t>(top)], maxSeekY);
 }
 
-// Shift+Left/Right/Home/End/Up/Down (CM_EXTSEL_LEFT ... CM_EXTSEL_DOWN, viewer_interaction_scrolling.cpp:2132-2508):
-// the end of a selection moved in text mode, row by row as the paint lays them out. The row holding the end is
-// looked for among the fully visible rows (a forward block ending where a wrapped row ends belongs to that row);
-// when it is not among them the view first moves to it (the end on the last row, or on the first going back),
-// the first column. Left and Right step a character, to the previous row's end or the next row's start past the
-// row's edge (a wrap's shared offset stepped over by one); Home and End go to the row's start and end; Up and Down
-// keep the column where they began (EndSelectionPrefX). A row outside the fully visible ones scrolls the view a
-// row; then EnsureXVisibleInView puts the end in the columns. False: nothing to do (no selection, the file's
-// start or end)
 enum class SelectKey
 {
     Left, Right, Home, End, Up, Down
@@ -476,7 +425,7 @@ inline bool ExtendSelection(const CodePageText& text, CodePageView& view, int fu
         {
             std::int64_t newEnd = rows[static_cast<size_t>(at - 1)].end;
             if (wrap && newEnd == end && newEnd > 0)
-                newEnd--; // a wrap's shared offset: one character back on the upper row
+                newEnd--;
             end = newEnd;
             row = at - 1;
         }
@@ -513,11 +462,10 @@ inline bool ExtendSelection(const CodePageText& text, CodePageView& view, int fu
     }
     }
     const std::int64_t curX = CodePageCellOf(text, static_cast<size_t>(row), end);
-    if (row < top) // a row above the view: it scrolls down a row (ScrollViewLineUp)
+    if (row < top)
         view.seekY = rows[static_cast<size_t>(row)].begin;
-    else if (row >= top + fullRows) // a row below the fully visible ones: the view scrolls up a row
+    else if (row >= top + fullRows)
         view.LineDown(text, fullRows + 1);
-    // EnsureXVisibleInView (showPrevChar for a forward block; MAKEVIS_LEFTRIGHT a sixth of the columns)
     std::int64_t x = curX;
     if (x > 0 && end > start)
         x--;
@@ -534,9 +482,6 @@ inline bool ExtendSelection(const CodePageText& text, CodePageView& view, int fu
     return true;
 }
 
-// CTransferInfo::EditLine (unsigned __int64): the text as Go To Offset's edit shows a number (upper-case hex or
-// decimal), and the number it reads - digits only (hex digits too in hex), a leading '+' allowed, an overflow the
-// largest value; false for anything else (the value then 0)
 inline std::wstring FormatOffsetText(std::uint64_t value, bool hex)
 {
     if (value == 0)
@@ -575,4 +520,4 @@ inline bool ParseOffsetText(const std::wstring& text, bool hex, std::uint64_t& v
         *overflow = over;
     return true;
 }
-} // namespace sally::viewer
+}

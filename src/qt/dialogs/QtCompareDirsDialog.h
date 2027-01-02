@@ -14,7 +14,6 @@ namespace sally::qt
 {
 using QtCompareDirsOptions = PaneCompareDirsOptions;
 
-// What both panels can supply (CM_COMPAREDIRS: the criteria the dialog enables)
 struct QtCompareDirsEnabled
 {
     bool byTime = true, bySize = true, byAttrs = true, byContent = true, subdirs = true, subdirsAttr = true;
@@ -22,15 +21,10 @@ struct QtCompareDirsEnabled
 
 struct QtCompareDirsContext
 {
-    std::function<void(const std::wstring& title, const std::wstring& text)> showError; // gPrompter->ShowError
-    std::function<void(const QPoint& screenAt, const std::wstring& text)> showHint;     // the masks' hint
+    std::function<void(const std::wstring& title, const std::wstring& text)> showError;
+    std::function<void(const QPoint& screenAt, const std::wstring& text)> showHint;
 };
 
-// CCompareDirsDialog (IDD_COMPAREDIRS, "Compare Directories"): the criteria (Size, Date and time,
-// Attributes, Content), Compare subdirectories, and below the More button's part (Compare attributes
-// of subdirectories, Select subdirectories contained only in one panel, Ignore files: and Ignore
-// directories: with their masks, the mask hints). The More part hidden shortens the dialog by its
-// spacer and clears its four boxes. On OK the options are taken (the disabled criteria keep theirs).
 class QtCompareDirsDialog final : public QtDialogHost
 {
 public:

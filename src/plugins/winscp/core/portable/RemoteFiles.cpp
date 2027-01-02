@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "RemoteFiles.h"
 #include <limits>
 
@@ -60,7 +61,6 @@ RemoteAttributes ReadSftpAttributes(SftpPacket& packet, unsigned version, bool s
     }
     if (flags & Size)
         result.size = packet.GetInt64();
-    // Some v4 servers set UIDGID but do not include the pair (inherited compatibility).
     if ((flags & UidGid) && version < 4)
     {
         result.owner.id = packet.GetCardinal();

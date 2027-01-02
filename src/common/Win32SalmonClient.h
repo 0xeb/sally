@@ -12,10 +12,6 @@ struct CSalmonSharedMemory;
 
 namespace sally::salmon
 {
-// Standalone Windows crash-reporter client over native's CSalmonSharedMemory v5 protocol
-// (src/salmoncl.h): starts utils\salmon.exe, installs a top-level unhandled exception filter
-// that triggers salmon's out-of-process minidump and writes the paired .TXT report, and
-// forwards SetSLG / CheckBugs notifications.
 class Win32SalmonClient
 {
 public:
@@ -24,7 +20,6 @@ public:
     Win32SalmonClient(const Win32SalmonClient&) = delete;
     Win32SalmonClient& operator=(const Win32SalmonClient&) = delete;
 
-    // Initializes shared memory, starts utils\salmon.exe, and optionally installs the unhandled exception filter.
     bool Init(const wchar_t* initialSlgName = L"", bool installExceptionFilter = true);
     void Shutdown();
 
@@ -33,13 +28,11 @@ public:
 
     void SetLanguage(const std::wstring& slgName, const std::wstring& missingTitle, const std::wstring& missingText);
     void CheckBugs(const std::wstring& missingTitle, const std::wstring& missingText);
-    void OfferReports(); // user-requested report center; leaves the application responsive
+    void OfferReports();
     std::wstring ReportDirectory() const;
 
-    // Trigger salmon to write the minidump and wait for Done; returns "<BugPath>\<BaseName>.TXT" or empty.
     std::wstring FireAndWait(const EXCEPTION_POINTERS* exceptionInfo);
 
-    // Format and write the ANSI .TXT report alongside the minidump (parsed by salmon/crash_issue.cpp).
     static bool WriteTextReport(const std::wstring& path, const EXCEPTION_POINTERS* exceptionInfo);
 
 private:
@@ -57,4 +50,4 @@ private:
     bool filterInstalled_ = false;
     bool missingReported_ = false;
 };
-} // namespace sally::salmon
+}

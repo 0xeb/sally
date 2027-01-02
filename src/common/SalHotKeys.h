@@ -6,6 +6,4 @@
 
 #include <cstdint>
 
-// Returns true when 'hotKey' (LOBYTE = Win32 VK, HIBYTE = HOTKEYF_*) belongs to Sally's
-// built-in shortcuts (implemented in src/keyboard.cpp).
 bool IsSallyHotKey(std::uint16_t hotKey);

@@ -1,46 +1,38 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The Confirmations page of the configuration (CCfgPageConfirmations, IDD_CFGPAGE_CONFIRMATIONS),
-// toolkit-neutral: the questions Sally asks (Configuration.Cnfrm*) with native's defaults, the page's tree in
-// native's order (InitTree: "Confirm on" and "Show message", each question under its group) with the
-// profile's names (the configuration's "Confirmation" key).
+#pragma once
 
 #include <cstddef>
 
 struct ConfigConfirmationsValues
 {
-    // Confirm on
-    bool fileDirDel = true;          // CnfrmFileDirDel
-    bool neDirDel = false;           // CnfrmNEDirDel
-    bool fileOver = true;            // CnfrmFileOver
-    bool shFileDel = true;           // CnfrmSHFileDel
-    bool shDirDel = false;           // CnfrmSHDirDel
-    bool shFileOver = true;          // CnfrmSHFileOver
-    bool dirOver = false;            // CnfrmDirOver
-    bool ntfsPress = true;           // CnfrmNTFSPress
-    bool ntfsCrypt = true;           // CnfrmNTFSCrypt
-    bool dragDrop = false;           // CnfrmDragDrop
-    bool showNamesToCompare = true;  // CnfrmShowNamesToCompare
-    bool dstShiftsIgnored = true;    // CnfrmDSTShiftsIgnored
-    bool dstShiftsOccured = true;    // CnfrmDSTShiftsOccured
-    // Show message
-    bool closeArchive = true;        // CnfrmCloseArchive
-    bool closeFind = true;           // CnfrmCloseFind
-    bool stopFind = true;            // CnfrmStopFind
-    bool createPath = true;          // CnfrmCreatePath
-    bool alwaysOnTop = true;         // CnfrmAlwaysOnTop
-    bool onSalClose = false;         // CnfrmOnSalClose
-    bool sendEmail = true;           // CnfrmSendEmail
-    bool addToArchive = true;        // CnfrmAddToArchive
-    bool createDir = true;           // CnfrmCreateDir
-    bool copyMoveOptionsNS = true;   // CnfrmCopyMoveOptionsNS
+    bool fileDirDel = true;
+    bool neDirDel = false;
+    bool fileOver = true;
+    bool shFileDel = true;
+    bool shDirDel = false;
+    bool shFileOver = true;
+    bool dirOver = false;
+    bool ntfsPress = true;
+    bool ntfsCrypt = true;
+    bool dragDrop = false;
+    bool showNamesToCompare = true;
+    bool dstShiftsIgnored = true;
+    bool dstShiftsOccured = true;
+    bool closeArchive = true;
+    bool closeFind = true;
+    bool stopFind = true;
+    bool createPath = true;
+    bool alwaysOnTop = true;
+    bool onSalClose = false;
+    bool sendEmail = true;
+    bool addToArchive = true;
+    bool createDir = true;
+    bool copyMoveOptionsNS = true;
 };
 
-// One question of the page's tree: its group (0 "Confirm on", 1 "Show message"), its text's string id
-// (IDS_CNFRM_*, given by the caller's table in the same order), its value and its name in the profile
 struct ConfigConfirmationItem
 {
     int group;
@@ -48,7 +40,6 @@ struct ConfigConfirmationItem
     const wchar_t* profileName;
 };
 
-// InitTree's order
 constexpr ConfigConfirmationItem ConfigConfirmationItems[] = {
     {0, &ConfigConfirmationsValues::fileDirDel, L"Files or Dirs Del"},
     {0, &ConfigConfirmationsValues::neDirDel, L"Non-empty Dir Del"},

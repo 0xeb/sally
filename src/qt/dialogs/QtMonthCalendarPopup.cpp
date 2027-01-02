@@ -27,7 +27,7 @@ QColor ToQColor(const SalRgb& rgb)
 {
     return QColor(rgb.R, rgb.G, rgb.B);
 }
-} // namespace
+}
 
 QtMonthCalendarPopup::QtMonthCalendarPopup(const QDate& initialDate, const QtControlColors& colors,
                                            const QtGdiText& text,
@@ -97,8 +97,7 @@ QRect QtMonthCalendarPopup::TodayRect() const
 
 QDate QtMonthCalendarPopup::FirstGridDate() const
 {
-    // Sunday-first 6x7 grid matching Windows SysMonthCal32 default layout.
-    const int dow = displayedMonth_.dayOfWeek() % 7; // Qt: Mon=1..Sun=7 -> Sun=0..Sat=6
+    const int dow = displayedMonth_.dayOfWeek() % 7;
     return displayedMonth_.addDays(-dow);
 }
 
@@ -141,10 +140,8 @@ void QtMonthCalendarPopup::paintEvent(QPaintEvent*)
         p.setPen(ToQColor(border));
         p.drawRect(0, 0, width() - 1, height() - 1);
 
-        // Header bar
         p.fillRect(HeaderRect(), ToQColor(headerBg));
 
-        // Prev / Next month arrows
         auto drawArrow = [&](const QRect& r, bool left) {
             const int cx = r.center().x();
             const int cy = r.center().y();
@@ -160,13 +157,11 @@ void QtMonthCalendarPopup::paintEvent(QPaintEvent*)
         drawArrow(PrevRect(), true);
         drawArrow(NextRect(), false);
 
-        // Weekday separator
         const int sepY = 1 + kHeaderHeight + kWeekdayHeight;
         p.setPen(ToQColor(muted));
         p.drawLine(kMargin + 2, sepY, width() - kMargin - 2, sepY);
     }
 
-    // Header title ("Month YYYY")
     const int textH = text_.Metrics().height;
     const QLocale loc = QLocale::system();
     const std::wstring title = (loc.monthName(displayedMonth_.month()) + QStringLiteral(" %1").arg(displayedMonth_.year())).toStdWString();
@@ -174,14 +169,13 @@ void QtMonthCalendarPopup::paintEvent(QPaintEvent*)
     const QRect hdr = HeaderRect();
     text_.DrawPlain(canvas, hdr.left() + (hdr.width() - titleW) / 2, hdr.top() + (hdr.height() - textH) / 2, title, ToQColor(headerFg));
 
-    // Weekday names (Sun..Sat)
     const QRect grid = GridRect();
     const int cellW = grid.width() / 7;
     const int cellH = grid.height() / 6;
     const int wdY = 1 + kHeaderHeight + (kWeekdayHeight - textH) / 2;
     for (int col = 0; col < 7; col++)
     {
-        const int qtDow = col == 0 ? 7 : col; // Sun=7, Mon=1..Sat=6
+        const int qtDow = col == 0 ? 7 : col;
         QString shortDay = loc.dayName(qtDow, QLocale::ShortFormat);
         if (shortDay.size() > 2)
             shortDay = shortDay.left(2);
@@ -191,7 +185,6 @@ void QtMonthCalendarPopup::paintEvent(QPaintEvent*)
         text_.DrawPlain(canvas, cellLeft + (cellW - w) / 2, wdY, wday, ToQColor(colors_.dark ? colors_.text : colors_.highlight));
     }
 
-    // 6x7 day cells
     const QDate first = FirstGridDate();
     for (int row = 0; row < 6; row++)
     {
@@ -232,7 +225,6 @@ void QtMonthCalendarPopup::paintEvent(QPaintEvent*)
         }
     }
 
-    // Today footer
     const QRect foot = TodayRect();
     {
         QPainter p(&canvas);
@@ -337,4 +329,4 @@ void QtMonthCalendarPopup::keyPressEvent(QKeyEvent* event)
     update();
 }
 
-} // namespace sally::qt
+}

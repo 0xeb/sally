@@ -4,11 +4,6 @@
 
 #pragma once
 
-// SysMonthCal32 drop-down calendar popup for QtDialogDateTime:
-// opens beneath the date picker on drop-down button click, Alt+Down, or F4;
-// supports month navigation, day grid selection, Today footer, Light/Dark palettes,
-// and keyboard navigation (Arrows, PageUp/PageDown, Enter commits, Esc cancels).
-
 #include "../controls/QtControlPainter.h"
 #include "../platform/QtGdiText.h"
 
@@ -49,7 +44,7 @@ private:
     void Commit(const QDate& date);
 
     QDate selected_;
-    QDate displayedMonth_; // always day 1 of displayed month
+    QDate displayedMonth_;
     QDate today_;
     QDate hovered_;
     QtControlColors colors_;
@@ -57,4 +52,4 @@ private:
     std::function<void(const QDate&)> onSelect_;
 };
 
-} // namespace sally::qt
+}

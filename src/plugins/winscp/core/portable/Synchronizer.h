@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "LocalFiles.h"
 #include "Terminal.h"
@@ -17,8 +18,6 @@ private:
     struct State;
     std::unique_ptr<State> state_;
 };
-// TTerminal's synchronization execution, shared by foreground synchronization
-// and TSynchronizeController's full reconciliation callback.
 class Synchronizer
 {
 public:

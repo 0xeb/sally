@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 1997-2026 Simon Tatham and contributors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Adapted from PuTTY 0.85. Library failures return to the engine owner.
+
 #include "putty.h"
 void winscp_putty_loop_error(void *context, int error);
 unsigned winscp_putty_loop_timeout(void *context);
 
 struct select_result_params {
-    /* Used to pass data to select_result_callback */
     WPARAM wParam;
     LPARAM lParam;
 };
@@ -29,9 +28,6 @@ static bool callback_is_for_socket(
     if (params->wParam != (WPARAM)(uintptr_t)predicate_ctx)
         return false;
 
-    /* The 'struct select_result_params' would have been freed by the
-     * callback function select_result_callback(). Now that isn't going
-     * to run, so we must free it ourself. */
     sfree(callback_ctx);
     return true;
 }
@@ -70,11 +66,8 @@ void cli_main_loop(cliloop_pre_t pre, cliloop_post_t post, void *ctx)
                 ticks = next - now;
         } else {
             ticks = INFINITE;
-            /* no need to initialise next here because we can never
-             * get WAIT_TIMEOUT */
         }
 
-        /* A timer may have completed the caller's bounded poll. */
         if (!pre(ctx, &extra_handles, &n_extra_handles))
             break;
         DWORD bound = winscp_putty_loop_timeout(ctx);
@@ -109,22 +102,13 @@ void cli_main_loop(cliloop_pre_t pre, cliloop_post_t post, void *ctx)
             SOCKET socket;
             int i, socketstate;
 
-            /*
-             * We must not call select_result() for any socket
-             * until we have finished enumerating within the tree.
-             * This is because select_result() may close the socket
-             * and modify the tree.
-             */
-            /* Count the active sockets. */
             i = 0;
             for (socket = first_socket(&socketstate);
                  socket != INVALID_SOCKET;
                  socket = next_socket(&socketstate)) i++;
 
-            /* Expand the buffer if necessary. */
             sgrowarray(sklist, sksize, i);
 
-            /* Retrieve the sockets into sklist. */
             skcount = 0;
             for (socket = first_socket(&socketstate);
                  socket != INVALID_SOCKET;
@@ -132,7 +116,6 @@ void cli_main_loop(cliloop_pre_t pre, cliloop_post_t post, void *ctx)
                 sklist[skcount++] = socket;
             }
 
-            /* Now we're done enumerating; go through the list. */
             for (i = 0; i < skcount; i++) {
                 socket = sklist[i];
                 if (!p_WSAEnumNetworkEvents(socket, NULL, &things)) {

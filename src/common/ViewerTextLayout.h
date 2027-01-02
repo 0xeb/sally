@@ -1,13 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The internal viewer's code-page text, toolkit-neutral: how CViewerWindow::Paint (vtText, not decoded) cuts
-// the bytes into rows - the enabled line ends, tabs expanded to the tab size, rows wrapped at the window's
-// columns - and how the view moves over those rows (FindSeekBefore, MaxSeekY, the line and page commands).
-// The bytes come through native's sliding buffer (ViewerFileBuffer.h); decoded UTF-8 and UTF-16 text is laid out
-// by native's TextEngine (viewer_text_core.h).
+#pragma once
 
 #include "ViewerFileBuffer.h"
 #include "common/unicode/ViewerBomText.h"
@@ -25,32 +20,27 @@ namespace sally::viewer
 {
 struct CodePageLayout
 {
-    bool eolCrlf = true; // Configuration.EOL_CRLF, EOL_CR, EOL_LF, EOL_NULL: every line end on by default
+    bool eolCrlf = true;
     bool eolCr = true;
     bool eolLf = true;
     bool eolNul = true;
-    int tabSize = 8;  // Configuration.TabSize
-    bool wrap = true; // WrapText
-    int columns = 0;  // (Width - BORDER_WIDTH) / CharWidth: the row's width when wrapped
+    int tabSize = 8;
+    bool wrap = true;
+    int columns = 0;
 };
 
-// One displayed row: its cells (a byte each, a tab expanded to spaces), where it starts, where its text ends
-// (before a line end), where the next row starts, and whether a line end closed it
 struct CodePageRow
 {
     std::int64_t begin = 0;
     std::int64_t end = 0;
     std::int64_t next = 0;
-    std::string cells; // code-page text: a byte a cell; decoded text: as many spaces as it has cells
+    std::string cells;
     bool eol = false;
-    bool decoded = false;             // decoded text: 'wide' holds the cells' characters
-    std::wstring wide;                // the characters (a tab's spaces included)
-    std::vector<std::int64_t> cellStart; // each cell's first byte (a tab's cells share its byte)
+    bool decoded = false;
+    std::wstring wide;
+    std::vector<std::int64_t> cellStart;
 };
 
-// The row starting at 'offset' (the text paint's inner loop, viewer.cpp:1338-1475): a CR LF, CR, LF or NUL
-// that is enabled ends it and is part of it; a tab moves to the next tab stop (cut at the edge when wrapped);
-// a wrapped row ends after 'columns' cells, the byte that does not fit starting the next row
 template <class ByteAt>
 CodePageRow LayoutCodePageRowAt(const ByteAt& data, std::int64_t size, std::int64_t offset, const CodePageLayout& layout)
 {
@@ -83,7 +73,7 @@ CodePageRow LayoutCodePageRowAt(const ByteAt& data, std::int64_t size, std::int6
             const int tabSize = (std::max)(layout.tabSize, 1);
             int tab = static_cast<int>(tabSize - (lineLen % tabSize));
             if (layout.wrap && lineLen + tab - 1 >= columns)
-                tab = static_cast<int>(std::max<std::int64_t>(1, columns - lineLen)); // at most to the edge, at least 1
+                tab = static_cast<int>(std::max<std::int64_t>(1, columns - lineLen));
             row.cells.append(static_cast<size_t>(tab), ' ');
             lineLen += tab;
         }
@@ -95,7 +85,6 @@ CodePageRow LayoutCodePageRowAt(const ByteAt& data, std::int64_t size, std::int6
         i++;
         if (layout.wrap && lineLen >= columns && i < size)
         {
-            // the next byte: a line end still closes this row, anything else starts the next one
             const std::uint8_t n = data(i);
             const bool lineEnd = (n == '\r' && ((i + 1 < size && data(i + 1) == '\n' && layout.eolCrlf) || layout.eolCr)) ||
                                  (n == '\n' && layout.eolLf) || (n == 0 && layout.eolNul);
@@ -115,12 +104,6 @@ inline CodePageRow LayoutCodePageRow(const std::uint8_t* data, std::int64_t size
     return LayoutCodePageRowAt([data](std::int64_t i) { return data[i]; }, size, offset, layout);
 }
 
-// The text's rows and the view's moves over them. The bytes come through the sliding buffer
-// (ViewerFileBuffer.h), never read whole: the rows are laid out in a window around the place asked for - from the
-// start of a line some rows above it (FindPreviousEOL's scan back to the line ends) to some rows below it - and
-// laid out again when a place outside it is asked for. A window of 0 rows lays out the whole text at once
-// (Set). Decoded text (UTF-8, UTF-16: rule/view-files/encoding) is laid out by native's TextEngine
-// (viewer_text_core.h): a row's cells are then characters, each with the bytes it came from.
 class CodePageText
 {
 public:
@@ -128,7 +111,6 @@ public:
     CodePageText(CodePageText&&) = default;
     CodePageText& operator=(CodePageText&&) = default;
 
-    // bytes held in memory, laid out whole
     void Set(std::vector<std::uint8_t> bytes, const CodePageLayout& layout)
     {
         own_->reader.Bytes() = std::move(bytes);
@@ -138,7 +120,6 @@ public:
         Relayout(layout);
     }
 
-    // the viewed file through its buffer; 'windowRows' the rows kept around a place (0: all of them)
     void Attach(ViewerFileBuffer* buffer, const CodePageLayout& layout, int windowRows)
     {
         buffer_ = buffer;
@@ -146,7 +127,6 @@ public:
         Relayout(layout);
     }
 
-    // decoded text (UTF-8, UTF-16) from 'textStart' (after the byte order mark); LegacyBytes: code-page text
     void SetEncoding(Sally::Unicode::BomEncoding encoding, std::int64_t textStart)
     {
         decoded_.encoding = encoding;
@@ -155,7 +135,7 @@ public:
     }
     bool Decoded() const { return Sally::Unicode::IsDecodedEncoding(decoded_.encoding); }
     Sally::Unicode::BomEncoding Encoding() const { return decoded_.encoding; }
-    std::int64_t Start() const { return decoded_.textStart; } // the first row's start (TextContentOffset)
+    std::int64_t Start() const { return decoded_.textStart; }
 
     void SetWindowRows(int rows)
     {
@@ -172,7 +152,6 @@ public:
         Invalidate();
     }
 
-    // the rows laid out again from the file (a conversion, a reload)
     void Invalidate() const
     {
         rows_.clear();
@@ -184,7 +163,6 @@ public:
 
     std::int64_t Size() const { return buffer_ != nullptr ? buffer_->Size() : 0; }
     ViewerFileBuffer* Buffer() const { return buffer_; }
-    // the window's rows: valid until a place outside the window is asked for
     const std::vector<CodePageRow>& Rows() const
     {
         if (!valid_)
@@ -193,7 +171,6 @@ public:
     }
     const CodePageLayout& Layout() const { return layout_; }
     bool Whole() const { return windowRows_ == 0; }
-    // the window's first row is the text's first row
     bool WindowAtStart() const { return !Rows().empty() && rows_.front().begin <= Start(); }
 
     std::uint8_t ByteAt(std::int64_t offset) const { return buffer_ != nullptr ? buffer_->At(offset) : 0; }
@@ -201,8 +178,6 @@ public:
     {
         return buffer_ != nullptr ? buffer_->Read(offset, bytes) : std::vector<std::uint8_t>();
     }
-    // decoded text: the characters around 'offset' that 'isWord' accepts (TextEngine::FindWordRange); false when the
-    // file could not be read
     bool DecodedWordAt(std::int64_t offset, bool (*isWord)(std::uint32_t), std::int64_t& start, std::int64_t& end) const
     {
         if (buffer_ == nullptr || !Decoded())
@@ -212,15 +187,12 @@ public:
     }
     bool Failed() const { return buffer_ == nullptr || buffer_->Failure() != ViewerReadFailure::None; }
 
-    // the index of the row holding 'offset' (the last row starting at or before it) in the window, which moves
-    // there first when it must; -1: no rows
     int RowAt(std::int64_t offset) const
     {
         EnsureWindow(offset);
         return Index(offset);
     }
 
-    // FindSeekBefore(seek, lines): the start of the row 'lines' - 1 rows above the one holding 'seek'
     std::int64_t SeekBefore(std::int64_t seek, int lines) const
     {
         const int at = RowAt(seek);
@@ -229,8 +201,6 @@ public:
         return rows_[static_cast<size_t>((std::max)(0, at - (std::max)(lines - 1, 0)))].begin;
     }
 
-    // HeightChanged: MaxSeekY, the top of the last page - 'pageRows' (Height / CharHeight, at least 1) rows
-    // ending with the file's end (kept until the rows are laid out again)
     std::int64_t MaxSeekY(int pageRows) const
     {
         pageRows = (std::max)(pageRows, 1);
@@ -242,15 +212,12 @@ public:
         return max;
     }
 
-    // the bytes of the row starting at 'seek' (FirstLineSize)
     std::int64_t RowSize(std::int64_t seek) const
     {
         const int at = RowAt(seek);
         return at < 0 || rows_[static_cast<size_t>(at)].begin != seek ? 0 : rows_[static_cast<size_t>(at)].next - seek;
     }
 
-    // FindPreviousEOL's scan without the wrap: the start of the line holding the byte at 'offset' (just after
-    // the enabled line end before it, or the text's start)
     std::int64_t LineStart(std::int64_t offset) const
     {
         const std::int64_t start = Start();
@@ -268,7 +235,7 @@ public:
         }
         for (std::int64_t q = offset - 1; q >= 0; q--)
         {
-            const std::uint8_t c = ByteAt(q); // backwards through the buffer: LoadBefore half a buffer at a time
+            const std::uint8_t c = ByteAt(q);
             if (Failed())
                 return 0;
             if (c <= '\r' && IsLineEndAt(q, c))
@@ -277,8 +244,6 @@ public:
         return 0;
     }
 
-    // DecodeTextRange: decoded text's characters wholly inside [start, end) with the bytes each came from ('flush':
-    // a sequence cut by 'end' as U+FFFD); false on a read error
     bool DecodeRange(std::int64_t start, std::int64_t end, bool flush, Sally::Unicode::DecodedRun& run) const
     {
         run.Clear();
@@ -288,7 +253,6 @@ public:
         return engine.DecodeRange(start, end, flush, run) == Sally::Viewer::TextStatus::Ok && !Failed();
     }
 
-    // the start of the line before the one starting at 'lineStart'
     std::int64_t PreviousLineStart(std::int64_t lineStart) const
     {
         if (lineStart <= Start())
@@ -304,7 +268,6 @@ public:
         return LineStart(lineStart - 1);
     }
 
-    // the rows of the line starting at 'lineStart', up to the one holding 'upTo' (all when -1)
     std::vector<CodePageRow> LineRows(std::int64_t lineStart, std::int64_t upTo = -1) const
     {
         std::vector<CodePageRow> out;
@@ -330,7 +293,6 @@ private:
         ViewerFileBuffer buffer;
     };
 
-    // the buffer as native's decoded text reads it (DecodedReader, DecodedSource: its own chunks)
     class BufferReader final : public Sally::Viewer::IRandomAccessReader
     {
     public:
@@ -381,8 +343,6 @@ private:
         return config;
     }
 
-    // whether the byte 'c' at 'q' ends a line as the forward layout takes it (a CR of an enabled CR LF does not:
-    // the LF after it does)
     bool IsLineEndAt(std::int64_t q, std::uint8_t c) const
     {
         if (c == '\n')
@@ -398,7 +358,7 @@ private:
         {
             ViewerFileBuffer& b = *buffer_;
             CodePageRow row = LayoutCodePageRowAt([&b](std::int64_t i) { return b.At(i); }, Size(), offset, layout_);
-            if (row.next <= offset) // a row of nothing (a wrap of zero columns): one byte
+            if (row.next <= offset)
                 row.next = row.end = offset + 1;
             return row;
         }
@@ -431,8 +391,6 @@ private:
         return static_cast<int>(it - rows_.begin()) - 1;
     }
 
-    // the window holds 'offset' with half its rows above and below it (or the text's start or end): kept; else
-    // laid out again from the start of a line windowRows_ lines above to windowRows_ rows below
     void EnsureWindow(std::int64_t offset) const
     {
         if (buffer_ == nullptr)
@@ -450,7 +408,7 @@ private:
         }
         const std::int64_t size = Size();
         bool lastEol = false;
-        int after = -1; // rows laid out after the one holding 'offset'
+        int after = -1;
         while (from < size && !Failed())
         {
             CodePageRow row = LayoutAt(from);
@@ -465,7 +423,7 @@ private:
                 break;
         }
         reachesEnd_ = from >= size;
-        if (reachesEnd_ && lastEol) // the empty line after the last line end (the paint's "add the last empty line")
+        if (reachesEnd_ && lastEol)
         {
             CodePageRow empty;
             empty.begin = empty.end = empty.next = size;
@@ -499,10 +457,6 @@ private:
     mutable std::vector<std::pair<int, std::int64_t>> maxSeekY_;
 };
 
-// The view's top (SeekY) and first column (OriginX) and the keys' commands on them (CM_LINEUP, CM_LINEDOWN,
-// CM_PAGEUP, CM_PAGEDOWN, CM_FILEBEGIN, CM_FILEEND, CM_LEFT, CM_RIGHT, CM_FASTLEFT, CM_FASTRIGHT;
-// viewer_interaction_scrolling.cpp:189-240, 1948-2130). 'paintedRows' is Height / CharHeight + 1, the rows a
-// paint draws, the last one cut by the window's bottom.
 struct CodePageView
 {
     std::int64_t seekY = 0;
@@ -510,7 +464,6 @@ struct CodePageView
 
     static int FullRows(int paintedRows) { return (std::max)(paintedRows - 1, 0); }
 
-    // ViewSize - LastLineSize: the bytes of the fully visible rows, the last one left out when the page is full
     static std::int64_t PageStep(const CodePageText& text, std::int64_t seekY, int paintedRows)
     {
         const int top = text.RowAt(seekY);
@@ -523,14 +476,13 @@ struct CodePageView
         {
             const std::int64_t len = text.Rows()[static_cast<size_t>(i)].next - text.Rows()[static_cast<size_t>(i)].begin;
             if (len == 0)
-                break; // the empty last line ends the paint (Prepare reads nothing there)
+                break;
             size += len;
             last = counted == paintedRows - 2 ? len : last;
         }
         return std::max<std::int64_t>(0, size - last);
     }
 
-    // the longest row the page shows, in cells (GetMaxVisibleLineLen)
     static std::int64_t MaxVisibleLineLen(const CodePageText& text, std::int64_t seekY, int paintedRows)
     {
         const int top = text.RowAt(seekY);
@@ -565,7 +517,7 @@ struct CodePageView
         if (seekY >= max)
             return false;
         const std::int64_t size = PageStep(text, seekY, paintedRows);
-        seekY = (std::min)(max, seekY + (size == 0 ? text.RowSize(seekY) : size)); // no full row: one row down
+        seekY = (std::min)(max, seekY + (size == 0 ? text.RowSize(seekY) : size));
         return true;
     }
 
@@ -596,8 +548,6 @@ struct CodePageView
         return true;
     }
 
-    // Left and Right by a column, Ctrl+Left and Ctrl+Right by a sixth of the columns (FAST_LEFTRIGHT), never
-    // past the longest row the page shows (GetMaxOriginX)
     bool Left(int columns, bool fast)
     {
         if (originX <= 0)
@@ -616,4 +566,4 @@ struct CodePageView
         return true;
     }
 };
-} // namespace sally::viewer
+}

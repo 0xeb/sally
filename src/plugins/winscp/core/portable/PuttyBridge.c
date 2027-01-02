@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-/* WinSCP's frontend boundary for the maintained PuTTY backend. */
+
 #include "putty.h"
 #include "storage.h"
 #include "ssh.h"
@@ -56,9 +56,6 @@ void winscp_event_cleanup(void);
 bool winscp_platform_can_cleanup(void);
 void winscp_platform_cleanup(void);
 
-/* Platform initialization errors return to the engine. An allocation failure
- * outside initialization follows PuTTY's fail-fast contract. Connection errors
- * use the per-session Seat callback and never enter this path. */
 void modalfatalbox(const char *format, ...)
 {
     va_list args;
@@ -196,7 +193,6 @@ static const LogPolicyVtable log_vtable = {
     .verbose = log_verbose
 };
 
-/* The CLI loop rechecks timers on each turn; it needs no GUI timer signal. */
 void timer_change_notify(unsigned long next) { (void)next; }
 void winscp_putty_loop_error(void *context, int error)
 { PollContext *p = context; (void)error; p->failed = true; }
@@ -267,8 +263,6 @@ int winscp_ssh_shutdown(void)
     const uint64_t deadline = monotonic_milliseconds() + 5000;
     if (!initialized) return 1;
     if (!owns_thread() || sessions) return 0;
-    // Closed backends remove their callbacks. Drain residual platform work
-    // before freeing its event structures; never discard an active context.
     while (!winscp_event_can_cleanup() || !winscp_platform_can_cleanup()) {
         if (monotonic_milliseconds() >= deadline || winscp_ssh_poll(10) < 0) return 0;
     }
@@ -299,7 +293,7 @@ WinscpSsh *winscp_ssh_open(const WinscpSshOptions *options,
     settings_set_default_protocol(PROT_SSH); settings_set_default_port(22);
     load_open_settings(NULL, s->conf);
     conf_set_int(s->conf, CONF_protocol, PROT_SSH);
-    conf_set_int(s->conf, CONF_sshprot, 3); /* SSH-2 only */
+    conf_set_int(s->conf, CONF_sshprot, 3);
     conf_set_str(s->conf, CONF_host, options->host);
     conf_set_int(s->conf, CONF_port, (int)options->port);
     conf_set_str(s->conf, CONF_username, options->user);
@@ -315,8 +309,6 @@ WinscpSsh *winscp_ssh_open(const WinscpSshOptions *options,
     conf_set_bool(s->conf, CONF_compression, options->compression != 0);
     conf_set_int(s->conf, CONF_addressfamily, options->address_family == 1 ? ADDRTYPE_IPV4 :
                  options->address_family == 2 ? ADDRTYPE_IPV6 : ADDRTYPE_UNSPEC);
-    /* Match WinSCP's explicit defaults, rather than PuTTY's standalone SSO
-     * defaults. GSSAPI settings are not exposed by this adapter yet. */
     conf_set_bool(s->conf, CONF_try_gssapi_auth, false);
     conf_set_bool(s->conf, CONF_try_gssapi_kex, false);
     conf_set_bool(s->conf, CONF_gssapifwd, false);
@@ -393,7 +385,6 @@ int winscp_ssh_poll(unsigned milliseconds)
 #endif
     return p.failed ? -1 : (p.activity != activity);
 }
-/* The storage adapter exposes only these session-owned transient jump profiles. */
 void *winscp_jump_settings(const char *name)
 {
     WinscpSsh *s;

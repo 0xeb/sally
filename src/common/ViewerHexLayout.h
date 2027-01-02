@@ -1,13 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The internal viewer's hex mode and its choice of mode, toolkit-neutral: the hex row as CViewerWindow::Paint
-// (vtHex) prints it (GetHexOffsetMode, PrintHexOffset, the pairs, the characters), the hex view's moves
-// (ZeroLineSize, HeightChanged, CM_PAGEUP/CM_PAGEDOWN, GetMaxVisibleLineLen), the new top after a switch of
-// mode (FindNewSeekY, FindBegin), RecognizeFileType's text-or-binary check and Auto-Select's mode, and where a
-// line too long for text mode is met (FindPreviousEOL's check, the forward paint's).
+#pragma once
 
 #include "ViewerTextLayout.h"
 #include "text/EncodingDetector.h"
@@ -21,11 +16,9 @@
 namespace sally::viewer
 {
 constexpr int HexBytesPerLine = 16;
-constexpr std::int64_t TextMaxLineLen = 10000;             // TEXT_MAX_LINE_LEN
-constexpr std::int64_t RecognizeFileTypeBufferLen = 10000; // RECOGNIZE_FILE_TYPE_BUFFER_LEN
+constexpr std::int64_t TextMaxLineLen = 10000;
+constexpr std::int64_t RecognizeFileTypeBufferLen = 10000;
 
-// GetHexOffsetMode: the offset's form by the file's largest offset (size - 1): 1 "XXXX", 2 "XXXX XXXX",
-// 3 three groups, 4 four; 'length' its characters (4, 9, 14, 19)
 inline int HexOffsetMode(std::int64_t fileSize, int& length)
 {
     const std::uint64_t largest = fileSize <= 0 ? 0 : static_cast<std::uint64_t>(fileSize) - 1;
@@ -38,7 +31,6 @@ inline int HexOffsetMode(std::int64_t fileSize, int& length)
     return length = 19, 4;
 }
 
-// PrintHexOffset
 inline std::string HexOffset(std::uint64_t offset, int mode)
 {
     std::string out;
@@ -53,9 +45,6 @@ inline std::string HexOffset(std::uint64_t offset, int mode)
     return out;
 }
 
-// The hex line at 'offset' as Paint prints it: the offset, ": ", 16 pairs (a byte past the file's end as
-// spaces, so a short last line keeps the columns), an extra space after every fourth, then the bytes themselves
-// (each a cell through the font's mapping); empty past the file's end
 template <class ByteAt>
 std::string HexRowAt(const ByteAt& data, std::int64_t size, std::int64_t offset)
 {
@@ -89,13 +78,11 @@ inline std::string HexRow(const std::uint8_t* data, std::int64_t size, std::int6
     return HexRowAt([data](std::int64_t i) { return data[i]; }, size, offset);
 }
 
-// the line at 'offset' through the text's buffer
 inline std::string HexRow(const CodePageText& text, std::int64_t offset)
 {
     return HexRowAt([&text](std::int64_t i) { return text.ByteAt(i); }, text.Size(), offset);
 }
 
-// GetMaxVisibleLineLen (vtHex): every hex row's cells
 inline std::int64_t HexRowCells(std::int64_t fileSize)
 {
     int length = 0;
@@ -103,19 +90,16 @@ inline std::int64_t HexRowCells(std::int64_t fileSize)
     return 62 + 16 - 8 + length;
 }
 
-// The hex view's top (SeekY, a multiple of 16) and first column, and the keys' commands on them
 struct HexView
 {
     std::int64_t seekY = 0;
     std::int64_t originX = 0;
 
-    // HeightChanged (vtHex): 'pageRows' Height / CharHeight, the fully visible lines
     static std::int64_t MaxSeekY(std::int64_t size, int pageRows)
     {
         return std::max<std::int64_t>(0, std::max<std::int64_t>(0, size - 1) / 16 + 1 - (std::max)(1, pageRows)) * 16;
     }
 
-    // Paint's ViewSize: the bytes of the fully visible lines ('paintedRows' - 1 of them), up to the file's end
     static std::int64_t ViewSize(std::int64_t size, std::int64_t seekY, int paintedRows)
     {
         std::int64_t bytes = 0;
@@ -134,7 +118,7 @@ struct HexView
         const std::int64_t max = MaxSeekY(size, CodePageView::FullRows(paintedRows));
         if (seekY >= max)
             return false;
-        seekY = (std::min)(max, seekY + 16); // FirstLineSize
+        seekY = (std::min)(max, seekY + 16);
         return true;
     }
 
@@ -142,11 +126,10 @@ struct HexView
     {
         if (seekY <= 0)
             return false;
-        seekY = std::max<std::int64_t>(0, seekY - 16); // ZeroLineSize
+        seekY = std::max<std::int64_t>(0, seekY - 16);
         return true;
     }
 
-    // CM_PAGEDOWN: by the fully visible lines less the last (LastLineSize 16); none: a line
     bool PageDown(std::int64_t size, int paintedRows)
     {
         const std::int64_t max = MaxSeekY(size, CodePageView::FullRows(paintedRows));
@@ -157,7 +140,6 @@ struct HexView
         return true;
     }
 
-    // CM_PAGEUP (vtHex): ViewSize - LastLineSize rounded up to whole lines, at least one
     bool PageUp(std::int64_t size, int paintedRows)
     {
         if (seekY <= 0)
@@ -195,7 +177,6 @@ struct HexView
         return true;
     }
 
-    // GetMaxOriginX: until the row's end is at the window's right edge
     bool Right(std::int64_t size, int columns, bool fast)
     {
         const std::int64_t cells = HexRowCells(size);
@@ -207,8 +188,6 @@ struct HexView
     }
 };
 
-// ChangeType's FindNewSeekY: the old top in the new mode - at or past its last page the last page, 0 the start,
-// else FindBegin: the 16-byte line holding it (hex), the row holding it (text)
 inline std::int64_t NewHexSeekY(std::int64_t oldSeekY, std::int64_t size, int paintedRows)
 {
     const std::int64_t max = HexView::MaxSeekY(size, CodePageView::FullRows(paintedRows));
@@ -225,10 +204,6 @@ inline std::int64_t NewTextSeekY(std::int64_t oldSeekY, const CodePageText& text
     return oldSeekY <= 0 ? 0 : text.SeekBefore(oldSeekY, 1);
 }
 
-// CCodeTables::RecognizeFileType (forceText FALSE), whether the bytes are text: empty, or valid UTF-8 with a
-// multi-byte sequence; else binary once more than one in 200 is a disallowed control character (below 0x20
-// other than NUL, BEL, BS, TAB, LF, VT, FF, CR, 0x04, 0x1A) or more than ten NULs come in a row. The code-page
-// tables it also scores leave control characters as they are, so they do not change the answer.
 inline bool RecognizeText(const std::uint8_t* data, std::size_t size)
 {
     if (size == 0)
@@ -259,9 +234,6 @@ inline bool RecognizeText(const std::uint8_t* data, std::size_t size)
     return true;
 }
 
-// FileChanged's choice of the mode on opening under Auto-Select (DefViewMode 0): "Force Text mode for files",
-// then "Force Hex mode for files", then the first 10000 bytes; 'quiet' whether a long line met while the file is
-// opened may switch to hex without asking (CanSwitchQuietlyToHex: not when text is forced)
 struct ModeChoice
 {
     bool hex = false;
@@ -291,10 +263,6 @@ inline ModeChoice ChooseViewMode(const std::wstring& name, const MaskFolds& fold
     return choice;
 }
 
-// Where the text's lines are too long for text mode (more than TEXT_MAX_LINE_LEN bytes):
-// - backwards, FindSeekBefore(seek, rows) as FindPreviousEOL scans: from 'seek' back to the start of its line,
-//   then from each line's end to the start of the line before, 'rows' rows in all; a scan that passes more than
-//   10000 bytes of one line meets it
 inline bool BackwardMeetsLongLine(const CodePageText& text, std::int64_t seek, int rows)
 {
     if (text.Size() <= text.Start())
@@ -302,8 +270,6 @@ inline bool BackwardMeetsLongLine(const CodePageText& text, std::int64_t seek, i
     int left = (std::max)(rows, 1);
     if (text.Decoded())
     {
-        // decoded text: a line end is a character of its own (a CR LF's LF is no place to start from), so the
-        // lines are walked by their starts (FindPreviousDecodedEOL)
         std::int64_t lineStart = text.LineStart(seek);
         if (seek - lineStart > TextMaxLineLen)
             return true;
@@ -321,13 +287,13 @@ inline bool BackwardMeetsLongLine(const CodePageText& text, std::int64_t seek, i
     std::int64_t from = seek;
     while (left > 0)
     {
-        const std::int64_t first = text.LineStart(from); // the scan back to the line end before 'from'
+        const std::int64_t first = text.LineStart(from);
         if (from - first > TextMaxLineLen)
             return true;
         left -= std::max<int>(1, static_cast<int>(text.LineRows(first, from).size()));
         if (first <= text.Start() || text.Failed())
             break;
-        std::int64_t end = first - 1; // the line end before it: its CR LF's CR, or its single byte
+        std::int64_t end = first - 1;
         if (!text.Decoded() && text.ByteAt(end) == '\n' && text.Layout().eolCrlf && end > 0 && text.ByteAt(end - 1) == '\r')
             end--;
         from = end;
@@ -335,15 +301,14 @@ inline bool BackwardMeetsLongLine(const CodePageText& text, std::int64_t seek, i
     return false;
 }
 
-// - forwards, the paint's check: an unwrapped row (a whole line) of more than 10000 bytes among the rows painted
 inline bool ForwardMeetsLongLine(const CodePageText& text, std::int64_t seekY, int paintedRows)
 {
     if (text.Layout().wrap)
-        return false; // a wrapped row ends at the window's width
+        return false;
     const int top = text.RowAt(seekY);
     for (int i = (std::max)(top, 0), n = 0; top >= 0 && i < static_cast<int>(text.Rows().size()) && n < paintedRows; i++, n++)
         if (text.Rows()[static_cast<size_t>(i)].end - text.Rows()[static_cast<size_t>(i)].begin > TextMaxLineLen)
             return true;
     return false;
 }
-} // namespace sally::viewer
+}

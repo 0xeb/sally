@@ -181,4 +181,11 @@ void FolderTreeService::CloseAndWait()
     Shared->Changed.wait(lock, [&] { return Shared->Active.empty(); });
 }
 
+bool FolderTreeService::CloseAndWait(std::chrono::milliseconds limit)
+{
+    Close();
+    std::unique_lock<std::mutex> lock(Shared->Lock);
+    return Shared->Changed.wait_for(lock, limit, [&] { return Shared->Active.empty(); });
+}
+
 }

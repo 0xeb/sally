@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "SftpFileSystem.h"
 #include "Transfers.h"
@@ -34,8 +35,6 @@ private:
     struct State;
     std::unique_ptr<State> state_;
 };
-// Shared remote operations for a panel selection. Names are single components;
-// callers copy the selection before dispatching it to the engine worker.
 class FileOperations
 {
 public:

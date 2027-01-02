@@ -226,6 +226,16 @@ void QtMenuPopup::Layout()
         if (threeColumns_ && row.key)
             widestKey_ = std::max(widestKey_, row.labelWidth);
     }
+    setProperty("widestKey", widestKey_);
+    if (threeColumns_)
+    {
+        QStringList rawRows;
+        rawRows.reserve(static_cast<int>(rows_.size()));
+        for (const Row& row : rows_)
+            if (!row.spec.separator)
+                rawRows.push_back(QString::fromStdWString(row.spec.text));
+        setProperty("rawRows", rawRows.join(QChar('\n')));
+    }
     int widest = 0;
     int ownerWidest = 0;
     bool anySeparator = false;

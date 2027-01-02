@@ -1,13 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Compare Directories, toolkit-neutral: native's CMainWindow::CompareDirectories and CompareDirsAux
-// (main_window_compare_associations.cpp) over two panels' listings. The panels' own folders are
-// paired by name without case (the copies sorted by name, the panels untouched); the subfolders a
-// comparison enters, and the files' content, are read through the caller's hooks (which also ask
-// their errors). The result is the names to select in each panel, nothing else.
+#pragma once
 
 #include "SalTimeConvert.h"
 #include "text/MaskGroup.h"
@@ -21,7 +16,6 @@
 #include <string>
 #include <vector>
 
-// COMPARE_DIRECTORIES_* (mainwnd.h)
 enum PaneCompareDirsFlags : unsigned
 {
     PaneCompareByTime = 0x01,
@@ -35,11 +29,8 @@ enum PaneCompareDirsFlags : unsigned
     PaneCompareIgnoreDirNames = 0x100,
 };
 
-// DISPLAYED_ATTRIBUTES (consts.h): R, H, S, A, T, C, E, O
 constexpr std::uint32_t PaneCompareDisplayedAttributes = 0x0001 | 0x0002 | 0x0004 | 0x0020 | 0x0100 | 0x0800 | 0x4000 | 0x1000;
 
-// Configuration's Compare Directories options (CompareByTime ... CompareIgnoreDirsMasks; the defaults
-// dialogs_highlight_registry.cpp gives them)
 struct PaneCompareDirsOptions
 {
     bool byTime = true, bySize = true, byContent = false, byAttr = false;
@@ -48,66 +39,57 @@ struct PaneCompareDirsOptions
     std::wstring ignoreFilesMasks, ignoreDirsMasks;
 };
 
-// The dialog without its More part (CCompareDirsDialog::Transfer, both ways): an option the user cannot see is off,
-// also one this panel does not support; the masks' texts stay
 inline void PaneCompareDirsHideMore(PaneCompareDirsOptions& options)
 {
     if (!options.moreOptions)
         options.subdirsAttr = options.onePanelDirs = options.ignoreFiles = options.ignoreDirs = false;
 }
 
-// One listed item (a CFileData as the comparison reads it)
 struct PaneCompareEntry
 {
     std::wstring name;
     std::uint64_t size = 0;
     bool sizeValid = true;
-    std::uint64_t lastWrite = 0; // FILETIME ticks
+    std::uint64_t lastWrite = 0;
     bool dateValid = true, timeValid = true;
     std::uint32_t attributes = 0;
 };
 
-// What the comparison reads from Configuration
 struct PaneCompareDirsSettings
 {
     unsigned flags = PaneCompareByTime | PaneCompareBySize;
-    bool useTimeResolution = true; // Configuration.UseTimeResolution
-    int timeResolution = 2;        // Configuration.TimeResolution (s)
-    bool ignoreDstShifts = false;  // Configuration.IgnoreDSTShifts
-    bool leftFat = false, rightFat = false; // the panel's volume keeps DOS times (2 s)
-    bool attributesValid = true;            // both panels have attributes (VALID_DATA_ATTRIBUTES)
-    MaskGroup ignoreFiles, ignoreDirs;      // Configuration.CompareIgnoreFilesMasks, CompareIgnoreDirsMasks (prepared)
+    bool useTimeResolution = true;
+    int timeResolution = 2;
+    bool ignoreDstShifts = false;
+    bool leftFat = false, rightFat = false;
+    bool attributesValid = true;
+    MaskGroup ignoreFiles, ignoreDirs;
     MaskFolds folds;
-    CWideCollationOptions collation; // CmpNameExtIgnCase's
+    CWideCollationOptions collation;
 };
 
-// A hook's answer to an error (gPrompter->ConfirmError's OK or Cancel)
 enum class PaneCompareStep
 {
-    Ok,        // read, compared
-    Different, // content: the files differ
-    Failed,    // an error was shown and OK pressed: the pair taken as different
-    Cancel,    // an error was answered Cancel: the whole comparison ends
+    Ok,
+    Different,
+    Failed,
+    Cancel,
 };
 
 struct PaneCompareDirsHooks
 {
-    // ReadDirsAndFilesAux: the side's (0 left, 1 right) subfolder 'sub' (relative to the panel's folder),
-    // every entry but "." and ".." (dirs and files apart); Failed or Cancel when it could not be read (its
-    // error shown)
     std::function<PaneCompareStep(int side, const std::wstring& sub, std::vector<PaneCompareEntry>& dirs,
                                   std::vector<PaneCompareEntry>& files)>
         readDirectory;
-    // CompareFilesByContent: two files of the same, non-zero size (paths relative to the panels' folders)
     std::function<PaneCompareStep(const std::wstring& left, const std::wstring& right, std::uint64_t size)> compareContent;
 };
 
 struct PaneCompareDirsResult
 {
-    std::vector<std::wstring> selected[2]; // the names to select in the left and the right panel
+    std::vector<std::wstring> selected[2];
     bool identical = true;
     bool canceled = false;
-    int dstShifts = 0; // foundDSTShifts
+    int dstShifts = 0;
 };
 
 namespace pane_compare_detail
@@ -141,7 +123,6 @@ inline void SortByName(std::vector<PaneCompareEntry>& v, const CWideCollationOpt
     });
 }
 
-// CompareFilesBySize: an unknown size is smaller than any known one
 inline int BySize(const PaneCompareEntry& l, const PaneCompareEntry& r)
 {
     if (l.sizeValid && r.sizeValid)
@@ -153,7 +134,6 @@ inline int BySize(const PaneCompareEntry& l, const PaneCompareEntry& r)
     return 0;
 }
 
-// MyCompareFileTime: exactly one or two hours apart counts a DST shift (equal when they are ignored)
 inline int ExactTime(std::uint64_t lt, std::uint64_t rt, const PaneCompareDirsSettings& s, int& shifts, int& noIgnore)
 {
     int res = noIgnore = lt < rt ? -1 : lt > rt ? 1 : 0;
@@ -181,7 +161,6 @@ inline std::uint64_t ToDosTicks(std::uint64_t t)
     return (std::uint64_t{back.dwHighDateTime} << 32) | back.dwLowDateTime;
 }
 
-// CompareFilesByTime: 1 the left is newer, -1 the right; 'noIgnore' the result without the DST rule
 inline int ByTime(const PaneCompareEntry& l, const PaneCompareEntry& r, const PaneCompareDirsSettings& s, int& shifts, int& noIgnore)
 {
     int res = noIgnore = 0;
@@ -189,7 +168,6 @@ inline int ByTime(const PaneCompareEntry& l, const PaneCompareEntry& r, const Pa
     {
         if (s.useTimeResolution)
         {
-            // whole seconds; up to the resolution equal; a shift of one or two hours within it counted
             const std::uint64_t ld = l.lastWrite / 10000000, rd = r.lastWrite / 10000000;
             const std::uint64_t diff = rd > ld ? rd - ld : ld - rd;
             noIgnore = res = l.lastWrite / 10000000 < r.lastWrite / 10000000 ? -1 : 1;
@@ -213,7 +191,7 @@ inline int ByTime(const PaneCompareEntry& l, const PaneCompareEntry& r, const Pa
         }
         else if (s.leftFat == s.rightFat)
             res = ExactTime(l.lastWrite, r.lastWrite, s, shifts, noIgnore);
-        else if (s.leftFat) // FAT against another file system: the other's time in DOS time (2 s)
+        else if (s.leftFat)
             res = ExactTime(l.lastWrite, ToDosTicks(r.lastWrite), s, shifts, noIgnore);
         else
             res = ExactTime(ToDosTicks(l.lastWrite), r.lastWrite, s, shifts, noIgnore);
@@ -241,8 +219,6 @@ inline bool Ignored(const MaskGroup& masks, const PaneCompareEntry& e, const Mas
     return masks.Agree(e.name.c_str(), nullptr, folds);
 }
 
-// CompareDirsAux: whether the subtrees 'leftSub' and 'rightSub' differ; false when it ended (canceled
-// or an error answered OK: 'canceled' tells)
 inline bool CompareTrees(const PaneCompareDirsSettings& s, const PaneCompareDirsHooks& hooks, const std::wstring& leftSub,
                          const std::wstring& rightSub, wchar_t separator, bool& different, bool& canceled, int& shifts)
 {
@@ -277,7 +253,7 @@ inline bool CompareTrees(const PaneCompareDirsSettings& s, const PaneCompareDirs
         SortByName(leftFiles, s.collation);
         SortByName(rightDirs, s.collation);
         SortByName(rightFiles, s.collation);
-        bool dstOnly = false; // timeDiffWithDSTShiftExists
+        bool dstOnly = false;
         for (size_t i = 0; i < leftFiles.size(); i++)
         {
             const PaneCompareEntry &l = leftFiles[i], &r = rightFiles[i];
@@ -356,7 +332,6 @@ inline bool CompareTrees(const PaneCompareDirsSettings& s, const PaneCompareDirs
 }
 }
 
-// CMainWindow::CompareDirectories over the panels' listings ('dirs' without ".."); the names to select
 inline PaneCompareDirsResult PaneCompareDirectories(const PaneCompareDirsSettings& s, const PaneCompareDirsHooks& hooks,
                                                     std::vector<PaneCompareEntry> leftFiles, std::vector<PaneCompareEntry> leftDirs,
                                                     std::vector<PaneCompareEntry> rightFiles, std::vector<PaneCompareEntry> rightDirs,
@@ -378,13 +353,12 @@ inline PaneCompareDirsResult PaneCompareDirectories(const PaneCompareDirsSetting
         result.selected[1].clear();
         return result;
     };
-    // the files: paired by name; one side only selected; a pair by the criteria
     {
         const bool ignore = (s.flags & PaneCompareIgnoreFileNames) != 0;
         size_t l = 0, r = 0;
         while (true)
         {
-            if (ignore) // SkipIgnoredNames
+            if (ignore)
             {
                 while (l < leftFiles.size() && Ignored(s.ignoreFiles, leftFiles[l], s.folds))
                     l++;
@@ -444,7 +418,7 @@ inline PaneCompareDirsResult PaneCompareDirectories(const PaneCompareDirsSetting
                     const PaneCompareStep step = hooks.compareContent ? hooks.compareContent(lf.name, rf.name, lf.size) : PaneCompareStep::Ok;
                     if (step == PaneCompareStep::Cancel)
                         return cancel();
-                    if (step != PaneCompareStep::Ok) // Different, or an error answered OK: they may differ
+                    if (step != PaneCompareStep::Ok)
                         selectLeft = selectRight = true;
                 }
             }
@@ -458,7 +432,6 @@ inline PaneCompareDirsResult PaneCompareDirectories(const PaneCompareDirsSetting
             r++;
         }
     }
-    // the folders: ignored altogether unless subdirectories are compared or one-panel ones selected
     if (s.flags & (PaneCompareSubdirs | PaneCompareOnePanelDirs))
     {
         const bool ignore = (s.flags & PaneCompareIgnoreDirNames) != 0;
@@ -502,7 +475,6 @@ inline PaneCompareDirsResult PaneCompareDirectories(const PaneCompareDirsSetting
                 bool different = false, canceled = false;
                 int shiftsBelow = 0;
                 const bool compared = CompareTrees(s, hooks, ld.name, rd.name, separator, different, canceled, shiftsBelow);
-                // native's subtree verdict (an error shown and OK pressed: taken as different); one pass, no sizing
                 const CompareSubtreeOutcome outcome = ResolveCompareSubtreeOutcome(false, compared, different, canceled);
                 if (outcome.Abort)
                     return cancel();

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "LocalFiles.h"
 #include "Terminal.h"
@@ -27,7 +28,6 @@ struct TransferOptions
     std::function<bool(const TreeEntry&)> include;
     std::function<bool(const TreeEntry&)> textMode;
     std::function<void(const TransferItemResult&)> itemResult;
-    // Synchronization binds the source and destination to its preview snapshots.
     std::function<void(const TreeEntry&, const std::optional<TreeEntry>&)> validate;
 };
 struct TransferStats {
@@ -36,8 +36,6 @@ struct TransferStats {
     std::vector<TransferItemResult> items;
 };
 
-// A transfer's streams and remote handles live on the SSH dispatcher. Each
-// step advances one bounded data block or one directory entry, then yields.
 class TransferTask
 {
 public:
@@ -54,8 +52,6 @@ private:
     std::unique_ptr<State> state_;
 };
 
-// TTerminal's foreground selection orchestration. Each file uses exclusive
-// temporary output and a checked publish. Completed files survive a later error.
 class Transfers
 {
 public:

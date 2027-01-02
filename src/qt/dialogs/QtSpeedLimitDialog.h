@@ -12,9 +12,6 @@
 
 namespace sally::qt
 {
-// CSetSpeedLimDialog (IDD_SETSPEEDLIM, "Set Speed Limit"): not to use one, or a number and its unit
-// (B/s, KB/s, MB/s, GB/s; the limit shown in the largest unit it divides into); the number and the
-// unit enabled only with the limit chosen; OK checks the number (IDS_SPEEDLIMITSIZE, the edit focused)
 class QtSpeedLimitDialog final : public QtDialogHost
 {
 public:

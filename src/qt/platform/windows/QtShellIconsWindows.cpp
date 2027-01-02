@@ -37,8 +37,6 @@ struct AssociationIcon
     std::wstring location;
 };
 
-// Registry text is owned UTF-16. A size change between query and read retries;
-// empty values and malformed non-string values remain distinct from key existence.
 bool AssociationString(HKEY root, const std::wstring& key, const wchar_t* value, std::wstring& text)
 {
     HKEY handle = nullptr;
@@ -98,8 +96,6 @@ bool AssociationClass(const std::wstring& key, AssociationIcon& data)
     if (!AssociationString(HKEY_CLASSES_ROOT, key + L"\\DefaultIcon", nullptr, location) || location.empty())
         return false;
     data.dynamic = PaneAssociationDynamicIcon(location);
-    // Expansion and exact quote grammar are metadata; disk icons are acquired via
-    // the actual file's IExtractIcon, as native's reader does, not from this location.
     data.location = PaneAssociationIconLocation(location);
     return true;
 }
@@ -173,9 +169,6 @@ AssociationIcon ReadAssociation(const std::wstring& extension)
     return data;
 }
 
-// Native's GetFileIcon(path, ..., FALSE, FALSE): query the actual file's extractor
-// without SHGetFileInfo's synthetic default. Keep IExtractIconA-only legacy handlers
-// at this shell boundary. Its MAX_PATH output is the frozen shell extension contract.
 HICON AssociationFileIcon(const std::wstring& path, int size)
 {
     PIDLIST_ABSOLUTE full = ILCreateFromPathW(path.c_str());
@@ -263,11 +256,8 @@ HICON AssociationFileIcon(const std::wstring& path, int size)
     return result;
 }
 
-// GetIconInfo's colour (with its alpha) and mask as top-down pixels
 bool ReadIcon(HICON shellIcon, int size, SalIconPixels& icon)
 {
-    // CIconList::ReplaceIcon: the icon copied to the list's size first (CopyImage, LR_COPYRETURNORG) - a
-    // shell that gives 32 x 32 when 48 is asked (Wine's IExtractIcon::Extract) has it stretched
     HICON copy = static_cast<HICON>(CopyImage(shellIcon, IMAGE_ICON, size, size, LR_COPYRETURNORG));
     HICON handle = copy != nullptr ? copy : shellIcon;
     struct Owned
@@ -317,9 +307,7 @@ bool QtReadPluginIcon(std::uintptr_t handle, int size, SalIconPixels& icon)
 
 bool QtShellFolderIcon(SalIconPixels& icon, int size)
 {
-    // sally_entry_lifecycle.cpp: GetFileIcon of the system directory, ICONSIZE_16 (ICONSIZE_32: the
-    // shell's large icon; ICONSIZE_48: GetFileIcon's own way, AssociationFileIcon)
-    const UINT needed = GetSystemDirectoryW(nullptr, 0); // with the terminator
+    const UINT needed = GetSystemDirectoryW(nullptr, 0);
     if (needed == 0)
         return false;
     std::vector<wchar_t> system(needed);
@@ -377,20 +365,19 @@ bool QtShellFileIcon(const std::wstring& path, SalIconPixels& icon)
 
 namespace
 {
-// the icons' state, shared by the GUI thread and the panels' icon readers
 std::mutex& IconsLock()
 {
     static std::mutex lock;
     return lock;
 }
 
-std::map<std::wstring, AssociationIcon>& AssociationTable() // under IconsLock: per lower-case extension
+std::map<std::wstring, AssociationIcon>& AssociationTable()
 {
     static std::map<std::wstring, AssociationIcon> table;
     return table;
 }
 
-std::map<std::pair<std::wstring, int>, SalIconPixels>& TypeIcons() // under IconsLock: per extension and size
+std::map<std::pair<std::wstring, int>, SalIconPixels>& TypeIcons()
 {
     static std::map<std::pair<std::wstring, int>, SalIconPixels> icons;
     return icons;
@@ -405,7 +392,6 @@ std::wstring LowerExtension(const std::wstring& name)
     return extension;
 }
 
-// Associations: read once per extension for this process (ReadAssociations)
 AssociationIcon AssociationOf(const std::wstring& extension)
 {
     std::lock_guard<std::mutex> guard(IconsLock());
@@ -415,10 +401,9 @@ AssociationIcon AssociationOf(const std::wstring& extension)
     return found->second;
 }
 
-// the association cache's fixed slots (bundled stock icons), loaded once per size
 bool LoadStockIcon(StockIcon stock, int size, SalIconPixels& icon)
 {
-    static std::map<std::pair<StockIcon, int>, SalIconPixels> loaded; // under IconsLock
+    static std::map<std::pair<StockIcon, int>, SalIconPixels> loaded;
     {
         std::lock_guard<std::mutex> guard(IconsLock());
         const auto found = loaded.find(std::make_pair(stock, size));
@@ -443,7 +428,6 @@ bool LoadStockIcon(StockIcon stock, int size, SalIconPixels& icon)
     return icon.IsValid();
 }
 
-// the reader thread's COM apartment (the icon reader's OleInitialize)
 struct ComApartment
 {
     ComApartment() : initialized(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) {}
@@ -459,13 +443,11 @@ struct ComApartment
 QtPaneIconSource QtPaneIconSourceOf(const std::wstring& name, bool directory, std::wstring& typeKey)
 {
     if (directory)
-        return QtPaneIconSource::Own; // each directory's own (files_window_directory_read.cpp)
+        return QtPaneIconSource::Own;
     const std::wstring extension = LowerExtension(name);
     const AssociationIcon association = AssociationOf(extension);
     if (!association.present && !PaneAssociationFileIconException(extension))
         return QtPaneIconSource::None;
-    // a file's own icon read from it (an exception, a dynamic %1 icon); otherwise the
-    // extension's, read once from its first file and shared (IsAssociated)
     if (PaneAssociationPerFileIcon(extension, association.dynamic))
         return QtPaneIconSource::Own;
     typeKey = extension;
@@ -484,7 +466,6 @@ bool QtPaneTypeIcon(const std::wstring& typeKey, int size, SalIconPixels& icon)
 
 bool QtPaneIconFallback(const std::wstring& name, int size, SalIconPixels& icon)
 {
-    // DrawIcon: an associated (or per-file) extension waiting for its icon, else no association
     const std::wstring extension = LowerExtension(name);
     const AssociationIcon association = AssociationOf(extension);
     const bool exception = PaneAssociationFileIconException(extension);
@@ -494,7 +475,7 @@ bool QtPaneIconFallback(const std::wstring& name, int size, SalIconPixels& icon)
     return LoadStockIcon(PaneAssociationStockIcon(slot), size, icon);
 }
 
-bool QtReadPaneIcon(const std::wstring& directory, const std::wstring& name, bool /*directoryItem*/,
+bool QtReadPaneIcon(const std::wstring& directory, const std::wstring& name, bool  ,
                     QtPaneIconSource source, const std::wstring& typeKey, int size, SalIconPixels& icon)
 {
     static thread_local ComApartment apartment;
@@ -502,7 +483,6 @@ bool QtReadPaneIcon(const std::wstring& directory, const std::wstring& name, boo
     if (!path.empty() && path.back() != L'\\' && path.back() != L'/')
         path += L'\\';
     path += name;
-    // GetFileIcon without a default icon: none read leaves the fallback
     HICON handle = AssociationFileIcon(path, size);
     if (handle == nullptr)
         return false;
@@ -522,7 +502,7 @@ bool QtReadPaneIcon(const std::wstring& directory, const std::wstring& name, boo
 
 int QtAssociationsSettleMs()
 {
-    return 0; // the registry read at once (ReadAssociations)
+    return 0;
 }
 
 void QtDropPaneIcons()
@@ -572,7 +552,7 @@ bool QtDrawIcon(const SalIconPixels& icon, std::vector<SalRgb>& cell)
             bi.bmiHeader.biPlanes = 1;
             bi.bmiHeader.biBitCount = 32;
             bi.bmiHeader.biCompression = BI_RGB;
-            HBITMAP target = CreateCompatibleBitmap(screen, size, size); // CToolBar's cache
+            HBITMAP target = CreateCompatibleBitmap(screen, size, size);
             HDC dc = CreateCompatibleDC(screen);
             std::vector<std::uint32_t> px(cell.size());
             for (size_t i = 0; i < cell.size(); i++)
@@ -600,7 +580,6 @@ bool QtDrawIcon(const SalIconPixels& icon, std::vector<SalRgb>& cell)
 
 bool QtLoadIcon(const unsigned char* ico, size_t length, int size, SalIconPixels& icon)
 {
-    // the 'size' frame, else the file's one frame, made at 'size' as LoadImage makes it
     size_t offset = 0, bytes = 0;
     if (!FindIcoFrame(ico, length, size, offset, bytes))
     {
@@ -622,7 +601,6 @@ bool QtLoadIcon(const unsigned char* ico, size_t length, int size, SalIconPixels
 
 bool QtImageListDraw(const std::vector<QtIcoData>& icons, int size, SalRgb background, std::vector<SalRgb>& out)
 {
-    // LoadImage of each ICON resource: the frame's bits (ICONRESVER 0x00030000)
     std::vector<HICON> handles;
     for (const QtIcoData& ico : icons)
     {
@@ -649,8 +627,7 @@ bool QtImageListDraw(const std::vector<QtIcoData>& icons, int size, SalRgb backg
     {
         ImageList_SetBkColor(list, bk);
         for (size_t n = 0; n < handles.size(); n++)
-            ImageList_ReplaceIcon(list, n == 0 ? -1 : 0, handles[n]); // add, then replace image 0
-        // CToolBar draws into its cache, a bitmap compatible with the screen (CBitmap)
+            ImageList_ReplaceIcon(list, n == 0 ? -1 : 0, handles[n]);
         HDC screen = GetDC(nullptr);
         HDC dc = CreateCompatibleDC(screen);
         HBITMAP target = CreateCompatibleBitmap(screen, size, size);
@@ -691,7 +668,6 @@ bool QtDrawStockIconCell(const unsigned char* ico, size_t length, int size, SalR
     size_t offset = 0, bytes = 0;
     if (!FindIcoFrame(ico, length, size, offset, bytes))
         return false;
-    // LoadIconWithScaleDown of the bundled ICON resource: the frame's bits
     HICON icon = CreateIconFromResourceEx(const_cast<PBYTE>(ico + offset), static_cast<DWORD>(bytes), TRUE, 0x00030000,
                                           size, size, LR_DEFAULTCOLOR);
     if (icon == nullptr)
@@ -699,7 +675,7 @@ bool QtDrawStockIconCell(const unsigned char* ico, size_t length, int size, SalR
     cell.assign(static_cast<size_t>(size) * size, face);
     HDC screen = GetDC(nullptr);
     HDC target = CreateCompatibleDC(screen);
-    HBITMAP color = CreateCompatibleBitmap(screen, size, size); // the strip is screen-compatible
+    HBITMAP color = CreateCompatibleBitmap(screen, size, size);
     HDC mono = CreateCompatibleDC(nullptr);
     HBITMAP monoBitmap = CreateBitmap(size, size, 1, 1, nullptr);
     bool done = false;
@@ -707,8 +683,6 @@ bool QtDrawStockIconCell(const unsigned char* ico, size_t length, int size, SalR
     {
         HGDIOBJ oldTarget = SelectObject(target, color);
         HGDIOBJ oldMono = SelectObject(mono, monoBitmap);
-        // CreateToolbarBitmaps: the mask, then set bits in the transparent colour, clear ones in
-        // the face, then the icon over it
         DrawIconEx(mono, 0, 0, icon, size, size, 0, nullptr, DI_MASK);
         SetBkColor(target, RGB(transparent.R, transparent.G, transparent.B));
         SetTextColor(target, RGB(face.R, face.G, face.B));
@@ -748,7 +722,6 @@ bool QtDrawAlphaListIcon(const SalIconPixels& icon, bool viaIconList, std::vecto
     if (!icon.IsValid() || cell.size() != icon.argb.size())
         return false;
     HDC screen = GetDC(nullptr);
-    // the icon: the colour (through a screen-compatible bitmap for CIconList::GetIcon) and mask
     BITMAPV5HEADER h = {};
     h.bV5Size = sizeof(h);
     h.bV5Width = size;
@@ -796,7 +769,6 @@ bool QtDrawAlphaListIcon(const SalIconPixels& icon, bool viaIconList, std::vecto
     info.hbmColor = color;
     info.hbmMask = mask;
     HICON handle = mask != nullptr ? CreateIconIndirect(&info) : nullptr;
-    // the image list and the draw onto the cell's pixels
     bool done = false;
     HIMAGELIST list = ImageList_Create(size, size, ILC_COLOR32 | ILC_MASK, 0, 1);
     if (handle != nullptr && list != nullptr && ImageList_AddIcon(list, handle) == 0)
@@ -808,7 +780,7 @@ bool QtDrawAlphaListIcon(const SalIconPixels& icon, bool viaIconList, std::vecto
         bi.bmiHeader.biPlanes = 1;
         bi.bmiHeader.biBitCount = 32;
         bi.bmiHeader.biCompression = BI_RGB;
-        HBITMAP target = CreateCompatibleBitmap(screen, size, size); // CToolBar's cache
+        HBITMAP target = CreateCompatibleBitmap(screen, size, size);
         HDC dc = CreateCompatibleDC(screen);
         std::vector<std::uint32_t> px(cell.size());
         for (size_t i = 0; i < cell.size(); i++)
@@ -860,11 +832,10 @@ bool QtDrawThemedComboButton(int width, int height, std::vector<SalRgb>& cell)
     SetDIBits(screen, target, 0, height, px.data(), &bi, DIB_RGB_COLORS);
     HGDIOBJ old = SelectObject(dc, target);
     RECT r = {0, 0, width, height};
-    // Windows' own combo box draws its arrow alone (CP_DROPDOWNBUTTONRIGHT, CBXSR_NORMAL); Wine's the whole button
     static const bool wine = GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version") != nullptr;
-    const int part = !wine && IsThemePartDefined(theme, 6, 0) ? 6 : 1; // 1: CP_DROPDOWNBUTTON, CBXS_NORMAL
+    const int part = !wine && IsThemePartDefined(theme, 6, 0) ? 6 : 1;
     if (part == 6)
-        OffsetRect(&r, 2, -1); // where Windows 11's combo box has it (measured on native's command line, 96 dpi)
+        OffsetRect(&r, 2, -1);
     bool done = SUCCEEDED(DrawThemeBackground(theme, dc, part, 1, &r, nullptr));
     SelectObject(dc, old);
     if (done && GetDIBits(screen, target, 0, height, px.data(), &bi, DIB_RGB_COLORS) == height)
@@ -926,7 +897,7 @@ public:
         default: return false;
         }
         seen_(name, static_cast<unsigned long long>(msg->wParam));
-        return false; // observed only
+        return false;
     }
 
 private:
@@ -944,7 +915,6 @@ std::unique_ptr<QtMenuEndingWatch> QtWatchMenuEndingMessages(
 
 std::wstring QtPaneFolderTypeName()
 {
-    // icncache.cpp: SHGetFileInfo's type name of the system directory
     wchar_t systemDir[MAX_PATH] = L"";
     if (GetSystemDirectoryW(systemDir, MAX_PATH) == 0)
         return std::wstring();
@@ -956,7 +926,6 @@ std::wstring QtPaneFolderTypeName()
 
 std::wstring QtPaneFileTypeName(const std::wstring& extension)
 {
-    // the association's type (CShellExecuteWnd's Associations): HKCR\.<ext>'s class, that class's name
     if (extension.empty())
         return std::wstring();
     auto read = [](const std::wstring& key, std::wstring& value) {

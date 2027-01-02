@@ -834,7 +834,7 @@ struct CFolderTreeHost::Implementation
         }
         catch (...) { session.LoadingBranches.erase(marker.first); throw; }
     }
-    bool Publish(CFilesWindow* panel, const tree::Listing& listing, bool filesOnly = true,
+    bool Publish(CFilesWindow* panel, const tree::Listing& listing, bool filesOnly,
         int suggestedTopIndex = -1, const wchar_t* suggestedFocusName = nullptr, TabRecord* destination = nullptr,
         bool allowBackendTransition = false)
     {
@@ -1512,9 +1512,25 @@ try
     if (panel->Tabs.ActiveTab().Role == TabRole::Browser) panel->CaptureActiveTab(FALSE);
     if (State->IntentEpoch != epoch || State->Endpoint(panel, source) != endpoint || State->Endpoint(opposite, chosen) != partner ||
         !SameNavigationLocation(State->Location(opposite->Tabs.At(opposite->Tabs.IndexOf(chosen))), chosenLocation)) return false;
+    const auto liveSourceAt = panel->Tabs.IndexOf(source);
+    const auto liveChosenAt = opposite->Tabs.IndexOf(chosen);
+    if (liveSourceAt != PanelTabSet::npos && panel->Tabs.At(liveSourceAt).PairKey)
+        State->Pairs.Unlink(State->Handle(panel, liveSourceAt));
+    if (liveChosenAt != PanelTabSet::npos && opposite->Tabs.At(liveChosenAt).PairKey)
+        State->Pairs.Unlink(State->Handle(opposite, liveChosenAt));
     State->Synchronization = std::move(synchronized);
     State->CaptureSynchronization(); State->Changed();
-    for (auto* p : State->Panels) Layout(p);
+    for (auto* p : State->Panels)
+    {
+        if (p->Tabs.ActiveTab().Role == TabRole::Browser &&
+            (p->ShowFoldersInPanel != FALSE) != p->Tabs.ActiveTab().ShowFolders)
+        {
+            p->ShowFoldersInPanel = p->Tabs.ActiveTab().ShowFolders ? TRUE : FALSE;
+            if (p->HWindow != nullptr && p->TabListingAvailable)
+                p->RefreshDirectory();
+        }
+        Layout(p);
+    }
     return true;
 }
 catch (const std::bad_alloc&) { State->Fail(PairResult::NoMemory); return false; }
@@ -1523,9 +1539,22 @@ bool CFolderTreeHost::StopSynchronization(CFilesWindow* panel, std::uint32_t tab
 {
     if (State->Busy || State->Protected()) return false;
     ++State->IntentEpoch;
+    const auto at = panel->Tabs.IndexOf(tab);
+    if (at != PanelTabSet::npos)
+        State->Pairs.Unlink(State->Handle(panel, at));
     State->RegisterSynchronization(); State->Synchronization.Disconnect(State->Endpoint(panel, tab));
     State->CaptureSynchronization(); State->Changed();
-    for (auto* p : State->Panels) Layout(p);
+    for (auto* p : State->Panels)
+    {
+        if (p->Tabs.ActiveTab().Role == TabRole::Browser &&
+            (p->ShowFoldersInPanel != FALSE) != p->Tabs.ActiveTab().ShowFolders)
+        {
+            p->ShowFoldersInPanel = p->Tabs.ActiveTab().ShowFolders ? TRUE : FALSE;
+            if (p->HWindow != nullptr && p->TabListingAvailable)
+                p->RefreshDirectory();
+        }
+        Layout(p);
+    }
     return true;
 }
 
@@ -1974,7 +2003,7 @@ try
         if (transaction.LeaveTree(exit.Tree) != PairResult::Ok) return reject(L"exit-plan-refused");
         auto converted = staged[exit.Tree.Panel].At(ownerAt);
         converted.Dormant = !visible;
-        const auto* peer = exit.Companion ? State->Pairs.Resolve(exit.Companion) : nullptr;
+        const auto* peer = exit.Companion ? transaction.Resolve(exit.Companion) : nullptr;
         const auto companion = peer ? std::optional<TabRecord>(*peer) : std::nullopt;
         {
             BusyGuard guard(State->Busy);
@@ -2026,6 +2055,13 @@ try
                         opposite->CloseTab(at);
                 }
             }
+        }
+        if (opposite->Tabs.ActiveTab().Role == TabRole::Browser &&
+            (opposite->ShowFoldersInPanel != FALSE) != opposite->Tabs.ActiveTab().ShowFolders)
+        {
+            opposite->ShowFoldersInPanel = opposite->Tabs.ActiveTab().ShowFolders ? TRUE : FALSE;
+            if (opposite->HWindow != nullptr && opposite->TabListingAvailable)
+                opposite->RefreshDirectory();
         }
         if (returnFocus && State->Main.GetActivePanel() == owner && owner->Tabs.ActiveTab().Id == exit.Tree.Id &&
             GetForegroundWindow() == State->Main.HWindow)
@@ -2080,6 +2116,24 @@ bool CFolderTreeHost::Close(CFilesWindow* panel, std::size_t index)
     return false;
 }
 
+void CFolderTreeHost::UnlinkBeforeClose(CFilesWindow* panel, std::size_t index)
+{
+    if (!panel || index >= panel->Tabs.Count() || !panel->Tabs.At(index).PairKey)
+        return;
+    State->Pairs.Unlink(State->Handle(panel, index));
+    State->RegisterSynchronization();
+    State->CaptureSynchronization();
+    State->Changed();
+    auto* opposite = State->Panels[1 - State->Side(panel)];
+    if (opposite && opposite->Tabs.ActiveTab().Role == TabRole::Browser &&
+        (opposite->ShowFoldersInPanel != FALSE) != opposite->Tabs.ActiveTab().ShowFolders)
+    {
+        opposite->ShowFoldersInPanel = opposite->Tabs.ActiveTab().ShowFolders ? TRUE : FALSE;
+        if (opposite->HWindow != nullptr && opposite->TabListingAvailable)
+            opposite->RefreshDirectory();
+    }
+}
+
 bool CFolderTreeHost::Reopen(CFilesWindow*) { return false; }
 
 void CFolderTreeHost::Activated(CFilesWindow* panel)
@@ -2098,7 +2152,7 @@ void CFolderTreeHost::Activated(CFilesWindow* panel)
                 State->Render(*session);
             }
         }
-        else if (session->Accepted && !session->FilesPublished) State->Publish(panel, *session->Accepted);
+        else if (session->Accepted && !session->FilesPublished) State->Publish(panel, *session->Accepted, !panel->ShowFoldersInPanel);
     }
     Layout(panel);
     if (State->Main.GetActivePanel() == panel)
@@ -2138,6 +2192,9 @@ bool CFolderTreeHost::Navigate(CFilesWindow* panel, const std::wstring& input, b
     if (!SalGetFullNameW(path, &error, panel->GetPathW())) return false;
     path = tree::Normalize(path);
     if (path.empty() || !tree::IsLocalTreeLocation(path)) return false;
+    if (!State->ApplyingSynchronization && (path.compare(0, 2, L"\\\\") == 0 || MyGetDriveTypeW(path.c_str()) == DRIVE_REMOTE) &&
+        !SalCheckAndRestorePathW(panel->HWindow, path.c_str(), TRUE))
+        return false;
     std::atomic<bool> cancel{false};
     tree::Request request{session->Key, session->Lifetime, 0, 0, path, true, false, false, true};
     auto listing = State->Reader->Read(request, cancel);
@@ -2686,7 +2743,7 @@ void CFolderTreeHost::DeviceChanged(unsigned driveMask)
     {
         auto& session = *item.second;
         const auto root = tree::Root(session.Model.Selected());
-        if (!root.empty() && (driveMask & (1u << (root[0] - L'A'))))
+        if (root.size() > 1 && root[1] == L':' && (driveMask & (1u << (root[0] - L'A'))))
         {
             State->Service.Cancel(session.Key, session.Lifetime);
             session.LoadingBranches.clear(); session.Model.DirtyAll();

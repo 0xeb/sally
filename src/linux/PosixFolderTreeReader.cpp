@@ -6,11 +6,9 @@
 #include "common/PathModel.h"
 #include "PosixFileServices.h"
 #include "PosixPath.h"
-#include "PosixVolumes.h"
 
 #include <algorithm>
 #include <cerrno>
-#include <cstdlib>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -35,22 +33,6 @@ namespace sally::tree
                 if (cancelled.load())
                 {
                     result.Cancelled = true;
-                    return result;
-                }
-                if (!SalTreeMountIsLocal(path))
-                {
-                    result.Error = ERROR_NOT_SUPPORTED;
-                    return result;
-                }
-                std::unique_ptr<char, decltype(&std::free)> resolved(realpath(path.c_str(), nullptr), &std::free);
-                if (!resolved)
-                {
-                    result.Error = SalWin32ErrorFromErrno(errno);
-                    return result;
-                }
-                if (path != resolved.get() && !SalTreeMountIsLocal(resolved.get()))
-                {
-                    result.Error = ERROR_NOT_SUPPORTED;
                     return result;
                 }
                 struct stat target{};
@@ -112,7 +94,7 @@ namespace sally::tree
     bool IsLocalTreeLocation(const std::wstring& path)
     {
         std::string native;
-        return IsLocalSyntax(path) && SalPosixPathFromWide(path.c_str(), native) && SalTreeMountIsLocal(native);
+        return IsLocalSyntax(path) && SalPosixPathFromWide(path.c_str(), native);
     }
 
     std::shared_ptr<DirectoryReader> MakePosixTreeReader()

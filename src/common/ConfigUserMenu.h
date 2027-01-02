@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The User Menu page of the configuration (CCfgPageUserMenu, IDD_CFGPAGE_USERMENU), toolkit-neutral: its OK check
-// (Validate: each item's command, arguments and initial directory, the first wrong one reported with the part to
-// select) and what its check boxes do to the items (the Submenu box adds or removes the submenu's end).
+#pragma once
 
 #include "UserMenuExpansion.h"
 #include "UserMenuItems.h"
@@ -18,8 +15,6 @@
 #include <utility>
 #include <vector>
 
-// Which field of the item is wrong (the edit focused): IDE_COMMAND, IDE_ARGUMENTS, IDE_INITDIR,
-// IDE_UM_SHOWWHEN_FILE, IDE_UM_SHOWWHEN_FOLDER
 enum class ConfigUserMenuField
 {
     Command,
@@ -31,17 +26,16 @@ enum class ConfigUserMenuField
 
 struct ConfigUserMenuProblem
 {
-    int index = -1; // the item (EditLB->SetCurSel)
+    int index = -1;
     ConfigUserMenuField field = ConfigUserMenuField::Command;
-    std::uint32_t textId = 0; // the message (gPrompter->ShowError, "Error"); 0: none shown
-    std::wstring argument;    // at the message's %s
-    int position1 = 0;        // EM_SETSEL (-1 as the end: the whole text)
+    std::uint32_t textId = 0;
+    std::wstring argument;
+    int position1 = 0;
     int position2 = 0;
 };
 
 namespace config_user_menu_detail
 {
-// ValidateWideVarStringW over a variable table: the syntax and the names (an environment variable is not looked up)
 inline bool VariablesValid(const std::wstring& text, const sally::unicode::WideVarEntry* table, sally::unicode::WideVarError& error)
 {
     return sally::unicode::ValidateWideVarNames(text.c_str(), table, error);
@@ -69,9 +63,8 @@ inline std::wstring Hint(std::wstring format, const std::wstring& mask)
     const size_t at = format.find(L"%s");
     return at == std::wstring::npos ? format : format.replace(at, 2, mask);
 }
-} // namespace config_user_menu_detail
+}
 
-// CCfgPageUserMenu::CanHaveShowWhen: a "Show only when" rule belongs to a command or a submenu of the top level
 inline bool ConfigUserMenuCanHaveRule(const std::vector<UserMenuItemValue>& items, int index)
 {
     if (index < 0 || index >= static_cast<int>(items.size()))
@@ -79,7 +72,7 @@ inline bool ConfigUserMenuCanHaveRule(const std::vector<UserMenuItemValue>& item
     const UserMenuItemType type = items[static_cast<size_t>(index)].type;
     if (type != UserMenuItemType::Item && type != UserMenuItemType::SubmenuBegin)
         return false;
-    int level = 0; // the nesting the bar and the F9 menu use
+    int level = 0;
     for (int i = 0; i < index; i++)
     {
         if (items[static_cast<size_t>(i)].type == UserMenuItemType::SubmenuBegin)
@@ -90,8 +83,6 @@ inline bool ConfigUserMenuCanHaveRule(const std::vector<UserMenuItemValue>& item
     return level == 0;
 }
 
-// CCfgPageUserMenu::ShowWhenSummary: the note at the right of the item's row, empty without an active rule;
-// 'fileHint' and 'folderHint' are IDS_UM_SHOWWHEN_FILE_HINT and IDS_UM_SHOWWHEN_FOLDER_HINT
 inline std::wstring ConfigUserMenuRuleSummary(const std::vector<UserMenuItemValue>& items, int index, const std::wstring& fileHint,
                                               const std::wstring& folderHint)
 {
@@ -108,8 +99,6 @@ inline std::wstring ConfigUserMenuRuleSummary(const std::vector<UserMenuItemValu
     return summary;
 }
 
-// The rule part of CCfgPageUserMenu::Validate: a ticked rule's masks must be well formed; an unticked one keeps its
-// text unchecked, and a nested item's rule is ignored
 inline bool ConfigUserMenuRuleValid(const std::vector<UserMenuItemValue>& items, int index, ConfigUserMenuProblem& problem)
 {
     if (!ConfigUserMenuCanHaveRule(items, index))
@@ -127,9 +116,6 @@ inline bool ConfigUserMenuRuleValid(const std::vector<UserMenuItemValue>& items,
     return false;
 }
 
-// CCfgPageUserMenu::Validate: each item (not a submenu, its end or a separator) by ValidateCommandFile (not empty or
-// spaces only: "The path is invalid.", all selected; then CommandExpArrayW's variables), ValidateUserMenuArguments
-// and ValidateInitDir (empty: "Empty string is not allowed here."; then InitDirExpArrayW's variables); then its rule
 inline bool ConfigUserMenuValid(const std::vector<UserMenuItemValue>& items, ConfigUserMenuProblem& problem)
 {
     using namespace config_user_menu_detail;
@@ -189,8 +175,6 @@ inline bool ConfigUserMenuValid(const std::vector<UserMenuItemValue>& items, Con
     return true;
 }
 
-// The Submenu box (BN_CLICKED on IDC_UM_SUBMENU): checked, the item becomes a submenu with "(Submenu End)" right
-// after it; cleared, its end is deleted (DeleteSubmenuEnd: GetSubmenuEndIndex) and it is an item again
 inline void ConfigUserMenuSetSubmenu(std::vector<UserMenuItemValue>& items, int index, bool submenu, const std::wstring& endName)
 {
     if (index < 0 || index >= static_cast<int>(items.size()))
@@ -213,9 +197,6 @@ inline void ConfigUserMenuSetSubmenu(std::vector<UserMenuItemValue>& items, int 
     }
 }
 
-// What can be done with the list's row 'index' (EDTLBN_ENABLECOMMANDS, and CEditListBox's own bounds). A submenu's end is
-// neither renamed nor deleted (only one without a start, to repair a damaged menu) and does not pass another submenu's
-// start or end
 struct ConfigUserMenuCommands
 {
     bool modify = false, remove = false, up = false, down = false;
@@ -225,7 +206,7 @@ inline ConfigUserMenuCommands ConfigUserMenuCommandsAt(const std::vector<UserMen
 {
     ConfigUserMenuCommands can;
     const int count = static_cast<int>(items.size());
-    if (index < 0 || index >= count) // the empty row: typing a name there adds an item
+    if (index < 0 || index >= count)
     {
         can.modify = true;
         return can;
@@ -250,7 +231,6 @@ inline ConfigUserMenuCommands ConfigUserMenuCommandsAt(const std::vector<UserMen
     return can;
 }
 
-// CUserMenuItem(): the item a name typed in the empty row starts
 inline UserMenuItemValue ConfigNewUserMenuItem(const std::wstring& name)
 {
     UserMenuItemValue item;
@@ -261,9 +241,6 @@ inline UserMenuItemValue ConfigNewUserMenuItem(const std::wstring& name)
     return item;
 }
 
-// EDTLBN_MOVEITEM (the header's Up and Down, Alt+Up and Alt+Down): an item swapped with its neighbour; a submenu with
-// an end moves as a block, the item next to it going to its other side. The selection's new index (unchanged when
-// it cannot move).
 inline int ConfigUserMenuMove(std::vector<UserMenuItemValue>& items, int index, bool up)
 {
     const int count = static_cast<int>(items.size());

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 1997-2026 Simon Tatham and contributors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Adapted from PuTTY 0.85. Library failures return to the engine owner.
+
 #include <errno.h>
 
 #include "putty.h"
@@ -28,21 +28,15 @@ void cli_main_loop(cliloop_pw_setup_t pw_setup,
         pollwrap_clear(pw);
 
         if (!pw_setup(ctx, pw))
-            break; /* our client signalled emergency exit */
+            break;
 
-        /* Count the currently active fds. */
         size_t nfds = 0;
         for (int fd = first_fd(&fdstate, &rwx); fd >= 0;
              fd = next_fd(&fdstate, &rwx))
             nfds++;
 
-        /* Expand the fdlist buffer if necessary. */
         sgrowarray(fdlist, fdsize, nfds);
 
-        /*
-         * Add all currently open uxsel fds to pw, and store them in
-         * fdlist as well.
-         */
         size_t fdcount = 0;
         for (int fd = first_fd(&fdstate, &rwx); fd >= 0;
              fd = next_fd(&fdstate, &rwx)) {
@@ -96,11 +90,6 @@ void cli_main_loop(cliloop_pw_setup_t pw_setup,
         for (size_t i = 0; i < fdcount; i++) {
             int fd = fdlist[i];
             int rwx = pollwrap_get_fd_rwx(pw, fd);
-            /*
-             * We must process exceptional notifications before
-             * ordinary readability ones, or we may go straight
-             * past the urgent marker.
-             */
             if (rwx & SELECT_X)
                 select_result(fd, SELECT_X);
             if (rwx & SELECT_R)
@@ -125,10 +114,5 @@ bool cliloop_no_pw_setup(void *ctx, pollwrapper *pw) { return true; }
 void cliloop_no_pw_check(void *ctx, pollwrapper *pw) {}
 bool cliloop_always_continue(void *ctx, bool fd, bool cb) { return true; }
 
-/*
- * Any application using this main loop doesn't need to do anything
- * when uxsel adds or removes an fd, because we synchronously re-check
- * the current list every time we go round the main loop above.
- */
 uxsel_id *uxsel_input_add(int fd, int rwx) { return NULL; }
 void uxsel_input_remove(uxsel_id *id) { }

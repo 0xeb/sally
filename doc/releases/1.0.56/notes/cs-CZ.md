@@ -1,0 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 Elias Bachaalany -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+
+- **Strom složek na síťových sdíleních**: Stisknutím Ctrl+Shift+E na namapované síťové jednotce, sdílení UNC ve Windows (`\\server\share`) nebo připojeném síťovém sdílení v Linuxu a macOS zobrazíte jeho strom složek vedle synchronizované karty Soubory.
+- **Dialog Komprimovat a vyřazení archivátorů pro DOS**: Alt+F5 nyní ve výchozím nastavení vybere `ZIP (Plugin)` místo starého DOS archivátoru (#217). Zastaralé 16bitové archivátory pro MS-DOS a externí PKZIP byly vyřazeny; stávající konfigurace se při spuštění automaticky přenesou a zachovají podporu pro Win32 JAR, RAR, ARJ a ACE vedle vestavěných archivních pluginů Sally.
+- **Upravit nový soubor (Shift+F4)**: Nabídka šipky nyní nabízí tři volby — *Uložit aktuální název souboru jako výchozí*, *Vrátit výchozí název souboru na novy.txt* (nastaví `novy.txt` jako pevný výchozí název) a *Použít název odvozený ze zaměřené položky* — a volbu uloží okamžitě i při vypnutém automatickém ukládání konfigurace při ukončení (#216).
+- **Viditelnost složek po použití Stromu složek**: Zavření karty Strom složek, zastavení synchronizace, přepojení nebo znovuotevření zavřené doprovodné karty nyní automaticky obnoví podsložky a řádek `..`, pokud jste volbu *Zobrazit složky* výslovně nepřepnuli; otevření složky na nové kartě vždy standardně zobrazuje složky (#218).
+- **WinSCP v nabídce Změnit jednotku**: Položka WinSCP v nabídce Změnit jednotku (Alt+F1 / Alt+F2) je nyní zarovnána ve sloupci popisu místo rozšiřování sloupce s písmeny jednotek (#215).

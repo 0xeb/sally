@@ -1,0 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 Elias Bachaalany -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+
+- **Árbol de carpetas en recursos compartidos de red**: Pulse Ctrl+Mayús+E en una unidad de red asignada, un recurso UNC de Windows (`\\server\share`) o un recurso compartido montado en Linux y macOS para explorar su árbol de carpetas junto a una pestaña de Archivos sincronizada.
+- **Diálogo Comprimir y retirada de compresores DOS**: Alt+F5 ahora selecciona `ZIP (Plugin)` de forma predeterminada en lugar de un antiguo compresor DOS (#217). Se han retirado los compresores MS-DOS de 16 bits y PKZIP externo; las configuraciones existentes se migran automáticamente al iniciar, conservando JAR, RAR, ARJ y ACE para Win32 junto con los complementos integrados de Sally.
+- **Editar nuevo fichero (Mayús+F4)**: El menú de flecha ofrece ahora tres opciones — *Guardar nombre de fichero actual por defecto*, *Revertir nombre de fichero por defecto a nuevo.txt* (fija `nuevo.txt` como predeterminado) y *Usar nombre derivado del elemento enfocado* — y guarda la elección de inmediato incluso con el guardado automático de la configuración al salir desactivado (#216).
+- **Visibilidad de carpetas tras el Árbol de carpetas**: Cerrar una pestaña de Árbol de carpetas, detener la sincronización, volver a vincular o reabrir una pestaña complementaria cerrada ahora restaura automáticamente las subcarpetas y `..` salvo que haya cambiado *Mostrar carpetas* explícitamente; abrir una carpeta en una pestaña nueva siempre muestra carpetas por defecto (#218).
+- **Menú Cambiar unidad de WinSCP**: El elemento de WinSCP en el menú Cambiar unidad (Alt+F1 / Alt+F2) ahora se alinea en la columna de descripción en lugar de ensanchar la columna de letras de unidad (#215).

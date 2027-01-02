@@ -32,7 +32,7 @@ bool LessIgnoreCase(const std::wstring& a, const std::wstring& b)
     }
     return a.size() < b.size();
 }
-} // namespace
+}
 
 const SalLangDialog* QtSharesDialog::Template(const CLanguageCatalog& catalog)
 {
@@ -57,7 +57,7 @@ QtSharesDialog::QtSharesDialog(const CLanguageCatalog& catalog,
       showError_(std::move(showError)),
       errorText_(std::move(errorText))
 {
-    if (auto* list = ReplaceControl<QtDialogListView>(IDC_SHARES_LIST)) // the host makes no list view by itself
+    if (auto* list = ReplaceControl<QtDialogListView>(IDC_SHARES_LIST))
     {
         list->SetFullRowSelect(true);
         list->SetOnDoubleClick([this](int) { Command(1); });
@@ -108,7 +108,7 @@ void QtSharesDialog::UpdateButtons()
     const bool hasSelection = focused >= 0 && static_cast<size_t>(focused) < shares_.size();
     if (QtDialogControl* stopBtn = Control(IDC_SHARES_STOP))
         stopBtn->SetEnabled(hasSelection);
-    if (QtDialogControl* okBtn = Control(1)) // IDOK
+    if (QtDialogControl* okBtn = Control(1))
         okBtn->SetEnabled(hasSelection);
 }
 
@@ -134,7 +134,7 @@ void QtSharesDialog::Command(std::uint32_t id)
         }
         return;
     }
-    if (id == 1) // IDOK
+    if (id == 1)
     {
         int focused = -1;
         if (auto* list = dynamic_cast<QtDialogListView*>(Control(IDC_SHARES_LIST)))
@@ -144,9 +144,9 @@ void QtSharesDialog::Command(std::uint32_t id)
         End(1);
         return;
     }
-    if (id == 9) // IDHELP
+    if (id == 9)
         return;
     QtDialogHost::Command(id);
 }
 
-} // namespace sally::qt
+}

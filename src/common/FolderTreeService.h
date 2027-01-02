@@ -5,6 +5,7 @@
 
 #include "FolderTree.h"
 #include <atomic>
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -33,6 +34,7 @@ public:
     bool TakeDeliveryFailure();
     void Close();
     void CloseAndWait();
+    bool CloseAndWait(std::chrono::milliseconds limit);
 
 private:
     struct State;

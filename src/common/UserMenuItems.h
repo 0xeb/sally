@@ -1,17 +1,12 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
-// The user menu's items, toolkit-neutral: as the configuration keeps them ("User Menu\1", "2", ...:
-// CMainWindow::LoadConfig reads them, SaveConfig writes them) and as the menus and the user menu bar
-// show them (CMainWindow::FillUserMenu2 for F9, Commands > User Menu and the drop-downs;
-// CUserMenuBar::CreateButtons for the bar; CUserMenuItems::GetSubmenuEndIndex for a submenu's button).
-// An item's command is CM_USERMENU_MIN plus its index in the list, as native's.
-
 #include "IRegistry.h"
-#include "MainConfigValues.h" // sal_config_detail::ReadDWord
-#include "resource.rh2"       // CM_USERMENU_MIN, CM_USERMENU_MAX
+#include "MainConfigValues.h"
+#include "resource.rh2"
 
 #include <cwchar>
 #include <cwctype>
@@ -22,32 +17,30 @@ constexpr const wchar_t* SalConfigUserMenuKey = L"User Menu";
 
 enum class UserMenuItemType
 {
-    Item = 0,         // umitItem
-    SubmenuBegin = 1, // umitSubmenuBegin: a submenu's row; the items up to its end are inside
-    SubmenuEnd = 2,   // umitSubmenuEnd
-    Separator = 3,    // umitSeparator
-    Unknown = 4,      // another stored value: neither shown nor counted
+    Item = 0,
+    SubmenuBegin = 1,
+    SubmenuEnd = 2,
+    Separator = 3,
+    Unknown = 4,
 };
 
 struct UserMenuItemValue
 {
-    std::wstring name;      // "Item Name": '&' marks the access key
-    std::wstring command;   // "Command"
-    std::wstring arguments; // "Arguments"
-    std::wstring initDir;   // "Initial Directory"
-    std::wstring icon;      // "Icon": "file,index", or empty
-    bool throughShell = false; // "Execute Through Shell"
-    bool closeShell = true;    // "Close Shell Window"
-    bool useWindow = true;     // "Open Shell Window"
-    bool showInToolbar = true; // "Show In Toolbar"
+    std::wstring name;
+    std::wstring command;
+    std::wstring arguments;
+    std::wstring initDir;
+    std::wstring icon;
+    bool throughShell = false;
+    bool closeShell = true;
+    bool useWindow = true;
+    bool showInToolbar = true;
     UserMenuItemType type = UserMenuItemType::Item;
-    // "Show only when" (UserMenuConditions.h): the box and its two masks, kept as they are while the box is off
-    bool showWhenEnabled = false; // "Show When Enabled"
-    std::wstring showWhenFile;    // "Show When File"
-    std::wstring showWhenFolder;  // "Show When Folder"
+    bool showWhenEnabled = false;
+    std::wstring showWhenFile;
+    std::wstring showWhenFolder;
 };
 
-// "Icon": the file and the icon's index in it, split at the last comma; false when the item has no icon of its own
 inline bool SplitUserMenuIcon(const std::wstring& icon, std::wstring& file, int& index)
 {
     const size_t comma = icon.rfind(L',');
@@ -60,8 +53,6 @@ inline bool SplitUserMenuIcon(const std::wstring& icon, std::wstring& file, int&
 
 namespace user_menu_items_detail
 {
-// LoadConfig's conversion of a 1.52 item: the command's arguments after its last space before the
-// first lone '%', each %d %p %h %f %s becoming its variable ("%%" a '%')
 inline void ConvertOldCommand(std::wstring& command, std::wstring& arguments)
 {
     size_t variable = std::wstring::npos;
@@ -105,12 +96,8 @@ inline void ConvertOldCommand(std::wstring& command, std::wstring& arguments)
             arguments.push_back(old[pos]);
     }
 }
-} // namespace user_menu_items_detail
+}
 
-// LoadConfig: the keys "1", "2", ... under 'key' ("User Menu") until one is missing or lacks its name,
-// command, "Execute Through Shell" or "Close Shell Window"; the values an old configuration (version 1)
-// or an old item lacks: the arguments from the command (1.52), "$(Drive)$(Path)" as the initial
-// directory, the window and the toolbar on, no icon, the type from "Separator"
 inline std::vector<UserMenuItemValue> SalReadUserMenu(IRegistry& registry, HKEY key, DWORD configVersion)
 {
     using sal_config_detail::ReadDWord;
@@ -155,7 +142,6 @@ inline std::vector<UserMenuItemValue> SalReadUserMenu(IRegistry& registry, HKEY 
         item.useWindow = useWindow != 0;
         item.showInToolbar = showInToolbar != 0;
         item.type = type <= 3 ? static_cast<UserMenuItemType>(type) : UserMenuItemType::Unknown;
-        // LoadUserMenuShowWhen: absent in an older profile, the item is always shown
         DWORD showWhen = 0;
         item.showWhenEnabled = ReadDWord(registry, sub, L"Show When Enabled", showWhen) && showWhen != 0;
         if (!registry.GetString(sub, L"Show When File", item.showWhenFile).success)
@@ -168,8 +154,6 @@ inline std::vector<UserMenuItemValue> SalReadUserMenu(IRegistry& registry, HKEY 
     return items;
 }
 
-// SaveConfig's "User Menu": the key emptied (ClearKey), then each item as "1", "2", ... with its name, command,
-// arguments, initial directory, the three shell flags, its icon, type and Show In Toolbar
 inline void SalWriteUserMenu(IRegistry& registry, HKEY key, const std::vector<UserMenuItemValue>& items)
 {
     std::vector<std::wstring> old;
@@ -196,7 +180,6 @@ inline void SalWriteUserMenu(IRegistry& registry, HKEY key, const std::vector<Us
         registry.SetString(sub, L"Icon", item.icon.c_str());
         registry.SetDWord(sub, L"Type", static_cast<DWORD>(item.type));
         registry.SetDWord(sub, L"Show In Toolbar", item.showInToolbar ? 1 : 0);
-        // SaveUserMenuShowWhen: only for an item with a rule, so a profile without rules keeps its earlier values
         if (item.showWhenEnabled || !item.showWhenFile.empty() || !item.showWhenFolder.empty())
         {
             registry.SetDWord(sub, L"Show When Enabled", item.showWhenEnabled ? 1 : 0);
@@ -207,8 +190,6 @@ inline void SalWriteUserMenu(IRegistry& registry, HKEY key, const std::vector<Us
     }
 }
 
-// A row of a user menu (FillUserMenu2): an item (its command CM_USERMENU_MIN + index), a submenu with
-// its rows, a separator, or the greyed "(Empty)" of a level without items or submenus
 struct UserMenuNode
 {
     enum class Kind
@@ -219,7 +200,7 @@ struct UserMenuNode
         Empty,
     };
     Kind kind = Kind::Item;
-    int index = -1; // the item's (Item, Submenu)
+    int index = -1;
     std::vector<UserMenuNode> children;
 };
 
@@ -231,13 +212,11 @@ inline void FillLevel(const std::vector<UserMenuItemValue>& items, int& iterator
     int added = 0;
     for (; iterator < max; iterator++)
     {
-        // a hidden submenu's whole block, its end included, is left out
         if (shown != nullptr && static_cast<size_t>(iterator) < shown->size() && !(*shown)[static_cast<size_t>(iterator)])
             continue;
         const UserMenuItemValue& item = items[static_cast<size_t>(iterator)];
         if (item.type == UserMenuItemType::SubmenuEnd && submenu)
             break;
-        // a stored end without its submenu shows nothing and does not hide what follows it
         if (item.type == UserMenuItemType::SubmenuEnd || item.type == UserMenuItemType::Unknown)
             continue;
         UserMenuNode node;
@@ -265,9 +244,8 @@ inline void FillLevel(const std::vector<UserMenuItemValue>& items, int& iterator
         rows.push_back(empty);
     }
 }
-} // namespace user_menu_items_detail
+}
 
-// FillUserMenu2 from item 'from' up to 'max' (a submenu's end ends a level)
 inline std::vector<UserMenuNode> UserMenuRowsFrom(const std::vector<UserMenuItemValue>& items, int from, int max, bool submenu = true,
                                                   const std::vector<bool>* shown = nullptr)
 {
@@ -277,9 +255,6 @@ inline std::vector<UserMenuNode> UserMenuRowsFrom(const std::vector<UserMenuItem
     return rows;
 }
 
-// FillUserMenu: the whole menu, its first CM_USERMENU_MAX - CM_USERMENU_MIN items (the separator and
-// Customize... after it are the caller's). 'shown': the items the "Show only when" rules leave
-// (UserMenuVisibility.h); without it, all of them
 inline std::vector<UserMenuNode> UserMenuRows(const std::vector<UserMenuItemValue>& items, const std::vector<bool>* shown = nullptr)
 {
     const int count = static_cast<int>(items.size());
@@ -287,7 +262,6 @@ inline std::vector<UserMenuNode> UserMenuRows(const std::vector<UserMenuItemValu
     return UserMenuRowsFrom(items, 0, max, false, shown);
 }
 
-// CUserMenuItems::GetSubmenuEndIndex: the end of the submenu that starts at 'index'; -1 when it has none
 inline int UserMenuSubmenuEnd(const std::vector<UserMenuItemValue>& items, int index)
 {
     int level = 1;
@@ -301,7 +275,6 @@ inline int UserMenuSubmenuEnd(const std::vector<UserMenuItemValue>& items, int i
     return -1;
 }
 
-// CUserMenuItems::GetSubmenuBeginIndex: the start of the submenu that ends at 'index'; -1 when it has none
 inline int UserMenuSubmenuBegin(const std::vector<UserMenuItemValue>& items, int index)
 {
     int level = 1;
@@ -315,14 +288,12 @@ inline int UserMenuSubmenuBegin(const std::vector<UserMenuItemValue>& items, int
     return -1;
 }
 
-// CUserMenuBar::CreateButtons: a button for each of the bar's items (UserMenuBarItems, UserMenuVisibility.h);
-// a submenu's button drops its rows down (FillUserMenu2 up to its end; none without an end)
 struct UserMenuBarButton
 {
     bool separator = false;
     bool submenu = false;
     int index = -1;
-    bool dropDown = false; // a submenu with an end: its rows
+    bool dropDown = false;
     std::vector<UserMenuNode> rows;
 };
 
@@ -350,7 +321,6 @@ inline std::vector<UserMenuBarButton> UserMenuBarButtons(const std::vector<UserM
     return buttons;
 }
 
-// A name as the bar's button shows it (RemoveAmpersands: "&&" one '&', a lone '&' gone)
 inline std::wstring UserMenuButtonText(const std::wstring& name)
 {
     std::wstring text;

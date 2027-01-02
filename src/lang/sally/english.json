@@ -388,14 +388,6 @@
       "text": "RAR to 1.44MB volumes (External Win32, tested with v2.50)",
       "group": "default user defined packers"
     },
-    "IDS_DP_ARJ16_E": {"id": 10289, "text": "ARJ (External DOS, tested with v2.60)", "group": "default user defined packers"},
-    "IDS_DP_ARJ16V_E": {
-      "id": 10290,
-      "text": "ARJ to 1.44MB volumes (External DOS, tested with v2.60)",
-      "group": "default user defined packers"
-    },
-    "IDS_DP_LHA_E": {"id": 10291, "text": "LHA (External DOS, tested with v2.55)", "group": "default user defined packers"},
-    "IDS_DP_UC2_E": {"id": 10292, "text": "UC2 (External DOS, tested with v2r3PRO)", "group": "default user defined packers"},
     "IDS_DP_ARJ32_E": {"id": 10293, "text": "ARJ (External Win32, tested with v3.00c)", "group": "default user defined packers"},
     "IDS_DP_ARJ32V_E": {
       "id": 10294,
@@ -408,54 +400,14 @@
       "text": "ACE to 1.44MB volumes (External Win32, tested with v1.2b)",
       "group": "default user defined packers"
     },
-    "IDS_DP_ACE16_E": {"id": 10297, "text": "ACE (External DOS, tested with v1.2b)", "group": "default user defined packers"},
-    "IDS_DP_ACE16V_E": {
-      "id": 10298,
-      "text": "ACE to 1.44MB volumes (External DOS, tested with v1.2b)",
-      "group": "default user defined packers"
-    },
-    "IDS_DP_JAR16_E": {"id": 10299, "text": "JAR (External DOS, tested with v1.02)", "group": "default user defined packers"},
-    "IDS_DP_JAR16V_E": {
-      "id": 10300,
-      "text": "JAR to 1.44MB volumes (External DOS, tested with v1.02)",
-      "group": "default user defined packers"
-    },
-    "IDS_DP_RAR16_E": {"id": 10301, "text": "RAR (External DOS, tested with v2.50)", "group": "default user defined packers"},
-    "IDS_DP_RAR16V_E": {
-      "id": 10302,
-      "text": "RAR to 1.44MB volumes (External DOS, tested with v2.50)",
-      "group": "default user defined packers"
-    },
-    "IDS_DP_ZIP32_E": {"id": 10303, "text": "PKZIP (External Win32, tested with v2.50)", "group": "default user defined packers"},
-    "IDS_DP_ZIP16_E": {"id": 10304, "text": "PKZIP (External DOS, tested with v2.04g)", "group": "default user defined packers"},
     "IDS_DU_JAR_E": {"id": 10307, "text": "JAR (External Win32, tested with v1.02)", "group": "default user defined unpackers"},
     "IDS_DU_RAR_E": {"id": 10308, "text": "RAR (External Win32, tested with v2.50)", "group": "default user defined unpackers"},
-    "IDS_DU_ARJ16_E": {"id": 10309, "text": "ARJ (External DOS, tested with v2.60)", "group": "default user defined unpackers"},
-    "IDS_DU_LHA_E": {"id": 10310, "text": "LHA (External DOS, tested with v2.55)", "group": "default user defined unpackers"},
-    "IDS_DU_UC2_E": {"id": 10311, "text": "UC2 (External DOS, tested with v2r3PRO)", "group": "default user defined unpackers"},
     "IDS_DU_ARJ32_E": {"id": 10312, "text": "ARJ (External Win32, tested with v3.00c)", "group": "default user defined unpackers"},
     "IDS_DU_ACE_E": {"id": 10313, "text": "ACE (External Win32, tested with v1.2b)", "group": "default user defined unpackers"},
-    "IDS_DU_ACE16_E": {"id": 10314, "text": "ACE (External DOS, tested with v1.2b)", "group": "default user defined unpackers"},
-    "IDS_DU_JAR16_E": {"id": 10315, "text": "JAR (External DOS, tested with v1.02)", "group": "default user defined unpackers"},
-    "IDS_DU_RAR16_E": {"id": 10316, "text": "RAR (External DOS, tested with v2.50)", "group": "default user defined unpackers"},
-    "IDS_DU_ZIP32_E": {"id": 10317, "text": "PKZIP (External Win32, tested with v2.50)", "group": "default user defined unpackers"},
-    "IDS_DU_ZIP16_E": {"id": 10318, "text": "PKUNZIP (External DOS, tested with v2.04g)", "group": "default user defined unpackers"},
     "IDS_EXT_JAR32": {"id": 10319, "text": "Win32 JAR console executable (tested with v1.02)", "group": "supported external archivers"},
     "IDS_EXT_RAR32": {"id": 10320, "text": "Win32 RAR console executable (tested with v2.50)", "group": "supported external archivers"},
-    "IDS_EXT_ARJ16": {"id": 10321, "text": "MS-DOS ARJ executable (tested with v2.60)", "group": "supported external archivers"},
-    "IDS_EXT_LHA16": {"id": 10322, "text": "MS-DOS LHA executable (tested with v2.55)", "group": "supported external archivers"},
-    "IDS_EXT_UC216": {"id": 10323, "text": "MS-DOS UC2 executable (tested with v2r3PRO)", "group": "supported external archivers"},
-    "IDS_EXT_JAR16": {"id": 10324, "text": "MS-DOS JAR executable (tested with v1.02)", "group": "supported external archivers"},
-    "IDS_EXT_RAR16": {"id": 10325, "text": "MS-DOS RAR executable (tested with v2.50)", "group": "supported external archivers"},
-    "IDS_EXT_ZIP32": {"id": 10326, "text": "Win32 PKZIP console executable (tested with v2.50)", "group": "supported external archivers"},
-    "IDS_EXT_ZIP16": {
-      "id": 10327,
-      "text": "MS-DOS PKZIP/PKUNZIP executable (tested with v2.04g)",
-      "group": "supported external archivers"
-    },
     "IDS_EXT_ARJ32": {"id": 10328, "text": "Win32 ARJ console executable (tested with v3.00c)", "group": "supported external archivers"},
     "IDS_EXT_ACE32": {"id": 10329, "text": "Win32 ACE console executable (tested with v1.2b)", "group": "supported external archivers"},
-    "IDS_EXT_ACE16": {"id": 10330, "text": "MS-DOS ACE executable (tested with v1.2b)", "group": "supported external archivers"},
     "IDS_EDTLB_MODIFY": {"id": 10334, "text": "Modify (F2)", "group": "buttons for Edit ListBox ToolBar"},
     "IDS_EDTLB_NEW": {"id": 10335, "text": "New (Insert)", "group": "buttons for Edit ListBox ToolBar"},
     "IDS_EDTLB_DELETE": {"id": 10336, "text": "Delete (Delete)", "group": "buttons for Edit ListBox ToolBar"},
@@ -996,18 +948,9 @@
     "IDS_PACK_LST_DOSNAME": {"id": 11053, "text": "DOS Full Name of List of Files"},
     "IDS_PACK_EXECUTING": {"id": 11054, "text": "Executing external program, please wait..."},
     "IDS_PACK_EXE_JAR32": {"id": 11055, "text": "Jar32 Executable Pathname"},
-    "IDS_PACK_EXE_JAR16": {"id": 11056, "text": "Jar16 Executable Pathname"},
     "IDS_PACK_EXE_RAR32": {"id": 11057, "text": "Rar32 Executable Pathname"},
-    "IDS_PACK_EXE_RAR16": {"id": 11058, "text": "Rar16 Executable Pathname"},
     "IDS_PACK_EXE_ARJ32": {"id": 11059, "text": "Arj32 Executable Pathname"},
-    "IDS_PACK_EXE_ARJ16": {"id": 11060, "text": "Arj16 Executable Pathname"},
     "IDS_PACK_EXE_ACE32": {"id": 11061, "text": "Ace32 Executable Pathname"},
-    "IDS_PACK_EXE_ACE16": {"id": 11062, "text": "Ace16 Executable Pathname"},
-    "IDS_PACK_EXE_LHA16": {"id": 11063, "text": "Lha Executable Pathname"},
-    "IDS_PACK_EXE_UC216": {"id": 11064, "text": "UC2 Executable Pathname"},
-    "IDS_PACK_EXE_ZIP32": {"id": 11065, "text": "PkZip32 Executable Pathname"},
-    "IDS_PACK_EXE_ZIP16": {"id": 11066, "text": "PkZip16 Executable Pathname"},
-    "IDS_PACK_EXE_UZP16": {"id": 11067, "text": "PkUnzip16 Executable Pathname"},
     "IDS_PACK_EXE_BROWSE": {"id": 11068, "text": "Browse for Executable"},
     "IDS_PACKRET_BREAK2": {
       "id": 11070,
@@ -2016,6 +1959,7 @@
     "IDS_TASKLISTCURLINE": {"id": 13916, "text": ", current process"},
     "IDS_EDITNEWFILE_SAVEASDEFAULT": {"id": 13920, "text": "Save current file name as default"},
     "IDS_EDITNEWFILE_REVERTDEFAULT": {"id": 13921, "text": "Revert default file name to %s"},
+    "IDS_EDITNEWFILE_DERIVEDDEFAULT": {"id": 13922, "text": "Use name derived from focused item"},
     "IDS_CMPDIRS_IGNDSTDIFFS": {
       "id": 13925,
       "text": "{!}Compared directories contain at least %d pair{|1|s} of files with time difference of exactly one or two hours. {This difference was|1|These differences were} ignored as DST (Daylight Saving Time) related. You can suppress it on Configuration/General."

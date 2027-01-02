@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "SecureShell.h"
 #include <optional>
 
 namespace winscp {
-// Ephemeral input only. Stored sites hold the password manager's opaque envelope.
 class Secret
 {
 public:
@@ -39,7 +39,6 @@ struct SavedSite
     std::vector<std::uint8_t> proxyPasswordEnvelope;
     std::vector<std::uint8_t> upstreamPasswordEnvelope;
     std::vector<std::pair<std::string, std::vector<std::uint8_t>>> legacyPasswordEnvelopes;
-    // Import preserves unported legacy values instead of silently rewriting them.
     std::vector<std::pair<std::string, std::string>> legacyValues;
 };
 struct SessionAddress

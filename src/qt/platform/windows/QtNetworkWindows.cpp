@@ -28,7 +28,7 @@ std::wstring NormalizeFoldedPath(std::wstring path)
         path.pop_back();
     return path;
 }
-} // namespace
+}
 
 std::vector<QtLocalShare> QtPlatformLocalShares()
 {
@@ -72,8 +72,6 @@ std::unordered_set<std::wstring> QtPlatformSharedNamesInFolder(const std::wstrin
     std::unordered_set<std::wstring> names;
     if (folder.empty())
         return names;
-    // Match native CShares::PrepareSearch (files_window_directory_read.cpp:298-301):
-    // local disk folders only, not UNC network paths.
     if (folder.size() >= 2 && folder[0] == L'\\' && folder[1] == L'\\')
         return names;
 
@@ -133,7 +131,7 @@ std::uint32_t QtPlatformNetworkConnections(bool remembered, std::vector<QtNetwor
     std::vector<NETRESOURCEW> records(16384 / sizeof(NETRESOURCEW) + 1);
     for (;;)
     {
-        DWORD count = 0xFFFFFFFF; // as many as fit
+        DWORD count = 0xFFFFFFFF;
         DWORD size = static_cast<DWORD>(records.size() * sizeof(NETRESOURCEW));
         error = WNetEnumResourceW(list, &count, records.data(), &size);
         if (error != NO_ERROR || count == 0)
@@ -166,7 +164,7 @@ bool QtPlatformMappedNetworkDrive(const std::wstring& path)
 bool QtPlatformDriveLetterPresent(const std::wstring& drive)
 {
     const std::wint_t letter = drive.empty() ? 0 : std::towlower(static_cast<std::wint_t>(drive[0]));
-    return letter < L'a' || letter > L'z' || (GetLogicalDrives() & (1u << (letter - L'a'))) != 0; // not a letter: nothing to miss
+    return letter < L'a' || letter > L'z' || (GetLogicalDrives() & (1u << (letter - L'a'))) != 0;
 }
 
 void QtPlatformLeaveWorkingFolder()
@@ -176,4 +174,4 @@ void QtPlatformLeaveWorkingFolder()
         SetCurrentDirectoryW(folder);
 }
 
-} // namespace sally::qt
+}

@@ -1,0 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 Elias Bachaalany -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+
+- **Arbore de dosare pe partajări de rețea**: Apăsați Ctrl+Shift+E pe o unitate de rețea mapată, o partajare UNC Windows (`\\server\share`) sau o partajare montată pe Linux și macOS pentru a naviga prin arborele de dosare alături de o filă Fișiere sincronizată.
+- **Dialogul Arhivare și retragerea arhivatoarelor DOS**: Alt+F5 selectează acum implicit `ZIP (Plugin)` în locul unui vechi arhivator DOS (#217). Arhivatoarele MS-DOS pe 16 biți și PKZIP extern au fost retrase; configurațiile existente sunt migrate automat la pornire, păstrând suportul Win32 pentru JAR, RAR, ARJ și ACE alături de pluginurile de arhive integrate în Sally.
+- **Editare fișier nou (Shift+F4)**: Meniul săgeții oferă acum trei opțiuni — *Salveaza nume fisier curent ca default*, *Revino la numele fisier default ca nou.txt* (stabilește `nou.txt` ca valoare implicită fixă) și *Folosește numele derivat din elementul focalizat* — și salvează alegerea imediat, chiar dacă salvarea automată la ieșire este dezactivată (#216).
+- **Vizibilitatea dosarelor după Arborele de dosare**: Închiderea unei file Arbore de dosare, oprirea sincronizării, reasocierea sau redeschiderea unei file însoțitoare închise restabilește acum automat subdosarele și `..` dacă nu ați comutat explicit *Afișează dosarele*; deschiderea unui dosar într-o filă nouă afișează întotdeauna implicit dosarele (#218).
+- **Meniul Schimbă unitatea pentru WinSCP**: Intrarea WinSCP din meniul Schimbă unitatea (Alt+F1 / Alt+F2) este acum aliniată în coloana de descriere în loc să lărgească coloana literelor de unitate (#215).

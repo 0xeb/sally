@@ -4,9 +4,6 @@
 
 #pragma once
 
-// Shared Find search-runner contracts composing FindLog, FindIgnore, FindContent,
-// FindDirectoryWalk, and FindResultPersistence across native Sally and the Qt frontend.
-
 #include "FindContent.h"
 #include "FindWalk.h"
 #include "FindIgnore.h"
@@ -36,4 +33,4 @@ struct FindRunSummary
     }
 };
 
-} // namespace sally::find
+}

@@ -1,13 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Moving a pane between folders, toolkit-neutral: what Enter, Ctrl+PageDown, Backspace and
-// Ctrl+PageUp do on the caret's row (CtrlPageDnOrEnter, CtrlPageUpOrBackspace), where "up" and
-// "root" go and which row the caret lands on (Execute's ".." branch, GotoRoot), and the memory of
-// each parent's first row shown, so that going back up restores it (CTopIndexMem). Native's panel
-// and the Qt panes decide alike; each reads its folders and shows its own errors.
+#pragma once
 
 #include "PathModel.h"
 #include "SalWinTypes.h"
@@ -19,13 +14,12 @@
 #include <utility>
 #include <vector>
 
-// What a key asks of the caret's row
 enum class PaneOpenAction
 {
     None,
-    Refresh,    // an empty panel: read it again
-    Properties, // Alt+Enter
-    Open,       // the row at 'index': a folder entered, ".." up, a file run
+    Refresh,
+    Properties,
+    Open,
 };
 
 struct PaneOpen
@@ -34,9 +28,6 @@ struct PaneOpen
     int index = -1;
 };
 
-// CtrlPageDnOrEnter: Enter opens the caret's row whatever it is; Ctrl+PageDown only a folder (or
-// '..'), or a file that opens like one ('opensLikeFolder': an archive, a server in the network
-// plugin's listing). 'dirCount' rows come first, then 'fileCount'.
 inline PaneOpen PaneOpenIntent(bool enter, bool altHeld, int dirCount, int fileCount, int caret,
                                const std::function<bool(int fileIndex)>& opensLikeFolder)
 {
@@ -60,7 +51,6 @@ inline PaneOpen PaneOpenIntent(bool enter, bool altHeld, int dirCount, int fileC
     return open;
 }
 
-// CtrlPageUpOrBackspace: up through the ".." row (always the first), if the folder lists one
 inline PaneOpen PaneUpIntent(int dirCount, int fileCount, bool firstIsUpDir)
 {
     PaneOpen open;
@@ -74,19 +64,15 @@ inline PaneOpen PaneUpIntent(int dirCount, int fileCount, bool firstIsUpDir)
     return open;
 }
 
-// IsDirError: a folder that cannot be reached for one of these reasons is cut to its parent and
-// tried again (the nearest existing folder is listed, then the error shown)
 inline bool PathErrorCutsToParent(std::uint32_t error)
 {
     return error == ERROR_NETWORK_ACCESS_DENIED || error == ERROR_ACCESS_DENIED || error == ERROR_SECTOR_NOT_FOUND ||
            error == ERROR_SHARING_VIOLATION || error == ERROR_BAD_PATHNAME || error == ERROR_FILE_NOT_FOUND ||
            error == ERROR_PATH_NOT_FOUND ||
-           error == ERROR_INVALID_NAME || // a diacritic in a path on English Windows reports this, not PATH_NOT_FOUND
-           error == ERROR_INVALID_FUNCTION; // a network drive's vanished path reported so (WinXP)
+           error == ERROR_INVALID_NAME ||
+           error == ERROR_INVALID_FUNCTION;
 }
 
-// Going up from 'path': the parent, and the name of the folder left (the caret goes on it). None
-// at a root (native then offers a share's server through the network plugin, a Windows matter).
 struct PaneUpTarget
 {
     std::wstring parent;
@@ -101,18 +87,15 @@ inline std::optional<PaneUpTarget> PathUpTarget(PathFlavor flavor, const std::ws
     return PaneUpTarget{*parent, PathLeaf(flavor, path)};
 }
 
-// GotoRoot's folder: the path's root as native lists it (a share's without its separator)
 inline std::wstring PathRootTarget(PathFlavor flavor, const std::wstring& path)
 {
     std::wstring root = path.substr(0, PathRootLength(flavor, path));
     if (flavor == PathFlavor::Windows && root.size() > 2 && IsPathSeparator(flavor, root[0]) &&
         IsPathSeparator(flavor, root[1]) && IsPathSeparator(flavor, root.back()))
-        root.pop_back(); // "\\server\share"
+        root.pop_back();
     return root;
 }
 
-// The row of a name to put the caret on (CommonRefresh): the exact name among the folders, else
-// among the files, else the first equal but for case (folders first). -1 when none.
 inline int PaneFindNamedRow(const std::wstring& wanted, int count, const std::function<std::wstring(int)>& name,
                             const std::function<bool(const std::wstring&, const std::wstring&)>& equalNoCase)
 {
@@ -130,15 +113,10 @@ inline int PaneFindNamedRow(const std::wstring& wanted, int count, const std::fu
     return found;
 }
 
-// CTopIndexMem: the first row shown of each folder on a chain of entered subfolders, so that
-// going back up shows each parent as it was. Entering a subfolder pushes the folder left; going
-// up pops the parent's; anything else (a jump) restarts the chain. 'flavor' splits the paths,
-// 'equal' compares two of them as the platform names them (native: Windows, case-insensitive,
-// StrNICmpW; POSIX: exactly).
 class PaneTopIndexMemory
 {
 public:
-    static constexpr int Size = 50; // TOP_INDEX_MEM_SIZE: the levels remembered, at least 1
+    static constexpr int Size = 50;
     using Equal = std::function<bool(const std::wstring&, const std::wstring&)>;
 
     PaneTopIndexMemory(PathFlavor flavor, Equal equal) : flavor_(flavor), equal_(std::move(equal)) {}
@@ -149,8 +127,6 @@ public:
         tops_.clear();
     }
 
-    // 'path' (the folder left for a subfolder) and its first row shown: the chain goes on when
-    // 'path' is one level below the folder remembered last, else it starts again
     void Push(const std::wstring& path, int topIndex)
     {
         std::size_t s = path.size();
@@ -171,13 +147,11 @@ public:
         if (!follows)
             tops_.clear();
         else if (static_cast<int>(tops_.size()) == Size)
-            tops_.erase(tops_.begin()); // the oldest level goes
+            tops_.erase(tops_.begin());
         path_ = path;
         tops_.push_back(topIndex);
     }
 
-    // The first row shown of 'path' (the parent gone up to): only when it is the folder remembered
-    // last; anything else was a jump and clears the memory
     bool FindAndPop(const std::wstring& path, int& topIndex)
     {
         std::size_t l1 = path.size();
@@ -215,6 +189,6 @@ private:
 
     PathFlavor flavor_;
     Equal equal_;
-    std::wstring path_;     // the folder remembered last
-    std::vector<int> tops_; // its chain's first rows shown, the deepest last
+    std::wstring path_;
+    std::vector<int> tops_;
 };

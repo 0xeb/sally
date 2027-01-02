@@ -248,5 +248,6 @@ struct QtMainClientSpec
     ConfigGeneralValues general;
     bool minBeepWhenDone = true;
     bool leftPanelActive = true;
+    std::function<void(bool useDefault, const std::wstring& defaultName)> persistEditNewDefault;
 };
 }

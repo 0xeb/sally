@@ -1,12 +1,10 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
-// The search objects a plugin gets from CSalamanderGeneral (AllocSalamanderBMSearchData, AllocSalamanderREGEXPSearchData).
-// Include it after the plugin SDK (spl_gen.h)
-
-extern BYTE LowerCase[256]; // the byte engines' case table (common/str.cpp, or moore.cpp without it)
+extern BYTE LowerCase[256];
 #include "moore.h"
 #include "regexp.h"
 
@@ -33,9 +31,6 @@ class CSalamanderREGEXPSearchDataImp : public CSalamanderREGEXPSearchData
 protected:
     CRegularExpression REGEXP;
 
-    // Both Set and SetFlags rebuild the folded pattern, so the encoding has to be chosen
-    // before either of them runs - not once at construction, since a plugin may call
-    // SetFlags again with a different encoding on the same object.
     void ApplyFoldEncoding(WORD flags)
     {
         REGEXP.SetFoldEncoding((flags & SASF_UTF8) != 0 ? CRegularExpression::FoldEncoding::Utf8

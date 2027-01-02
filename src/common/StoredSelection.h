@@ -1,20 +1,14 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
-// Store Selection and Restore Selection (CM_STORESEL, CM_RESTORESEL): the selected names kept in
-// the selection memory or put on the clipboard, and put back over a panel by one of four
-// operations. The rules native's CFilesWindow and the Qt frontends share; the names' comparison
-// (with or without case) is the caller's.
 #include <algorithm>
 #include <functional>
 #include <string>
 #include <vector>
 
-// CNames: the stored names, the directories apart from the files, found by the caller's
-// three-way comparison (with or without case: StrICmp or wcscmp in native, the platform's
-// folding in the Qt frontends: one rule for a store's life); sorted once, then searched
 class StoredSelectionNames
 {
 public:
@@ -53,17 +47,14 @@ private:
     bool sorted_ = true;
 };
 
-// CLoadSelectionDialog's operations
 enum class StoredSelectionOperation
 {
-    Replace,   // lsoCOPY: exactly the stored names selected
-    Add,       // lsoOR: the stored names selected too
-    Remove,    // lsoDIFF: the stored names unselected
-    Intersect, // lsoAND: only what is selected and stored stays selected
+    Replace,
+    Add,
+    Remove,
+    Intersect,
 };
 
-// RestoreGlobalSelection: an item's selection after the operation, from whether it was selected
-// and whether the stored names hold it
 inline bool StoredSelectionApply(StoredSelectionOperation operation, bool selected, bool stored)
 {
     switch (operation)
@@ -80,11 +71,6 @@ inline bool StoredSelectionApply(StoredSelectionOperation operation, bool select
     return selected;
 }
 
-// CNames::LoadFromClipboard: one name a line (CR, LF or CR LF; a NUL ends a line too); a trailing
-// backslash and the trailing control characters and spaces dropped; a path kept to its last name;
-// the leading control characters and spaces dropped; empty lines skipped. The clipboard's names
-// are all files (a restore matches them against files only).
-// 'slashToo': a POSIX frontend's paths ('/' cuts them too; native's Windows rule is the backslash's)
 inline std::vector<std::wstring> StoredSelectionNamesFromText(const std::wstring& text, bool slashToo = false)
 {
     std::vector<std::wstring> names;
@@ -97,7 +83,7 @@ inline std::vector<std::wstring> StoredSelectionNamesFromText(const std::wstring
         {
             std::wstring name = text.substr(begin, s - begin);
             if (!name.empty() && (name.back() == L'\\' || (slashToo && name.back() == L'/')))
-                name.pop_back(); // a folder's trailing separator
+                name.pop_back();
             while (!name.empty() && name.back() <= L' ')
                 name.pop_back();
             const size_t separator = slashToo ? name.find_last_of(L"\\/") : name.find_last_of(L'\\');
@@ -115,7 +101,6 @@ inline std::vector<std::wstring> StoredSelectionNamesFromText(const std::wstring
     return names;
 }
 
-// StoreGlobalSelection to the clipboard: each selected name, then CR LF
 inline std::wstring StoredSelectionClipboardText(const std::vector<std::wstring>& names)
 {
     std::wstring text;

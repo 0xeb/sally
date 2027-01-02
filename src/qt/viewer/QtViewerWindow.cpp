@@ -24,7 +24,7 @@
 #include "controls/QtScrollBar.h"
 #include "dialogs/QtMessageBox.h"
 #include "dialogs/QtWaitWindow.h"
-#include "find/QtFindSearch.h" // the expressions' messages (QtFindSetRegExpErrorTexts)
+#include "find/QtFindSearch.h"
 #include "platform/QtPlatformServices.h"
 #include "viewer_find_seed.h"
 #include "viewer_text_core.h"
@@ -79,7 +79,6 @@ sally::viewer::ConfigViewerValues& QtViewerConfiguration()
 
 std::array<SalRgb, 4> QtViewerColors(const sally::viewer::ConfigViewerValues& config, const QtControlColors& theme)
 {
-    // DarkMode_GetColors' ViewerText, ViewerBackground, ViewerSelectionText, ViewerSelectionBackground
     const std::array<SalRgb, 4> automatic = {theme.windowText, theme.window,
                                              theme.dark ? SalRgb{255, 255, 255} : theme.window,
                                              theme.dark ? DialogDarkHighlight : theme.windowText};
@@ -102,14 +101,13 @@ sally::viewer::ConfigAssociations& QtViewerAssociations()
 
 namespace
 {
-constexpr int BorderWidth = 3; // BORDER_WIDTH: the text's distance from the window's left edge
+constexpr int BorderWidth = 3;
 
 QColor Color(const SalRgb& c)
 {
     return QColor(c.R, c.G, c.B);
 }
 
-// the band behind the menu bar and the square between the scroll bars
 class QtViewerBand final : public QWidget
 {
 public:
@@ -123,11 +121,8 @@ public:
 protected:
     void paintEvent(QPaintEvent*) override { QPainter(this).fillRect(rect(), Color(QtControls().Colors().face)); }
 };
-// what every viewer shares: the find options and history (GlobalFindDialog, ViewerHistory); the settings (Go To
-// Offset's base, Options > Auto-Copy Selection to Clipboard, ...) are the configuration's (QtViewerConfiguration)
 QtViewerFindOptions& GlobalFindOptions()
 {
-    // LoadConfig: GlobalFindDialog's options and text from the "Viewer" key
     static QtViewerFindOptions options = [] {
         const sally::viewer::ViewerFindSettings& kept = QtViewerConfiguration().find;
         QtViewerFindOptions o;
@@ -156,12 +151,10 @@ std::vector<std::wstring> ViewerHistory;
 #define GoToOffsetIsHex (QtViewerConfiguration().goToOffsetIsHex)
 #define AutoCopySelection (QtViewerConfiguration().autoCopySelection)
 
-constexpr std::int64_t FindSeedMaxBytes = 4096; // kFindSeedMaxBytes (viewer_find_seed.h)
-constexpr int ConvertMenuIndex = 4;             // CODING_MENU_INDEX
-constexpr std::int64_t AutomationRowsLimit = 256 * 1024; // the automation's row numbers: files up to this size
+constexpr std::int64_t FindSeedMaxBytes = 4096;
+constexpr int ConvertMenuIndex = 4;
+constexpr std::int64_t AutomationRowsLimit = 256 * 1024;
 
-// OpenViewedFile: the viewed file opened for one load (SalCreateFileH, GENERIC_READ, shared for reading and
-// writing), its size (SalGetFileSize), a read at an offset; the system's message for an error
 class QtViewerFileReader final : public sally::viewer::ViewerByteReader
 {
 public:
@@ -175,7 +168,7 @@ public:
         std::string posix;
         if (!SalPosixPathFromWide(path_.c_str(), posix))
         {
-            error = QtPlatformErrorText(3); // ERROR_PATH_NOT_FOUND
+            error = QtPlatformErrorText(3);
             return false;
         }
         fd_ = ::open(posix.c_str(), O_RDONLY | O_CLOEXEC);
@@ -256,8 +249,6 @@ private:
 #endif
 };
 
-// a file of 'dir' by name, the case ignored as Windows ignores it (convert.cfg names KOIR1251.TAB, the tree
-// holds koir1251.tab)
 QString FileInFolder(const QDir& dir, const QString& name)
 {
     if (QFileInfo(name).isAbsolute())
@@ -283,9 +274,6 @@ bool ReadByteTable(const QString& path, sally::viewer::ByteTable& table)
     return true;
 }
 
-// the system's OEM <-> ANSI byte conversions (OemToCharBuff, CharToOemBuff): Windows' own; elsewhere the
-// directory's tables between the OEM code page and its Windows code page (C<oem><ansi>.TAB, <ansi>C<oem>.TAB),
-// bytes kept where it has none
 void OemTables(const QDir& dir, std::uint32_t ansi, unsigned oem, sally::viewer::ByteTable& oemToAnsi,
                sally::viewer::ByteTable& ansiToOem)
 {
@@ -302,8 +290,6 @@ void OemTables(const QDir& dir, std::uint32_t ansi, unsigned oem, sally::viewer:
 #endif
 }
 
-// CodeTables.Init: every directory of convert/ beside the program whose convert.cfg reads, the best of them for the
-// code page (Configuration.ConversionTable "*": none chosen), or without any the default rows; read once
 std::unique_ptr<sally::viewer::CodeTableSet>& LoadedCodeTableSet()
 {
     static std::unique_ptr<sally::viewer::CodeTableSet> loaded;
@@ -342,7 +328,7 @@ const sally::viewer::CodeTableSet& ViewerCodeTables(unsigned codePage, unsigned 
         OemTables(dir, set.winCodePageId, oemCodePage, oemToAnsi, ansiToOem);
         sally::viewer::ParseConvertCfg(cfg, reader, oemToAnsi, ansiToOem, set);
         if (set.winCodePage.empty() || set.winCodePageId == 0xFFFFFFFF || set.description.empty())
-            continue; // not ctsSuccessfullyLoaded: passed over as PreloadAllConversions passes it
+            continue;
         dirs.emplace_back(name.toStdWString(), set.winCodePageId);
         sets.push_back(std::move(set));
     }
@@ -361,7 +347,7 @@ const sally::viewer::CodeTableSet& ViewerCodeTables(unsigned codePage, unsigned 
     }
     return *loaded;
 }
-} // namespace
+}
 
 const sally::viewer::CodeTableSet& QtCodeTables(const CLanguageCatalog& catalog)
 {
@@ -410,31 +396,29 @@ void QtSetSelectedCodeTableDir(const std::wstring& dirName)
     LoadedCodeTableSet().reset();
 }
 
-// A running Find Next (CM_FINDNEXT's loops, a step at a time): what it looks for and where it is
 struct QtViewerWindow::Search
 {
     enum class Kind
     {
-        Bytes,   // CSearchData: code-page text's bytes, or a hex pattern
-        Regular, // CRegularExpression, line by line
-        Decoded, // FindDecodedLiteral: UTF-8 or UTF-16 text as text
-        DecodedRegular // FindDecodedRegex: an expression over such text (ViewerDecodedRegex.h)
+        Bytes,
+        Regular,
+        Decoded,
+        DecodedRegular
     };
     Kind kind = Kind::Bytes;
     bool forward = true;
     std::int64_t oldFindOffset = 0;
     std::vector<std::uint8_t> pattern;
     CRegularExpression regexp;
-    std::wstring text;           // the decoded search's text
+    std::wstring text;
     std::size_t patternCells = 0;
-    bool started = false;        // the expression's first line found
+    bool started = false;
     std::int64_t lineBegin = 0, lineEnd = 0;
     bool done = false, matched = false, noNotFound = false, canceled = false;
-    bool error = false; // noNotFound's text is an error's
+    bool error = false;
     QElapsedTimer clock;
 };
 
-// the client area: the text, painted whole as native's Paint paints it; its mouse is the viewer's
 class QtViewerTextArea final : public QWidget
 {
 public:
@@ -443,8 +427,8 @@ public:
     {
         setAttribute(Qt::WA_OpaquePaintEvent, true);
         setFocusPolicy(Qt::NoFocus);
-        setMouseTracking(true);              // WM_MOUSEMOVE without a button: the hex offset's tooltip
-        setProperty("fidelityClient", true); // the fidelity dump's client of the window
+        setMouseTracking(true);
+        setProperty("fidelityClient", true);
     }
 
 protected:
@@ -492,12 +476,10 @@ QtViewerWindow::QtViewerWindow(QtViewerContext context, QWidget* owner)
 {
     setAttribute(Qt::WA_DeleteOnClose, true);
     setFocusPolicy(Qt::StrongFocus);
-    setProperty("fidelityWindow", true); // the fidelity dump records it as native's probe records the viewer
+    setProperty("fidelityWindow", true);
     gdi_ = std::make_unique<QtGdiText>(context_.font);
     if (gdi_->IsValid())
     {
-        // SetViewerFont: the cell is tmAveCharWidth by tmHeight; ViewerFontMapping: each byte's character, a
-        // middle dot (or, when that is of another width too, a space) for one drawn in another width
         const QtGdiTextMetrics m = gdi_->Metrics();
         charWidth_ = std::max(1, m.aveCharWidth);
         charHeight_ = std::max(1, m.height);
@@ -540,7 +522,6 @@ QtViewerWindow::QtViewerWindow(QtViewerContext context, QWidget* owner)
         case PaneScroll::PageUp: moved = Move(Command::PageUp); break;
         case PaneScroll::PageDown: moved = Move(Command::PageDown); break;
         case PaneScroll::Position:
-            // SB_THUMBTRACK: the view follows from IDT_THUMBSCROLL, every 20 ms
             if (search_ != nullptr)
                 return;
             thumbPos_ = pos;
@@ -548,7 +529,6 @@ QtViewerWindow::QtViewerWindow(QtViewerContext context, QWidget* owner)
                 thumbTimer_.start();
             return;
         case PaneScroll::None:
-            // the release (SB_THUMBPOSITION): the last position at once, the timer stopped
             if (thumbPos_ >= 0)
             {
                 thumbTimer_.stop();
@@ -584,7 +564,7 @@ QtViewerWindow::QtViewerWindow(QtViewerContext context, QWidget* owner)
         }
     });
     setWindowTitle(QString::fromStdWString(context_.title));
-    setAcceptDrops(true); // DragAcceptFiles
+    setAcceptDrops(true);
     setProperty("copies", copies_);
     setProperty("offsetTip", QString());
     thumbTimer_.setInterval(20);
@@ -593,11 +573,11 @@ QtViewerWindow::QtViewerWindow(QtViewerContext context, QWidget* owner)
             ThumbTo(thumbPos_);
     });
     toolTipTimer_.setSingleShot(true);
-    toolTipTimer_.setInterval(500); // TTDT_INITIAL
+    toolTipTimer_.setInterval(500);
     connect(&toolTipTimer_, &QTimer::timeout, this, [this] { ShowToolTip(); });
-    find_ = GlobalFindOptions(); // InitFindDialog(GlobalFindDialog)
-    defViewMode_ = QtViewerConfiguration().defViewMode; // DefViewMode = Configuration.DefViewMode
-    wrap_ = QtViewerConfiguration().wrapText;           // WrapText = Configuration.WrapText
+    find_ = GlobalFindOptions();
+    defViewMode_ = QtViewerConfiguration().defViewMode;
+    wrap_ = QtViewerConfiguration().wrapText;
     autoScroll_.setInterval(20);
     connect(&autoScroll_, &QTimer::timeout, this, [this] {
         if (mouseDrag_)
@@ -612,13 +592,12 @@ QtViewerWindow::~QtViewerWindow()
 {
     if (wait_ != nullptr)
         wait_->deleteLater();
-    if (!context_.temporary.empty()) // the disk cache's copy goes with the viewer
+    if (!context_.temporary.empty())
         QtPlatformFileSystem().DeleteFile(context_.temporary.c_str());
 }
 
 void QtViewerWindow::ThumbTo(int pos)
 {
-    // OnVScroll: the offset under the thumb, the line holding it (FindBegin), never past the last page
     if (path_.empty())
         return;
     const std::int64_t offset = std::min(static_cast<std::int64_t>(pos * scrollScaleY_ + 0.5), text_.Size());
@@ -644,7 +623,6 @@ void QtViewerWindow::OpenFile(const std::wstring& path)
 
 void QtViewerWindow::ClearFile()
 {
-    // ClearViewedFile, the caption IDS_VIEWERTITLE, nothing to show
     path_.clear();
     buffer_.Attach(nullptr, 0);
     reader_.reset();
@@ -663,12 +641,7 @@ void QtViewerWindow::ClearFile()
 
 void QtViewerWindow::LoadFile(const std::wstring& name, Load how)
 {
-    const std::wstring path = name; // a copy: 'name' may be path_, which an error clears
-    // FileChanged: the file opened and its size told (an error: "Error Reading File" with the system's message,
-    // the viewer empty and captioned "Viewer"); the buffer emptied; the first 4096 bytes probed for the encoding
-    // (ProbeTextEncoding); on opening the mode Auto-Select chooses (UTF-8 and UTF-16 as text unless the hex masks
-    // take the name); the caption "<path> - Viewer"; then HeightChanged's last page and the first paint, where a
-    // long line may be met (quietly to hex while a file not forced to text opens)
+    const std::wstring path = name;
     const std::int64_t oldSeekY = SeekY(), oldOriginX = OriginX();
     failureQueued_ = false;
     auto reader = std::make_unique<QtViewerFileReader>(path);
@@ -676,7 +649,7 @@ void QtViewerWindow::LoadFile(const std::wstring& name, Load how)
     std::wstring error;
     const bool opened = !path.empty() && reader->Open(size, error);
     reader->Close();
-    startSelection_ = endSelection_ = -1; // FileChanged: no selection, the search from the view
+    startSelection_ = endSelection_ = -1;
     EndDrag();
     findOffset_ = 0;
     resetFindOffset_ = true;
@@ -712,8 +685,6 @@ void QtViewerWindow::LoadFile(const std::wstring& name, Load how)
     buffer_.Attach(reader_.get(), size);
     if (how == Load::Open)
     {
-        // without Auto-Select the default conversion; Auto-Select's guess of the code page is not made, so text
-        // stays as it is ("Don't Convert")
         int codeType = 0;
         if (!codePageAutoSelect_ && !codeTables_->CodeType(defaultConvert_, codeType))
             codeType = 0;
@@ -729,7 +700,6 @@ void QtViewerWindow::LoadFile(const std::wstring& name, Load how)
     const bool decoded = Sally::Unicode::IsDecodedEncoding(encoding.Encoding);
     if (decoded && codeType_ != 0)
     {
-        // bomTextMode: no conversion applies to decoded text
         codeType_ = 0;
         buffer_.SetCodeTable(nullptr);
     }
@@ -738,16 +708,14 @@ void QtViewerWindow::LoadFile(const std::wstring& name, Load how)
     {
         const size_t slash = path_.find_last_of(L"/\\");
         const std::wstring name = slash == std::wstring::npos ? path_ : path_.substr(slash + 1);
-        // bomTextMode: decoded text is text unless the hex masks take the name (the bytes are not examined)
         const std::vector<std::uint8_t> first = decoded ? std::vector<std::uint8_t>()
                                                         : buffer_.Read(0, sally::viewer::RecognizeFileTypeBufferLen);
-        // detectFileType: the default mode, or under Auto-Select the Force Text and Force Hex masks, then the bytes
         const sally::viewer::ConfigViewerValues& config = QtViewerConfiguration();
         bool quiet = true;
         const int mode = sally::viewer::ChooseDefaultMode(defViewMode_, name, context_.folds, config.textMasks, config.hexMasks, quiet);
         if (decoded)
         {
-            hex_ = mode == 2; // bomTextMode: decoded text is text unless the mode is hex
+            hex_ = mode == 2;
             canSwitchQuietlyToHex_ = quiet;
         }
         else if (mode == 0)
@@ -766,7 +734,6 @@ void QtViewerWindow::LoadFile(const std::wstring& name, Load how)
     Arrange();
     sally::viewer::CodePageLayout layout;
     {
-        // Configuration.EOL_*, TabSize
         const sally::viewer::ConfigViewerValues& config = QtViewerConfiguration();
         layout.eolCrlf = config.eolCrlf;
         layout.eolCr = config.eolCr;
@@ -780,13 +747,11 @@ void QtViewerWindow::LoadFile(const std::wstring& name, Load how)
     text_.Attach(&buffer_, layout, WindowRows());
     view_ = {};
     hexView_ = {};
-    view_.seekY = text_.Start(); // SeekY = TextContentOffset
+    view_.seekY = text_.Start();
     SetCaption();
     const int painted = PaintedRows(), full = sally::viewer::CodePageView::FullRows(painted);
     if (how != Load::Open)
     {
-        // CM_REREADFILE: ChangeType(Type)'s FindNewSeekY, the first column; WM_USER_VIEWERREFRESH: min(MaxSeekY,
-        // LastSeekY), FindBegin, LastOriginX
         if (hex_)
         {
             const std::int64_t kept = std::min(oldSeekY, sally::viewer::HexView::MaxSeekY(size, full));
@@ -803,7 +768,6 @@ void QtViewerWindow::LoadFile(const std::wstring& name, Load how)
     }
     if (!hex_)
     {
-        // HeightChanged: the last page found from the file's end; then the first paint
         CheckLongLine(text_.Size(), full, true);
         if (!hex_)
             CheckLongLine(view_.seekY, 0, false);
@@ -814,7 +778,6 @@ void QtViewerWindow::LoadFile(const std::wstring& name, Load how)
 
 int QtViewerWindow::WindowRows() const
 {
-    // three pages either side of the view, so the moves of a page and the selection's autoscroll stay inside it
     return std::max(64, 3 * PaintedRows());
 }
 
@@ -822,7 +785,7 @@ void QtViewerWindow::CheckReadFailure()
 {
     if (buffer_.Failure() == sally::viewer::ViewerReadFailure::None || failureQueued_)
         return;
-    failureQueued_ = true; // PostMessage(WM_USER_VIEWERREFRESH), the message box once the command is done
+    failureQueued_ = true;
     QPointer<QtViewerWindow> alive(this);
     QTimer::singleShot(0, this, [alive] {
         if (alive != nullptr)
@@ -832,10 +795,6 @@ void QtViewerWindow::CheckReadFailure()
 
 void QtViewerWindow::ReadFailed()
 {
-    // LoadBefore/LoadBehind: a size other than the one opened - FatalFileErrorOccured, WM_USER_VIEWERREFRESH: the
-    // file opened again at the same top and column; a read that failed or came short - "Error Reading File" with
-    // the system's message (or IDS_VIEWER_UNKNOWNERR), Retry reads again, Cancel ends the file (an empty viewer
-    // captioned "Viewer"); a file that cannot be opened - the message with OK, the viewer empty
     failureQueued_ = false;
     const sally::viewer::ViewerReadFailure failure = buffer_.Failure();
     if (failure == sally::viewer::ViewerReadFailure::None || path_.empty())
@@ -858,7 +817,7 @@ void QtViewerWindow::ReadFailed()
                             if (alive == nullptr)
                                 return;
                             alive->paintBlocked_ = false;
-                            if (retry && answer == 4) // IDRETRY: the buffer reads again
+                            if (retry && answer == 4)
                             {
                                 alive->buffer_.ClearFailure();
                                 alive->text_.Invalidate();
@@ -882,7 +841,6 @@ int QtViewerWindow::PaintedRows() const
 
 void QtViewerWindow::Relayout()
 {
-    // WM_SIZE with wrap: the rows made again for the new width, the top kept at the row holding it
     sally::viewer::CodePageLayout layout = text_.Layout();
     if (layout.columns == Columns() && layout.wrap == wrap_)
         return;
@@ -896,9 +854,6 @@ void QtViewerWindow::Relayout()
 
 void QtViewerWindow::closeEvent(QCloseEvent* event)
 {
-    // WM_DESTROY: the placement kept with "Save on close", the default mode and the wrap for the next viewer, the find
-    // options (GlobalFindDialog); DestroyWindow: the system activates the window under it, the one it was
-    // opened from (Find, whose keys must not reach the panels), else Sally's main window
     sally::viewer::ConfigViewerValues& config = QtViewerConfiguration();
     if (config.savePosition)
     {
@@ -922,8 +877,6 @@ void QtViewerWindow::closeEvent(QCloseEvent* event)
 
 void QtViewerWindow::Arrange()
 {
-    // the menu bar's band on top; the text with the vertical scroll bar on its right, the horizontal one below
-    // it (both the window's own, SIF_DISABLENOSCROLL: always shown); the square between them
     const int s = context_.scrollWidth;
     const int textWidth = std::max(0, width() - s), textHeight = std::max(0, height() - context_.menuHeight - s);
     menuBand_->setGeometry(0, 0, width(), context_.menuHeight);
@@ -940,16 +893,13 @@ void QtViewerWindow::resizeEvent(QResizeEvent*)
     Arrange();
     text_.SetWindowRows(WindowRows());
     Relayout();
-    if (hex_) // HeightChanged (vtHex): the last page for the new height
+    if (hex_)
         hexView_.seekY = std::min(hexView_.seekY, sally::viewer::HexView::MaxSeekY(text_.Size(), sally::viewer::CodePageView::FullRows(PaintedRows())));
     Changed();
 }
 
 bool QtViewerWindow::Move(Command command)
 {
-    // the view's commands (viewer_interaction_scrolling.cpp: ScrollViewLineUp/Down, CM_PAGEUP, CM_PAGEDOWN,
-    // CM_FILEBEGIN, CM_FILEEND, CM_LEFT, CM_RIGHT, CM_FASTLEFT, CM_FASTRIGHT) in the current mode; moving up in
-    // text reads backwards (FindSeekBefore), where a long line may be met
     const int painted = PaintedRows(), columns = Columns();
     const std::int64_t size = text_.Size();
     if (path_.empty())
@@ -984,7 +934,7 @@ bool QtViewerWindow::Move(Command command)
     case Command::Begin:
     {
         const bool moved = view_.Begin();
-        view_.seekY = text_.Start(); // decoded text starts after its byte order mark
+        view_.seekY = text_.Start();
         return moved;
     }
     case Command::End: return view_.End(text_, painted);
@@ -998,7 +948,6 @@ bool QtViewerWindow::Move(Command command)
 
 void QtViewerWindow::ChangeType(bool hex)
 {
-    // ChangeType: the new mode's last page (FileChanged, HeightChanged), the old top's line in it (FindNewSeekY)
     const std::int64_t oldSeekY = SeekY();
     hex_ = hex;
     const int painted = PaintedRows();
@@ -1013,7 +962,7 @@ void QtViewerWindow::ChangeType(bool hex)
         view_ = {};
         CheckLongLine(text_.Size(), sally::viewer::CodePageView::FullRows(painted), true);
         if (hex_)
-            return; // met while reading back: already switched
+            return;
         view_.seekY = sally::viewer::NewTextSeekY(oldSeekY, text_, painted);
         CheckLongLine(view_.seekY, 0, false);
         if (hex_)
@@ -1024,7 +973,6 @@ void QtViewerWindow::ChangeType(bool hex)
 
 void QtViewerWindow::ToHex()
 {
-    // CM_TO_HEX: the first column, the mode changed (nothing in hex already)
     forceTextMode_ = false;
     if (!path_.empty() && !hex_)
         ChangeType(true);
@@ -1039,7 +987,6 @@ void QtViewerWindow::ToText()
 
 void QtViewerWindow::Wrap()
 {
-    // CM_WRAPED: text mode only; the rows made again, the first column, the top near the same offset
     if (path_.empty() || hex_)
         return;
     wrap_ = !wrap_;
@@ -1048,8 +995,6 @@ void QtViewerWindow::Wrap()
 
 void QtViewerWindow::CheckLongLine(std::int64_t seek, int rows, bool backward)
 {
-    // FindPreviousEOL's check (backwards: seek - lineBegin > TEXT_MAX_LINE_LEN, minSeek 0) and the paint's
-    // (forwards: fullLineLen > TEXT_MAX_LINE_LEN), each while CanSwitchToHex and not ForceTextMode
     if (hex_ || paintBlocked_ || !canSwitchToHex_ || forceTextMode_)
         return;
     const bool met = backward ? sally::viewer::BackwardMeetsLongLine(text_, seek, rows)
@@ -1060,8 +1005,6 @@ void QtViewerWindow::CheckLongLine(std::int64_t seek, int rows, bool backward)
 
 void QtViewerWindow::OfferHex()
 {
-    // OfferHexForLongLine: quietly while opening a file not forced to text; else once for the file, met by the
-    // paint or reading backwards: Yes to hex, No keeps text mode (AskYesNo, SalMessageBoxViewerPaintBlocked)
     if (!canSwitchQuietlyToHex_)
         canSwitchToHex_ = false;
     if (canSwitchQuietlyToHex_)
@@ -1070,7 +1013,7 @@ void QtViewerWindow::OfferHex()
         ChangeType(true);
         return;
     }
-    paintBlocked_ = true;      // the viewer paints only its background while the box is up
+    paintBlocked_ = true;
     if (textArea_ != nullptr)
         textArea_->update();
     QPointer<QtViewerWindow> alive(this);
@@ -1079,7 +1022,7 @@ void QtViewerWindow::OfferHex()
                             if (alive.isNull())
                                 return;
                             alive->paintBlocked_ = false;
-                            if (answer == 6) // IDYES
+                            if (answer == 6)
                                 alive->ToHex();
                             else
                             {
@@ -1092,15 +1035,10 @@ void QtViewerWindow::OfferHex()
 
 void QtViewerWindow::keyPressEvent(QKeyEvent* event)
 {
-    // IDA_VIEWERACCELS (Esc: CM_EXIT, F2: CM_WRAPED, F3/F6: CM_FINDNEXT, Shift: CM_FINDPREV, Ctrl+F3 and F7:
-    // CM_FINDSET, F4: CM_TO_HEX, F5: CM_TO_TEXT, F8: CM_NEXTCODING, Shift+F8: CM_PREVCODING, F11:
-    // CM_VIEW_FULLSCREEN, Ctrl+Insert: CM_COPYTOCLIP), the window's WM_KEYDOWN (the moves, Ctrl+Shift+Home/End extending a selection, the menus' Ctrl+letters)
     const Qt::KeyboardModifiers mods = event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier);
     const bool ctrl = mods & Qt::ControlModifier, shift = mods & Qt::ShiftModifier, alt = mods & Qt::AltModifier;
     if (search_ != nullptr)
     {
-        // the search's loop: GetAsyncKeyState(VK_ESCAPE) while the viewer is active ends it; the other keys are
-        // dropped with the buffered ones after it
         if (event->key() == Qt::Key_Escape)
             search_->canceled = true;
         return;
@@ -1118,7 +1056,6 @@ void QtViewerWindow::keyPressEvent(QKeyEvent* event)
                     Run(*mapped);
                 return;
             }
-    // CM_EXTSEL_LEFT, _RIGHT, _HOME, _END (Shift, no Ctrl), _UP, _DOWN: the selection's end in text mode
     if (shift && !alt && !ctrl &&
         (event->key() == Qt::Key_Left || event->key() == Qt::Key_Right || event->key() == Qt::Key_Home ||
          event->key() == Qt::Key_End || event->key() == Qt::Key_Up || event->key() == Qt::Key_Down))
@@ -1161,7 +1098,7 @@ void QtViewerWindow::keyPressEvent(QKeyEvent* event)
     case Qt::Key_F5: command = !mods ? CM_TO_TEXT : 0; break;
     case Qt::Key_F11: command = !mods ? CM_VIEW_FULLSCREEN : 0; break;
     case Qt::Key_Insert: command = mods == Qt::ControlModifier ? CM_COPYTOCLIP : 0; break;
-    case Qt::Key_Backspace: // WM_KEYDOWN's VK_BACK and VK_SPACE: the other files (posted)
+    case Qt::Key_Backspace:
         command = !mods ? CM_PREVFILE : mods == Qt::ControlModifier ? CM_PREVSELFILE : mods == Qt::ShiftModifier ? CM_FIRSTFILE : 0;
         break;
     case Qt::Key_Space:
@@ -1171,7 +1108,6 @@ void QtViewerWindow::keyPressEvent(QKeyEvent* event)
     case Qt::Key_End:
         if (ctrl && shift && !alt)
         {
-            // CM_EXTSEL_FILEBEG, CM_EXTSEL_FILEEND: the selection's end to the file's start or end, then the move
             if (startSelection_ == endSelection_ || mouseDrag_)
                 return;
             endSelectionPrefX_ = -1;
@@ -1264,7 +1200,6 @@ void QtViewerWindow::keyPressEvent(QKeyEvent* event)
 
 void QtViewerWindow::keyReleaseEvent(QKeyEvent* event)
 {
-    // WM_KEYUP: Shift released after Shift+keys changed the selection copies it with Auto-Copy
     if (event->key() == Qt::Key_Shift && changingSelWithShiftKey_)
     {
         changingSelWithShiftKey_ = false;
@@ -1276,9 +1211,6 @@ void QtViewerWindow::keyReleaseEvent(QKeyEvent* event)
 
 void QtViewerWindow::wheelEvent(QWheelEvent* event)
 {
-    // WM_MOUSEWHEEL: the system's lines per notch, at most the page less one (at least 1); more than that at
-    // once pages. Shift: sideways by the same, a page when as wide as the window. WM_MOUSEHWHEEL (the tilt):
-    // the system's characters per notch; Qt's sideways sign is WM_MOUSEHWHEEL's negated
     event->accept();
     if (path_.empty())
         return;
@@ -1302,7 +1234,7 @@ void QtViewerWindow::wheelEvent(QWheelEvent* event)
     if (delta != 0 && mods == Qt::NoModifier)
     {
         if ((delta < 0 && wheelAccumulator_ > 0) || (delta > 0 && wheelAccumulator_ < 0))
-            hWheelAccumulator_ = 0; // ResetMouseWheelAccumulator: both
+            hWheelAccumulator_ = 0;
         const int step = std::max(1, std::min(context_.wheelScrollLines, pageHeight - 1));
         const int lines = PaneWheelLines(wheelAccumulator_, delta, step);
         if (std::abs(lines) > pageHeight - 1)
@@ -1330,7 +1262,6 @@ std::wstring QtViewerWindow::Text(std::uint32_t id) const
 
 std::int64_t QtViewerWindow::ViewSize() const
 {
-    // the paint's ViewSize: the bytes of the rows drawn whole (every painted row but the last)
     const int painted = PaintedRows();
     if (hex_)
         return sally::viewer::HexView::ViewSize(text_.Size(), hexView_.seekY, painted);
@@ -1348,7 +1279,6 @@ std::int64_t QtViewerWindow::ViewSize() const
 
 namespace
 {
-// a catalog menu's items as popup rows (LoadMenu): items, separators and submenus, the texts as they are
 std::vector<QtMenuPopupRow> CatalogRows(const std::vector<SalLangMenuItem>& items)
 {
     std::vector<QtMenuPopupRow> rows;
@@ -1365,13 +1295,10 @@ std::vector<QtMenuPopupRow> CatalogRows(const std::vector<SalLangMenuItem>& item
     }
     return rows;
 }
-} // namespace
+}
 
 void QtViewerWindow::BuildMenuBar()
 {
-    // InitializeViewer: IDM_VIEWERMENU with the Convert popup (IDS_VIEWERCODINGMENU) inserted at
-    // CODING_MENU_INDEX; its rows (CodeTables.InitMenu's code pages between Auto-Select and Set As Default, Next,
-    // Previous) appended the first time it opens
     if (!context_.menuBar || context_.catalog == nullptr)
         return;
     const SalLangMenu* menu = context_.catalog->FindMenu(IDM_VIEWERMENU);
@@ -1405,7 +1332,6 @@ void QtViewerWindow::BuildMenuBar()
     add(CM_RECOGNIZE_CODEPAGE, IDS_VIEWERAUTOCODING);
     add(0, 0);
     {
-        // CodeTables.InitMenu: "Don't Convert", then the rows (a separator left out when nothing follows it)
         QtMenuPopupRow none;
         none.id = CM_CODING_MIN;
         none.text = Text(IDS_VIEWERNONECODING);
@@ -1414,7 +1340,7 @@ void QtViewerWindow::BuildMenuBar()
         for (int i = 0; i < codeTables_->Count(); i++)
         {
             const sally::viewer::CodeTableRow& table = codeTables_->rows[static_cast<size_t>(i)];
-            if (CM_CODING_MIN + i + 1 > CM_CODING_MAX) // TRACE_E("mi.wID > CM_CODING_MAX")
+            if (CM_CODING_MIN + i + 1 > CM_CODING_MAX)
                 break;
             QtMenuPopupRow row;
             if (table.separator)
@@ -1471,8 +1397,6 @@ void QtViewerWindow::AttachActions(QtDialogHost& dialog, const std::wstring& con
 
 bool QtViewerWindow::CommandEnabled(unsigned command, bool original) const
 {
-    // WM_INITMENUPOPUP: Copy with a selection, Copy to File and Go To Offset with a file, Wrap in text mode;
-    // WM_INITMENU: Other Files by the panel's files
     const bool file = !path_.empty();
     switch (command)
     {
@@ -1499,9 +1423,6 @@ void QtViewerWindow::PrepareRows(std::vector<QtMenuPopupRow>& rows) const
 {
     if (auto* frame = dynamic_cast<QtMainFrame*>(parentWidget()))
         frame->WindowShortcutHints(L"core.viewer", rows);
-    // the checks (CheckMenuItem, CheckMenuRadioItem): Auto-Select (the default mode, Auto-Select until it is
-    // kept), Hex or Text, Wrap, Full Screen, Auto-Copy; Convert's Auto-Select (CodePageAutoSelect, on), its conversion in
-    // use (CodeTables.InitMenu) and, without Auto-Select, the default one in bold (SetMenuDefaultItem)
     int defaultCode = 0;
     if (!codeTables_->CodeType(defaultConvert_, defaultCode))
         defaultCode = 0;
@@ -1540,7 +1461,6 @@ void QtViewerWindow::PrepareRows(std::vector<QtMenuPopupRow>& rows) const
 
 std::vector<QtMenuPopupRow> QtViewerWindow::ContextRows() const
 {
-    // WM_RBUTTONDOWN: IDM_VIEWERCONTEXTMENU's popup with its enablers and checks
     std::vector<QtMenuPopupRow> rows;
     if (context_.catalog == nullptr)
         return rows;
@@ -1552,7 +1472,6 @@ std::vector<QtMenuPopupRow> QtViewerWindow::ContextRows() const
 
 void QtViewerWindow::Run(unsigned command)
 {
-    // WM_COMMAND; a command while the mouse drags a block does nothing (MouseDrag)
     if (dialogOpen_ || search_ != nullptr)
         return;
     switch (command)
@@ -1611,18 +1530,14 @@ void QtViewerWindow::Run(unsigned command)
     case CM_VIEW_FULLSCREEN: FullScreen(); return;
     case CM_VIEWER_AUTOCOPY: AutoCopySelection = !AutoCopySelection; return;
     case CM_VIEW_AUTOSEL:
-        // Auto-Select off fixes the current mode as the default; on again: Auto-Select
         defViewMode_ = defViewMode_ == 0 ? (hex_ ? 2 : 1) : 0;
         return;
     case CM_VIEW_SETDEFAULT: defViewMode_ = hex_ ? 2 : 1; return;
     case CM_VIEWER_CONFIG:
-        // WM_USER_VIEWERCONFIG: the main window's configuration on the Internal Viewer page
         if (context_.configure)
             context_.configure();
         return;
     case CM_REREADFILE:
-        // CM_REREADFILE: the file read again in the same mode, its encoding probed again, the first column, the
-        // top near the same offset; a file that is gone: the error and an empty viewer
         if (mouseDrag_ || path_.empty())
             return;
         forceTextMode_ = false;
@@ -1640,7 +1555,6 @@ void QtViewerWindow::Run(unsigned command)
     case CM_NEXTCODING:
     case CM_PREVCODING:
     {
-        // Next checks for a drag first, Previous steps before it checks (question/view-files/7)
         if (command == CM_NEXTCODING && mouseDrag_)
             return;
         int codeType = codeType_;
@@ -1656,7 +1570,6 @@ void QtViewerWindow::Run(unsigned command)
         return;
     }
     default:
-        // a conversion (CM_CODING_MIN + CodeType): the bytes recoded as read, the top line kept, the first column
         if (command >= static_cast<unsigned>(CM_CODING_MIN) && command <= static_cast<unsigned>(CM_CODING_MAX))
         {
             const int codeType = static_cast<int>(command) - CM_CODING_MIN;
@@ -1672,7 +1585,6 @@ void QtViewerWindow::Run(unsigned command)
 
 void QtViewerWindow::FullScreen()
 {
-    // CM_VIEW_FULLSCREEN: maximized, or restored when it is
     if (isMaximized())
         showNormal();
     else
@@ -1690,10 +1602,9 @@ void QtViewerWindow::SelectionChanged()
 
 void QtViewerWindow::SelectAll()
 {
-    // CM_SELECTALLTEXT: the whole file (code-page text has no byte order mark to leave out)
     if (mouseDrag_)
         return;
-    startSelection_ = text_.Start(); // after a byte order mark
+    startSelection_ = text_.Start();
     endSelection_ = text_.Size();
     selectionIsFindResult_ = false;
     SelectionChanged();
@@ -1712,8 +1623,6 @@ std::vector<std::uint8_t> QtViewerWindow::SelectedBytes(std::int64_t limit) cons
 
 void QtViewerWindow::CopyToClipboard()
 {
-    // CM_COPYTOCLIP: CheckSelectionIsNotTooBig (over 100 MB: asked once a viewer, Yes skipping such blocks, No
-    // copying them, Cancel this once), then the copy
     if (mouseDrag_ || startSelection_ == endSelection_ || dialogOpen_)
         return;
     const sally::viewer::SelectionSpan sel = sally::viewer::NormalizedSelection(startSelection_, endSelection_);
@@ -1742,17 +1651,15 @@ void QtViewerWindow::CopyToClipboard()
 
 void QtViewerWindow::CopySelection()
 {
-    // the selected bytes as code-page text (GetSelectedText, CopyAcpHTextToClipboard), decoded text's characters
-    // (GetSelectedTextW)
     if (startSelection_ == endSelection_)
         return;
     const std::vector<std::uint8_t> bytes = SelectedBytes(0);
     std::wstring text;
-    if (text_.Decoded()) // decoded text: its characters (GetSelectedText's decoded branch)
+    if (text_.Decoded())
         text = Sally::Unicode::DecodeBytes(text_.Encoding(), bytes.data(), bytes.size(), 0, true).Text;
     else
         text = DecodeCodePage(bytes.data(), bytes.size());
-    std::replace(text.begin(), text.end(), L'\0', L' '); // a program pasting the text would stop at a NUL
+    std::replace(text.begin(), text.end(), L'\0', L' ');
     QGuiApplication::clipboard()->setText(QString::fromStdWString(text));
     setProperty("copies", ++copies_);
 }
@@ -1769,23 +1676,20 @@ std::wstring Folder(const std::wstring& path)
     const size_t slash = path.find_last_of(L"/\\");
     return slash == std::wstring::npos ? std::wstring() : path.substr(0, slash == 0 ? 1 : slash);
 }
-} // namespace
+}
 
 void QtViewerWindow::CopyToFile()
 {
-    // CM_COPYTOFILE: the save dialog ("Copy To File", the viewed file's name suggested; Qt's file dialog in place
-    // of GetSaveFileName, all files listed); a folder's name refused, an existing file asked about (No: the
-    // dialog again, Cancel: nothing), then the selection - or the whole file - written there
     if (mouseDrag_ || path_.empty() || dialogOpen_)
         return;
     auto* chooser = new QFileDialog(this, QString::fromStdWString(Text(IDS_VIEWERCOPYTOFILE)));
-    QtFitFileDialogColumns(chooser); // the Detail view's columns as wide as their values
+    QtFitFileDialogColumns(chooser);
     chooser->setObjectName(QStringLiteral("viewerCopyToFile"));
     chooser->setProperty("title", QString::fromStdWString(Text(IDS_VIEWERCOPYTOFILE)));
     chooser->setAttribute(Qt::WA_DeleteOnClose);
     chooser->setAcceptMode(QFileDialog::AcceptSave);
     chooser->setFileMode(QFileDialog::AnyFile);
-    chooser->setOption(QFileDialog::DontConfirmOverwrite); // the viewer asks (IDS_FILEALREADYEXIST)
+    chooser->setOption(QFileDialog::DontConfirmOverwrite);
     chooser->selectFile(QString::fromStdWString(path_));
     dialogOpen_ = true;
     QPointer<QtViewerWindow> self(this);
@@ -1804,7 +1708,7 @@ void QtViewerWindow::CopyToFile()
         const QFileInfo info(chosen);
         auto again = [self] {
             if (self != nullptr)
-                QTimer::singleShot(0, self, [self] { self->CopyToFile(); }); // ENTER_AGAIN
+                QTimer::singleShot(0, self, [self] { self->CopyToFile(); });
         };
         if (info.isDir())
         {
@@ -1828,9 +1732,9 @@ void QtViewerWindow::CopyToFile()
                                     if (self == nullptr)
                                         return;
                                     self->dialogOpen_ = false;
-                                    if (answer == 7) // IDNO
+                                    if (answer == 7)
                                         again();
-                                    else if (answer == 6) // IDYES
+                                    else if (answer == 6)
                                         self->WriteCopy(file, true);
                                 },
                                 QtMessageBoxButtons::YesNoCancel);
@@ -1843,9 +1747,6 @@ void QtViewerWindow::CopyToFile()
 
 void QtViewerWindow::WriteCopy(const std::wstring& file, bool exists)
 {
-    // the bytes through the buffer, VIEW_BUFFER_SIZE at a time; over an existing file through a temporary one in
-    // its folder (the file may be the viewed one), then the old one (read-only too) replaced; an error's message
-    // and the partial file deleted; the folder's panels told
     const sally::viewer::SelectionSpan sel = sally::viewer::NormalizedSelection(startSelection_, endSelection_);
     const std::int64_t start = sel.Empty() ? 0 : sel.start, end = sel.Empty() ? text_.Size() : std::min(sel.end, text_.Size());
     const QString target = QString::fromStdWString(file);
@@ -1900,7 +1801,7 @@ void QtViewerWindow::WriteCopy(const std::wstring& file, bool exists)
         const QFileDevice::Permissions permissions = QFile::permissions(target);
         const bool setWritable = !(permissions & QFileDevice::WriteUser);
         if (setWritable)
-            QFile::setPermissions(target, permissions | QFileDevice::WriteUser); // ClearReadOnlyAttr
+            QFile::setPermissions(target, permissions | QFileDevice::WriteUser);
         QFile old(target);
         if (old.remove())
         {
@@ -1923,12 +1824,10 @@ void QtViewerWindow::WriteCopy(const std::wstring& file, bool exists)
 
 void QtViewerWindow::OpenOther()
 {
-    // CM_OPENFILE: the open dialog in the viewed file's folder (Qt's file dialog, an existing file), the file
-    // opened in this viewer
     if (mouseDrag_ || dialogOpen_)
         return;
     auto* chooser = new QFileDialog(this);
-    QtFitFileDialogColumns(chooser); // the Detail view's columns as wide as their values
+    QtFitFileDialogColumns(chooser);
     chooser->setObjectName(QStringLiteral("viewerOpen"));
     chooser->setAttribute(Qt::WA_DeleteOnClose);
     chooser->setAcceptMode(QFileDialog::AcceptOpen);
@@ -1968,12 +1867,10 @@ sally::viewer::OtherFileStep StepOf(unsigned command)
     default: return sally::viewer::OtherFileStep::Next;
     }
 }
-} // namespace
+}
 
 void QtViewerWindow::OtherFile(unsigned command)
 {
-    // CM_NEXTFILE and the others: the panel's file (GetNextFileNameForViewer, IsFileNameForViewerSelected) opened
-    // here, its place kept for the next step; none, or the link broken: nothing (the reason only traced)
     if (mouseDrag_ || path_.empty() || !context_.otherFile)
         return;
     int index = lastFileIndex_;
@@ -1986,8 +1883,6 @@ void QtViewerWindow::OtherFile(unsigned command)
 
 bool QtViewerWindow::OtherFileAvailable(unsigned command) const
 {
-    // WM_INITMENU: Next and Previous when such a file exists, the selected ones when it is selected, First and
-    // Last while the link to the panel holds (a file to go to)
     if (path_.empty() || !context_.otherFile)
         return false;
     int index = lastFileIndex_;
@@ -1999,8 +1894,6 @@ bool QtViewerWindow::OtherFileAvailable(unsigned command) const
 
 bool QtViewerWindow::eventFilter(QObject* watched, QEvent* event)
 {
-    // the wait window is never activated on Windows (SWP_NOACTIVATE); a platform that activates it all the same
-    // gets its Esc counted as the viewer's (ViewerActive)
     if (watched == wait_ && event->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape)
     {
         if (search_ != nullptr)
@@ -2012,7 +1905,6 @@ bool QtViewerWindow::eventFilter(QObject* watched, QEvent* event)
 
 void QtViewerWindow::dragEnterEvent(QDragEnterEvent* event)
 {
-    // DragAcceptFiles: files dropped from another program
     if (event->mimeData() != nullptr && event->mimeData()->hasUrls())
         for (const QUrl& url : event->mimeData()->urls())
             if (url.isLocalFile())
@@ -2025,7 +1917,6 @@ void QtViewerWindow::dragEnterEvent(QDragEnterEvent* event)
 
 void QtViewerWindow::dropEvent(QDropEvent* event)
 {
-    // WM_DROPFILES: the first file dropped (SalGetFullNameW) opened in this viewer
     if (event->mimeData() == nullptr || dialogOpen_ || search_ != nullptr)
         return;
     for (const QUrl& url : event->mimeData()->urls())
@@ -2040,7 +1931,6 @@ void QtViewerWindow::dropEvent(QDropEvent* event)
 
 void QtViewerWindow::ShowInfo(const std::wstring& title, const std::wstring& text, bool error)
 {
-    // gPrompter->ShowInfo, ShowError; the viewer's commands wait for it
     dialogOpen_ = true;
     QPointer<QtViewerWindow> alive(this);
     QtMessageBox::Start(title, text, error ? QtSystemIcon::Exclamation : QtSystemIcon::Asterisk, QtControls(), this, [alive](int) {
@@ -2051,13 +1941,11 @@ void QtViewerWindow::ShowInfo(const std::wstring& title, const std::wstring& tex
 
 void QtViewerWindow::Find(unsigned command)
 {
-    // CM_FINDSET, CM_FINDNEXT, CM_FINDPREV: the dialog for Find or while there is no text yet (its OK with an
-    // empty text does nothing); a change of direction there starts from the view's top (forward) or end
     if (mouseDrag_ || path_.empty())
         return;
-    if (lastFindSeekY_ == SeekY() && lastFindOffset_ != findOffset_) // moved back and forth: the last search's place
+    if (lastFindSeekY_ == SeekY() && lastFindOffset_ != findOffset_)
         findOffset_ = lastFindOffset_;
-    if (resetFindOffset_) // the paint's setFindOffset
+    if (resetFindOffset_)
     {
         resetFindOffset_ = false;
         findOffset_ = SeekY() + (find_.forward ? 0 : ViewSize());
@@ -2069,7 +1957,6 @@ void QtViewerWindow::Find(unsigned command)
     }
     if (context_.catalog == nullptr || QtViewerFindDialog::Template(*context_.catalog) == nullptr)
         return;
-    // the seed (GetFindTextW, GetFindBytes): decoded text's first 1024 characters, else the first 4096 bytes
     std::wstring seedText;
     if (text_.Decoded() && startSelection_ != endSelection_)
     {
@@ -2085,7 +1972,6 @@ void QtViewerWindow::Find(unsigned command)
     }
     else if (startSelection_ != endSelection_)
     {
-        // code-page text: the bytes in the code page (the dialog's text up to a NUL)
         const std::vector<std::uint8_t> seed = SelectedBytes(FindSeedMaxBytes);
         seedText = DecodeCodePage(seed.data(), seed.size());
         seedText.resize(std::wcslen(seedText.c_str()));
@@ -2097,7 +1983,6 @@ void QtViewerWindow::Find(unsigned command)
     {
         QPointer<QtViewerWindow> owner(this);
         dialog->SetOpenMenu([owner](const std::vector<QtMenuPopupRow>& rows, const QRect& button, std::function<void(unsigned)> chosen) {
-            // TrackExecuteMenu: TrackPopupMenuEx at the button's right top, the choice once it closed
             if (owner == nullptr || owner->menuBar_ == nullptr)
                 return;
             auto delivered = std::make_shared<bool>(false);
@@ -2119,7 +2004,7 @@ void QtViewerWindow::Find(unsigned command)
         if (self == nullptr)
             return;
         self->dialogOpen_ = false;
-        if (result != 1 || dialog->Options().text.empty()) // IDOK
+        if (result != 1 || dialog->Options().text.empty())
             return;
         const bool forward = self->find_.forward;
         self->find_ = dialog->Options();
@@ -2131,9 +2016,6 @@ void QtViewerWindow::Find(unsigned command)
 
 void QtViewerWindow::RunFind(bool forward)
 {
-    // CM_FINDNEXT/CM_FINDPREV's search from FindOffset (a selection found last starts it at the match's other side,
-    // so a change of direction does not find it again): decoded text's text (FindDecodedLiteral), a regular
-    // expression line by line, else the bytes; a step at a time, the wait window after a second, Esc ending it
     if (search_ != nullptr || path_.empty())
         return;
     auto job = std::make_unique<Search>();
@@ -2143,7 +2025,6 @@ void QtViewerWindow::RunFind(bool forward)
         (findOffset_ == startSelection_ || findOffset_ == endSelection_))
         findOffset_ = forward ? std::max(startSelection_, endSelection_) : std::min(startSelection_, endSelection_);
     const WORD flags = static_cast<WORD>((find_.caseSensitive ? sfCaseSensitive : 0) | (forward ? sfForward : 0));
-    // InitFindDialog's refusals: the message, nothing searched
     const auto refuse = [this, &job](const std::wstring& message) {
         endSelection_ = startSelection_;
         findOffset_ = job->oldFindOffset;
@@ -2162,11 +2043,9 @@ void QtViewerWindow::RunFind(bool forward)
     }
     else if (find_.regular)
     {
-        // InitFindDialog's Set (the text in the code page, decoded text's in UTF-8), the search's SetFlags; a bad
-        // expression's message
         const bool decoded = text_.Decoded();
         job->kind = decoded ? Search::Kind::DecodedRegular : Search::Kind::Regular;
-        std::vector<std::wstring> texts; // the engine's messages in this language (RegExpErrorText)
+        std::vector<std::wstring> texts;
         for (std::uint32_t id = IDS_REGEXPERROR1; id <= IDS_REGEXPERROR13; id++)
             texts.push_back(Text(id));
         QtFindSetRegExpErrorTexts(texts);
@@ -2185,7 +2064,6 @@ void QtViewerWindow::RunFind(bool forward)
             refuse(QtPlatformErrorText(problem));
             return;
         }
-        // decoded text is never searched backwards by the engine: the last match before the place is chosen
         if (!job->regexp.Set(pattern.c_str(), 0) || !job->regexp.SetFlags(static_cast<WORD>(decoded ? flags | sfForward : flags)))
         {
             std::wstring message;
@@ -2216,7 +2094,7 @@ void QtViewerWindow::RunFind(bool forward)
             std::string bytes;
             if (const DWORD problem = EncodeCodePage(find_.text, bytes); problem != ERROR_SUCCESS)
             {
-                refuse(QtPlatformErrorText(problem)); // never the text with '?' for what the code page lacks
+                refuse(QtPlatformErrorText(problem));
                 return;
             }
             job->pattern.assign(bytes.begin(), bytes.end());
@@ -2224,14 +2102,12 @@ void QtViewerWindow::RunFind(bool forward)
     }
     job->clock.start();
     search_ = std::move(job);
-    setProperty("searching", true); // for the automation
+    setProperty("searching", true);
     StepFind();
 }
 
 void QtViewerWindow::StepFind()
 {
-    // a step of the search's loop (at most FindStepBytes read), the next one posted so the keys (Esc) and the wait
-    // window's close button are seen between them
     if (search_ == nullptr)
         return;
     Search& job = *search_;
@@ -2239,7 +2115,7 @@ void QtViewerWindow::StepFind()
     const bool cs = find_.caseSensitive, ww = find_.wholeWords;
     const auto byteAt = [this](std::int64_t q) { return text_.ByteAt(q); };
     sally::viewer::CodePageLayout eol = text_.Layout();
-    eol.eolNul = true; // EOL_NULL for the search: no expression over binary strings
+    eol.eolNul = true;
     if (!job.done && !job.canceled)
         switch (job.kind)
         {
@@ -2266,7 +2142,7 @@ void QtViewerWindow::StepFind()
                 if (job.forward)
                 {
                     if (!sally::viewer::FindLineBegin(byteAt, size, findOffset_, findOffset_ - sally::viewer::FindLineLen, eol, job.lineBegin, dummy))
-                        job.lineBegin = findOffset_; // the line's start nowhere in sight
+                        job.lineBegin = findOffset_;
                 }
                 else if (!sally::viewer::FindNextLineEnd(byteAt, size, findOffset_, findOffset_ + sally::viewer::FindLineLen, eol, job.lineEnd, dummy))
                     job.lineEnd = findOffset_;
@@ -2274,7 +2150,7 @@ void QtViewerWindow::StepFind()
             std::int64_t read = 0;
             while (!job.done && read < sally::viewer::FindStepBytes && !text_.Failed())
             {
-                std::int64_t lineBegin = 0, lineEnd = 0, after = 0; // after: the next line's begin, or the previous end
+                std::int64_t lineBegin = 0, lineEnd = 0, after = 0;
                 if (job.forward)
                 {
                     if (job.lineBegin >= size)
@@ -2285,7 +2161,7 @@ void QtViewerWindow::StepFind()
                     lineBegin = job.lineBegin;
                     const std::int64_t maxSeek = std::min(size, lineBegin + sally::viewer::FindLineLen);
                     if (!sally::viewer::FindNextLineEnd(byteAt, size, lineBegin, maxSeek, eol, lineEnd, after))
-                        lineEnd = after = maxSeek; // the end nowhere in sight
+                        lineEnd = after = maxSeek;
                 }
                 else
                 {
@@ -2315,7 +2191,7 @@ void QtViewerWindow::StepFind()
                                 found = job.regexp.SearchForward(start, foundLen);
                                 if (found == -1 || !ww || !(word(found - 1) || word(found + foundLen)))
                                     break;
-                                start = found + 1; // Whole words: refused, the next try a byte further
+                                start = found + 1;
                                 if (start >= length)
                                 {
                                     found = -1;
@@ -2344,7 +2220,7 @@ void QtViewerWindow::StepFind()
                             job.done = true;
                             if (foundLen == 0)
                             {
-                                job.noNotFound = true; // IDS_EMPTYMATCH, shown when the search ends
+                                job.noNotFound = true;
                                 job.text = Text(IDS_EMPTYMATCH);
                                 break;
                             }
@@ -2391,7 +2267,6 @@ void QtViewerWindow::StepFind()
         }
         case Search::Kind::Decoded:
         {
-            // FindDecodedLiteral: FIND_LINE_LEN bytes decoded at a time, the text compared as decoded text
             const std::int64_t textStart = text_.Start();
             std::int64_t read = 0;
             while (!job.done && read < sally::viewer::FindStepBytes)
@@ -2474,7 +2349,6 @@ void QtViewerWindow::StepFind()
     {
         if (wait_ == nullptr && job.clock.elapsed() >= sally::viewer::FindWaitDelayMs)
         {
-            // CreateSafeWaitWindow(IDS_SEARCHINGTEXTESC, IDS_VIEWERTITLE, 1000, TRUE): its close button counts as Esc
             QPointer<QtViewerWindow> self(this);
             auto* wait = new QtWaitWindow(Text(IDS_SEARCHINGTEXTESC), context_.envFont, Color(context_.waitFace),
                                           Color(context_.waitInk), this, [self] {
@@ -2488,7 +2362,6 @@ void QtViewerWindow::StepFind()
             wait_ = wait;
             wait->show();
         }
-        // a timer of 1 ms, not a posted call: the window system's input (Esc) is read between the steps
         QPointer<QtViewerWindow> self(this);
         QTimer::singleShot(1, this, [self] {
             if (self != nullptr)
@@ -2501,8 +2374,6 @@ void QtViewerWindow::StepFind()
 
 void QtViewerWindow::EndFind(bool canceled)
 {
-    // DestroySafeWaitWindow; a read error: FatalFileErrorOccured; Esc: "You have canceled text searching." and
-    // nothing selected; no match: the old FindOffset and "Cannot find ..."; a match: selected and shown
     if (wait_ != nullptr)
     {
         wait_->hide();
@@ -2520,7 +2391,6 @@ void QtViewerWindow::EndFind(bool canceled)
     }
     if (!canceled && job->noNotFound)
     {
-        // an expression matching an empty string: IDS_EMPTYMATCH, the selection as it was
         ShowInfo(Text(IDS_FINDTITLE), job->text, job->error);
         if (startSelection_ != endSelection_)
             ShowMatch();
@@ -2555,13 +2425,10 @@ void QtViewerWindow::EndFind(bool canceled)
 
 void QtViewerWindow::ShowMatch()
 {
-    // the match outside the page: its row on top with up to three rows above it, never past the last page; then
-    // (ScrollToSelection) sideways so its start, and its end when it fits, are in the columns
     const sally::viewer::SelectionSpan sel = sally::viewer::NormalizedSelection(startSelection_, endSelection_);
     const int painted = PaintedRows(), pageRows = textArea_->height() / charHeight_;
     if (sel.start < SeekY() || sel.end > SeekY() + ViewSize())
     {
-        // the rows around the match: the 16-byte lines (hex), the text's window there
         const int full = sally::viewer::CodePageView::FullRows(painted);
         const std::int64_t max = hex_ ? sally::viewer::HexView::MaxSeekY(text_.Size(), full) : text_.MaxSeekY(full);
         std::vector<std::int64_t> starts;
@@ -2607,8 +2474,6 @@ void QtViewerWindow::ShowMatch()
 
 void QtViewerWindow::GoToOffset()
 {
-    // CM_GOTOOFFSET: the dialog with the top line's offset; the view to the line holding the offset given, never
-    // past the last page (FindBegin)
     if (mouseDrag_ || path_.empty() || context_.catalog == nullptr || QtViewerGoToDialog::Template(*context_.catalog) == nullptr)
         return;
     auto* dialog = new QtViewerGoToDialog(*context_.catalog, SeekY(), GoToOffsetIsHex, QtControls(), this);
@@ -2644,7 +2509,6 @@ void QtViewerWindow::GoToOffset()
 
 bool QtViewerWindow::OffsetAt(int x, int y, std::int64_t& offset, bool leftMost, bool* onHexNum) const
 {
-    // GetOffset: the point inside the text; its row among the painted ones, its column from the first shown
     if (onHexNum != nullptr)
         *onHexNum = false;
     if (path_.empty() || x < 0 || y < 0 || x >= textArea_->width() || y >= textArea_->height())
@@ -2666,10 +2530,9 @@ bool QtViewerWindow::OffsetAt(int x, int y, std::int64_t& offset, bool leftMost,
 
 void QtViewerWindow::MousePress(const QPoint& p, Qt::MouseButton button, Qt::KeyboardModifiers modifiers)
 {
-    endSelectionPrefX_ = -1; // the mouse moves the end: Shift+Up/Down's column starts again
+    endSelectionPrefX_ = -1;
     if (button == Qt::RightButton)
     {
-        // WM_RBUTTONDOWN: the context menu at the pointer, its command run after it closed
         EndDrag();
         if (menuBar_ == nullptr || dialogOpen_)
             return;
@@ -2683,8 +2546,6 @@ void QtViewerWindow::MousePress(const QPoint& p, Qt::MouseButton button, Qt::Key
     }
     if (button != Qt::LeftButton || dialogOpen_)
         return;
-    // WM_LBUTTONDOWN: inside the block (in hex on its edge only on a digit) the block is dragged out; else the
-    // drag of a new block starts there, or Shift+click moves the block's end
     const bool shift = modifiers & Qt::ShiftModifier;
     std::int64_t off = 0;
     bool onHexNum = false;
@@ -2723,7 +2584,6 @@ void QtViewerWindow::MouseMove(const QPoint& p)
         DragTo(p.x(), p.y());
         return;
     }
-    // WM_MOUSEMOVE without a drag, in hex: the byte whose digits are under the pointer for the tooltip
     std::int64_t offset = -1;
     if (hex_ && !path_.empty() && p.x() >= 0 && p.y() >= 0 && p.x() < textArea_->width() && p.y() < textArea_->height())
         offset = sally::viewer::HexTipOffset((p.x() - BorderWidth) / charWidth_ + hexView_.originX, p.y() / charHeight_,
@@ -2733,8 +2593,6 @@ void QtViewerWindow::MouseMove(const QPoint& p)
 
 void QtViewerWindow::SetToolTipOffset(std::int64_t offset)
 {
-    // SetToolTipOffset: another byte (or none) deactivates the tooltip; a byte activates it again, the system's
-    // tooltip showing it after TTDT_INITIAL (500 ms) for TTDT_AUTOPOP (10 s)
     if (offset == toolTipOffset_)
         return;
     toolTipOffset_ = offset;
@@ -2747,7 +2605,6 @@ void QtViewerWindow::SetToolTipOffset(std::int64_t offset)
 
 void QtViewerWindow::ShowToolTip()
 {
-    // TTN_NEEDTEXT: IDS_VIEWEROFFSETTIP with the offset in the hex column's form and in decimal
     if (toolTipOffset_ == -1 || textArea_ == nullptr)
         return;
     const std::wstring text = sally::viewer::HexTipText(Text(IDS_VIEWEROFFSETTIP), toolTipOffset_, text_.Size(), context_.thousands);
@@ -2757,8 +2614,6 @@ void QtViewerWindow::ShowToolTip()
 
 void QtViewerWindow::DragTo(int px, int py)
 {
-    // WM_MOUSEMOVE while dragging: outside the text the view scrolls a line or a column (again every 20 ms), the
-    // point kept inside; the block's end at the offset there
     std::int64_t x = px, y = py;
     bool wait = false, moved = false;
     const int height = textArea_->height(), width = textArea_->width();
@@ -2817,7 +2672,6 @@ void QtViewerWindow::DragTo(int px, int py)
 
 void QtViewerWindow::EndDrag()
 {
-    // ReleaseMouseDrag
     autoScroll_.stop();
     mouseDrag_ = false;
 }
@@ -2826,7 +2680,6 @@ void QtViewerWindow::MouseRelease(const QPoint& p)
 {
     if (pressedInSelection_)
     {
-        // the block's drag-out ended where it began: the block cleared, the search from there
         pressedInSelection_ = false;
         if (std::abs(p.x() - pressedAt_.x()) < 2 && std::abs(p.y() - pressedAt_.y()) < 2)
         {
@@ -2839,7 +2692,6 @@ void QtViewerWindow::MouseRelease(const QPoint& p)
     }
     if (!mouseDrag_)
         return;
-    // WM_LBUTTONUP: the drag ended; the search goes on from the block's end; Auto-Copy copies it
     EndDrag();
     lastFindSeekY_ = -1;
     findOffset_ = endSelection_ != -1 ? endSelection_ : 0;
@@ -2849,7 +2701,6 @@ void QtViewerWindow::MouseRelease(const QPoint& p)
 
 void QtViewerWindow::MouseDoubleClick(const QPoint& p, Qt::KeyboardModifiers modifiers)
 {
-    // WM_LBUTTONDBLCLK: the word under the mouse, with Ctrl its line
     std::int64_t off = 0;
     if (dialogOpen_ || !OffsetAt(p.x(), p.y(), off))
         return;
@@ -2871,8 +2722,6 @@ void QtViewerWindow::MouseDoubleClick(const QPoint& p, Qt::KeyboardModifiers mod
 
 std::wstring QtViewerWindow::DecodeCodePage(const std::uint8_t* bytes, size_t length) const
 {
-    // the language's Windows code page through its table; a code page without one here (a Windows build in
-    // another code page) through the system's
     std::wstring text;
     if (sally::text::WindowsAnsiHighHalf(context_.codePage) != nullptr)
         text = sally::text::DecodeWindowsAnsi(context_.codePage, reinterpret_cast<const char*>(bytes), length);
@@ -2909,7 +2758,7 @@ void QtViewerWindow::SetCaption()
     if (codeType_ > 0 && codeTables_->CodeName(codeType_, std::wstring(), name))
         caption += L" - [" + sally::viewer::ConversionCaptionName(name) + L"]";
     setWindowTitle(QString::fromStdWString(caption));
-    setProperty("caption", windowTitle()); // for the automation
+    setProperty("caption", windowTitle());
     setProperty("codeType", codeType_);
 }
 
@@ -2923,12 +2772,6 @@ std::wstring QtViewerWindow::Mapped(const std::string& cells) const
 
 void QtViewerWindow::PaintText(QImage& image) const
 {
-    // Paint (code-page text and hex): the client filled; each row drawn into a row bitmap (the cells from
-    // OriginX, one more than the columns at most, over the row's background; the selected cells opaque in the
-    // selection's colours, drawn after the cells right of them and before those left of them) and copied to the
-    // window one cell wider than its text, from BORDER_WIDTH; the rest of the row in the background, or in the
-    // selection's when the selection goes on past the row (blackEnd). Hex: a 16-byte line a row, none past the
-    // file's end, the selection both in the characters and in the pairs
     const QColor background = Color(context_.background), text = Color(context_.text);
     const QColor selBackground = Color(context_.selectedBackground), selText = Color(context_.selectedText);
     image.fill(background);
@@ -2938,7 +2781,6 @@ void QtViewerWindow::PaintText(QImage& image) const
     const sally::viewer::SelectionSpan sel = sally::viewer::NormalizedSelection(startSelection_, endSelection_);
     QImage row = MakePaintImage(std::max(width, 1), charHeight_, image.devicePixelRatio());
     QPainter p(&image);
-    // the cells [from, to) of 'shown' at their place in the row bitmap, normal or selected (OPAQUE)
     auto cells = [&](const std::wstring& shown, std::int64_t from, std::int64_t to, bool selected) {
         from = std::max<std::int64_t>(0, from);
         to = std::min<std::int64_t>(static_cast<std::int64_t>(shown.size()), to);
@@ -2990,7 +2832,6 @@ void QtViewerWindow::PaintText(QImage& image) const
         const int y = charHeight_ * i;
         if (r.len2 == 0)
         {
-            // a row left of the view: its background, the selection's when it goes on past it
             if (r.blackEnd)
                 p.fillRect(QRect(BorderWidth, y, width - BorderWidth, charHeight_), selBackground);
             continue;
@@ -3024,14 +2865,13 @@ void QtViewerWindow::Changed()
                             : text_.Encoding() == Sally::Unicode::BomEncoding::Utf16Be ? "utf-16be"
                                                                                      : "code-page");
     setProperty("fileSize", static_cast<qlonglong>(text_.Size()));
-    setProperty("bytesRead", static_cast<qlonglong>(buffer_.BytesRead())); // what the buffer read: never the whole of a large file
-    // the automation's view: the mode, the wrap, the top, the first column, the top row's cells
+    setProperty("bytesRead", static_cast<qlonglong>(buffer_.BytesRead()));
     setProperty("mode", hex_ ? "hex" : "text");
     setProperty("wrap", wrap_);
     setProperty("seekY", static_cast<qlonglong>(SeekY()));
     setProperty("originX", static_cast<qlonglong>(OriginX()));
     setProperty("columns", Columns());
-    setProperty("cellWidth", charWidth_); // the cell (tmAveCharWidth by tmHeight)
+    setProperty("cellWidth", charWidth_);
     setProperty("cellHeight", charHeight_);
     setProperty("fullRows", sally::viewer::CodePageView::FullRows(PaintedRows()));
     const sally::viewer::SelectionSpan sel = sally::viewer::NormalizedSelection(startSelection_, endSelection_);
@@ -3048,7 +2888,6 @@ void QtViewerWindow::Changed()
     const int top = text_.RowAt(view_.seekY);
     const sally::viewer::CodePageRow* topRow = top < 0 ? nullptr : &text_.Rows()[static_cast<size_t>(top)];
     setProperty("topRow", topRow == nullptr ? QString() : QString::fromStdWString(topRow->decoded ? topRow->wide : Mapped(topRow->cells)));
-    // the rows on screen, from the top one, one per line (for automation: the text the viewer shows)
     {
         QStringList shown;
         const int full = sally::viewer::CodePageView::FullRows(PaintedRows());
@@ -3059,8 +2898,6 @@ void QtViewerWindow::Changed()
         }
         setProperty("rows", shown.join(QLatin1Char('\n')));
     }
-    // the rows' numbers, for files small enough to count them in a text of their own (the view's text keeps only
-    // a window of rows; the automation's count reads the file again, apart from the viewer's buffer); else -1
     int topIndex = -1, rowCount = -1;
     if (text_.Size() <= AutomationRowsLimit && reader_ != nullptr)
     {
@@ -3078,8 +2915,6 @@ void QtViewerWindow::Changed()
 
 void QtViewerWindow::SetScrollBars()
 {
-    // SetScrollBar: the vertical bar maps the bytes onto 20000 units (the fully visible rows' bytes the page),
-    // the horizontal one the columns of the longest row shown (a hex row's cells in hex)
     const int painted = PaintedRows();
     const int full = sally::viewer::CodePageView::FullRows(painted);
     std::int64_t maxSeekY = 0, viewSize = 0, longest = 0;

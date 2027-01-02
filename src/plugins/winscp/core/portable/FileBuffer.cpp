@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "FileBuffer.h"
 #include <algorithm>
 #include <istream>
@@ -34,7 +35,6 @@ void FileBuffer::Insert(std::size_t index, const void* data, std::size_t length)
     if (data == nullptr)
         throw std::invalid_argument("Transfer insertion has no data");
     const auto* first = static_cast<const std::uint8_t*>(data);
-    // The source may be inside bytes_: capture before a resize invalidates it.
     const std::vector<std::uint8_t> value(first, first + length);
     bytes_.insert(bytes_.begin() + index, value.begin(), value.end());
 }

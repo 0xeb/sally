@@ -43,8 +43,8 @@ static void LowerCaseExtensionForUpgrade(std::wstring& ext)
 
 // the exe-to-variable table, the historical order and the custom packers' and unpackers' defaults are
 // common/PackerConfig.h's
-static_assert(std::size(sally::packers::ExeVariables) == 13, "12 executables and the terminator");
-static_assert(std::size(sally::packers::DefaultOrder) == 12, "one place per custom packer/unpacker");
+static_assert(std::size(sally::packers::ExeVariables) == 5, "4 executables and the terminator");
+static_assert(std::size(sally::packers::DefaultOrder) == 4, "one place per custom packer/unpacker");
 static_assert(std::size(sally::packers::DefaultPackers) == std::size(sally::packers::DefaultOrder),
               "every custom packer has its place in the historical order");
 static_assert(std::size(sally::packers::DefaultUnpackers) == std::size(sally::packers::DefaultOrder),

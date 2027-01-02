@@ -1286,6 +1286,7 @@ namespace sally::qt
             owner->RefreshTabStrip(alwaysShowTabs_);
             auto& other = opposite->TabStrip()->tabs;
             other = std::move(staged[1 - side]);
+            bool switchedOpposite = false;
             if (exit.CleanupCompanion)
             {
                 auto next = other;
@@ -1297,7 +1298,14 @@ namespace sally::qt
                         next.Activate(back);
                     next.Close(at);
                     ActivateTab(1 - side, std::move(next));
+                    switchedOpposite = true;
                 }
+            }
+            if (!switchedOpposite && listers_[1 - side] && other.ActiveTab().Role == TabRole::Browser &&
+                listers_[1 - side]->Options().filesOnly == other.ActiveTab().ShowFolders)
+            {
+                ApplyTabSettings(1 - side, other.ActiveTab());
+                RefreshPanel(1 - side);
             }
             opposite->RefreshTabStrip(alwaysShowTabs_);
             return;
@@ -1427,9 +1435,15 @@ namespace sally::qt
             RefreshLinkedAvailability(panel);
             if (unlinked)
             {
-                const bool wasFailed = (panel ? left_ : right_)->SyncErrorPane() && !(panel ? left_ : right_)->SyncErrorPane()->isHidden();
+                auto* otherPanel = panel ? left_ : right_;
+                const auto& otherActive = otherPanel->TabStrip()->tabs.ActiveTab();
+                const bool wasFailed = otherPanel->SyncErrorPane() && !otherPanel->SyncErrorPane()->isHidden();
+                const bool foldersRestored = listers_[1 - panel] && otherActive.Role == TabRole::Browser &&
+                    listers_[1 - panel]->Options().filesOnly == otherActive.ShowFolders;
                 RefreshLinkedAvailability(1 - panel);
-                if (wasFailed)
+                if (foldersRestored)
+                    ApplyTabSettings(1 - panel, otherActive);
+                if (wasFailed || foldersRestored)
                     RefreshPanel(1 - panel);
             }
             if (historyChanged_)
@@ -1619,9 +1633,17 @@ namespace sally::qt
                 ReconcileTabLinks();
                 for (int side : {0, 1})
                 {
-                    (side ? right_ : left_)->RefreshTabStrip(alwaysShowTabs_);
+                    auto* targetPanel = side ? right_ : left_;
+                    const auto& activeTab = targetPanel->TabStrip()->tabs.ActiveTab();
+                    targetPanel->RefreshTabStrip(alwaysShowTabs_);
                     RefreshLinkedAvailability(side);
                     PresentTree(side);
+                    if (listers_[side] && activeTab.Role == TabRole::Browser &&
+                        listers_[side]->Options().filesOnly == activeTab.ShowFolders)
+                    {
+                        ApplyTabSettings(side, activeTab);
+                        RefreshPanel(side);
+                    }
                 }
             }
             else if (cmd == CM_TAB_SYNC_RETRY)
@@ -1721,7 +1743,7 @@ namespace sally::qt
             auto record = next.ActiveTab();
             if (!duplicate)
             {
-                if (cmd == CM_TAB_NEW)
+                if (cmd == CM_TAB_NEW || cmd == CM_TAB_OPENFOCUSED)
                     record.ShowFolders = true;
                 record.Title.clear();
                 record.SelectedNames.clear();
@@ -1969,7 +1991,18 @@ namespace sally::qt
                 ReconcileTabLinks();
                 if (tab.Role == TabRole::Tree)
                     if (auto* view = (panel ? right_ : left_)->TreePane()) view->RevealFolder(desired.Primary);
-                for (auto* p : {left_, right_}) p->RefreshTabStrip(alwaysShowTabs_);
+                for (int s : {0, 1})
+                {
+                    auto* p = s ? right_ : left_;
+                    const auto& active = p->TabStrip()->tabs.ActiveTab();
+                    if (listers_[s] && active.Role == TabRole::Browser &&
+                        listers_[s]->Options().filesOnly == active.ShowFolders)
+                    {
+                        ApplyTabSettings(s, active);
+                        RefreshPanel(s);
+                    }
+                    p->RefreshTabStrip(alwaysShowTabs_);
+                }
             };
             auto align = [this, strip, panel, desired, valid, connect] {
                 if (!valid()) return;

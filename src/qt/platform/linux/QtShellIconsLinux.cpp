@@ -55,12 +55,10 @@ bool QtShellFileIcon(const std::wstring& path, SalIconPixels& icon)
 
 namespace
 {
-// the desktop's icon theme: GNOME's setting, else GTK 3's, else hicolor (no platform theme plugin
-// tells Qt)
 QString DesktopIconTheme()
 {
     QProcess gsettings;
-    gsettings.setProcessEnvironment(QtPlatformExternalEnvironment()); // a package's libraries not lent to it
+    gsettings.setProcessEnvironment(QtPlatformExternalEnvironment());
     gsettings.start(QStringLiteral("gsettings"), {QStringLiteral("get"), QStringLiteral("org.gnome.desktop.interface"),
                                                   QStringLiteral("icon-theme")});
     if (gsettings.waitForFinished(2000) && gsettings.exitCode() == 0)
@@ -76,19 +74,14 @@ QString DesktopIconTheme()
         for (const QByteArray& line : gtk.readAll().split('\n'))
             if (line.trimmed().startsWith("gtk-icon-theme-name"))
                 return QString::fromUtf8(line.mid(line.indexOf('=') + 1)).trimmed();
-    // no desktop says which: GTK's own default (hicolor, which follows it in the chain, has no type icons, and a
-    // machine without a desktop session would show none)
     return QStringLiteral("Adwaita");
 }
 
-// The freedesktop icon theme lookup (the icon theme specification), for the PNG images of one
-// size: the theme's index.theme names its directories and their sizes, and the themes it inherits
-// from; hicolor last. Read once per theme.
 struct IconThemeDirs
 {
-    QStringList bases;   // where the themes live (XDG_DATA_HOME/icons, XDG_DATA_DIRS/icons, ...)
-    QStringList chain;   // the theme, its parents, hicolor
-    std::map<QString, std::vector<std::pair<QString, int>>> dirs; // per theme: (subdir, size)
+    QStringList bases;
+    QStringList chain;
+    std::map<QString, std::vector<std::pair<QString, int>>> dirs;
 };
 
 std::vector<std::pair<QString, int>> ThemeDirs(const QStringList& bases, const QString& theme, QStringList& inherits)
@@ -124,25 +117,24 @@ std::vector<std::pair<QString, int>> ThemeDirs(const QStringList& bases, const Q
         for (const QString& d : directories)
             if (sizes.count(d.trimmed()))
                 out.emplace_back(d.trimmed(), sizes[d.trimmed()]);
-        break; // the first base holding the theme's index
+        break;
     }
     return out;
 }
 
-// the icons' state, shared by the GUI thread and the panels' icon readers
 std::mutex& IconsLock()
 {
     static std::mutex lock;
     return lock;
 }
 
-std::shared_ptr<const IconThemeDirs>& ThemeDirsSlot() // under IconsLock
+std::shared_ptr<const IconThemeDirs>& ThemeDirsSlot()
 {
     static std::shared_ptr<const IconThemeDirs> dirs;
     return dirs;
 }
 
-std::map<std::wstring, SalIconPixels>& TypeIcons() // under IconsLock: per type and size
+std::map<std::wstring, SalIconPixels>& TypeIcons()
 {
     static std::map<std::wstring, SalIconPixels> icons;
     return icons;
@@ -179,7 +171,6 @@ IconThemeDirs LoadDesktopIconDirs()
     }
 }
 
-// read once per theme (again after QtDropPaneIcons)
 std::shared_ptr<const IconThemeDirs> DesktopIconDirs()
 {
     std::lock_guard<std::mutex> guard(IconsLock());
@@ -189,9 +180,6 @@ std::shared_ptr<const IconThemeDirs> DesktopIconDirs()
     return dirs;
 }
 
-// the icon's file in the theme chain: per theme its PNG at exactly 'size', else its SVG (a theme whose
-// icons are scalable has PNGs of a few sizes only: Adwaita 46 at 16 px); past the chain, the PNG
-// nearest in size (larger first). Empty when there is none.
 QString IconFile(const QString& name, int size)
 {
     const std::shared_ptr<const IconThemeDirs> d = DesktopIconDirs();
@@ -212,7 +200,6 @@ QString IconFile(const QString& name, int size)
                 {
                     if (dirSize == size)
                         return png;
-                    // larger beats smaller; among larger the smallest, among smaller the largest
                     const bool better = nearest.isEmpty() ||
                                         (dirSize > size ? nearestSize < size || dirSize < nearestSize : nearestSize < size && dirSize > nearestSize);
                     if (better)
@@ -230,7 +217,6 @@ QString IconFile(const QString& name, int size)
     return nearest;
 }
 
-// the image as an icon of 'size' (the alpha's zero is the mask)
 void IconFromImage(const QImage& image, int size, SalIconPixels& icon)
 {
     const QImage argb = image.convertToFormat(QImage::Format_ARGB32);
@@ -249,7 +235,6 @@ void IconFromImage(const QImage& image, int size, SalIconPixels& icon)
     }
 }
 
-// a scalable icon rendered at 'size'
 bool ReadSvgIcon(const QString& file, int size, SalIconPixels& icon)
 {
     QSvgRenderer renderer(file);
@@ -264,7 +249,6 @@ bool ReadSvgIcon(const QString& file, int size, SalIconPixels& icon)
     return true;
 }
 
-// the PNG decoded as Sally decodes its own images (pnglite)
 bool ReadPngIcon(const QString& file, int size, SalIconPixels& icon)
 {
     QFile f(file);
@@ -276,16 +260,12 @@ bool ReadPngIcon(const QString& file, int size, SalIconPixels& icon)
     if (!DecodePngPixels(data.constData(), static_cast<size_t>(data.size()), PngGetAlpha, w, h, pixels) || w <= 0 ||
         h <= 0)
         return false;
-    // a PNG without an alpha channel (greyscale or RGB; indexed without a tRNS chunk) is opaque: pnglite, as
-    // native's loader, leaves its alpha 0, which would mask every pixel away (the theme's own icons have alpha;
-    // an RGB one drew nothing at all)
     const unsigned char colorType = data.size() > 25 ? static_cast<unsigned char>(data[25]) : 0;
     if (colorType == 0 || colorType == 2 || (colorType == 3 && !data.contains("tRNS")))
         for (std::uint32_t& pixel : pixels)
             pixel |= 0xFF000000u;
     if (w != size || h != size)
     {
-        // another size's PNG (the theme has none of this one): scaled smoothly
         QImage image(reinterpret_cast<const uchar*>(pixels.data()), w, h, w * 4, QImage::Format_ARGB32);
         IconFromImage(image.scaled(size, size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation), size, icon);
         return true;
@@ -306,7 +286,6 @@ std::wstring TypeIconKey(const std::wstring& type, int size)
     return type + L'@' + std::to_wstring(size);
 }
 
-// a theme icon by name, kept per name and size
 bool ThemeIcon(const QStringList& candidates, const std::wstring& key, int size, SalIconPixels& icon)
 {
     {
@@ -334,7 +313,6 @@ bool ThemeIcon(const QStringList& candidates, const std::wstring& key, int size,
 
 namespace
 {
-// the extensions' types, looked up once each (the GUI thread's: QtPaneIconSourceOf and QtDropPaneIcons run there)
 std::map<std::wstring, std::wstring>& ExtensionTypes()
 {
     static std::map<std::wstring, std::wstring> types;
@@ -344,9 +322,6 @@ std::map<std::wstring, std::wstring>& ExtensionTypes()
 
 QtPaneIconSource QtPaneIconSourceOf(const std::wstring& name, bool directory, std::wstring& typeKey)
 {
-    // a file without an extension reads no icon (native's ReadDirectory); the others their
-    // extension's type, looked up once per extension (a lookup by name costs about 0.1 ms) - a
-    // compressed file's two (tar.gz) together, as the types' globs name them
     const size_t dot = name.rfind(L'.');
     if (directory || dot == std::wstring::npos || dot + 1 == name.size())
         return QtPaneIconSource::None;
@@ -379,13 +354,12 @@ bool QtPaneTypeIcon(const std::wstring& typeKey, int size, SalIconPixels& icon)
     return true;
 }
 
-bool QtPaneIconFallback(const std::wstring& /*name*/, int size, SalIconPixels& icon)
+bool QtPaneIconFallback(const std::wstring&  , int size, SalIconPixels& icon)
 {
-    // the theme's plain document (native's: the association cache's document slot)
     return ThemeIcon({QStringLiteral("text-x-generic")}, L"text-x-generic", size, icon);
 }
 
-bool QtReadPaneIcon(const std::wstring& /*directory*/, const std::wstring& /*name*/, bool directoryItem,
+bool QtReadPaneIcon(const std::wstring&  , const std::wstring&  , bool directoryItem,
                     QtPaneIconSource source, const std::wstring& typeKey, int size, SalIconPixels& icon)
 {
     if (directoryItem || source != QtPaneIconSource::Type)
@@ -397,15 +371,15 @@ bool QtReadPaneIcon(const std::wstring& /*directory*/, const std::wstring& /*nam
 
 int QtAssociationsSettleMs()
 {
-    return 5100; // QMimeProviderBase's 5 s between looks at the database's files, and a little more
+    return 5100;
 }
 
 void QtDropPaneIcons()
 {
     std::lock_guard<std::mutex> guard(IconsLock());
     TypeIcons().clear();
-    ThemeDirsSlot().reset(); // the theme read again
-    ExtensionTypes().clear(); // and the extensions' types (Reread Associations: a type registered since)
+    ThemeDirsSlot().reset();
+    ExtensionTypes().clear();
 }
 
 bool QtDrawIcon(const SalIconPixels& icon, std::vector<SalRgb>& cell)
@@ -441,7 +415,6 @@ bool QtLoadIcon(const unsigned char* ico, size_t length, int size, SalIconPixels
         return true;
     auto u16 = [&](size_t at) { return static_cast<unsigned>(ico[at] | ico[at + 1] << 8); };
     auto u32 = [&](size_t at) { return static_cast<std::uint32_t>(u16(at) | u16(at + 2) << 16); };
-    // the file's one frame (with several, LoadImage's choice of the best one is not reproduced)
     if (length < 22 || u16(0) != 0 || u16(2) != 1 || u16(4) != 1)
         return false;
     const size_t h = u32(18);
@@ -457,7 +430,7 @@ bool QtLoadIcon(const unsigned char* ico, size_t length, int size, SalIconPixels
     const size_t masks = pixels + stride * w;
     if (masks + maskStride * w > length)
         return false;
-    auto color = [&](int x, int y) -> std::uint32_t { // 0x00RRGGBB (0xAARRGGBB at 32 bpp), y from the top
+    auto color = [&](int x, int y) -> std::uint32_t {
         const size_t row = pixels + stride * static_cast<size_t>(w - 1 - y);
         if (bpp == 32)
             return u32(row + 4 * static_cast<size_t>(x));
@@ -477,7 +450,6 @@ bool QtLoadIcon(const unsigned char* ico, size_t length, int size, SalIconPixels
     for (int y = 0; y < size; y++)
         for (int x = 0; x < size; x++)
         {
-            // shrink_row_* in STRETCH_ANDSCANS: every merged source pixel ANDed in, rows as well
             std::uint32_t c = ~0u;
             unsigned m = 1;
             for (int sy = 0; sy < f; sy++)
@@ -504,10 +476,6 @@ bool QtImageListDraw(const std::vector<QtIcoData>& icons, int size, SalRgb backg
     }
     if (frames.empty())
         return false;
-    // Wine's image list keeps its images in a device-dependent bitmap, and ImageList_ReplaceIcon
-    // draws the icon over what the image held (a new image: black): each channel premultiplied,
-    // P = (c * a + 127) / 255, plus the old value times the inverse alpha; the mask is the icon's.
-    // ImageList_Draw ILD_NORMAL: the background ANDed with the mask, the image ORed over it.
     const SalIconPixels& last = frames.back();
     out.assign(last.argb.size(), background);
     for (size_t i = 0; i < last.argb.size(); i++)
@@ -546,7 +514,6 @@ bool QtDrawStockIconCell(const unsigned char* ico, size_t length, int size, SalR
         const std::uint32_t p = icon.argb[i];
         if (!alpha)
         {
-            // DI_NORMAL without alpha: the mask ANDed, the colour XORed
             const unsigned r = (icon.mask[i] != 0 ? base.R : 0) ^ ((p >> 16) & 255);
             const unsigned g = (icon.mask[i] != 0 ? base.G : 0) ^ ((p >> 8) & 255);
             const unsigned b = (icon.mask[i] != 0 ? base.B : 0) ^ (p & 255);
@@ -574,10 +541,9 @@ bool QtDrawAlphaListIcon(const SalIconPixels& icon, bool viaIconList, std::vecto
     {
         std::uint32_t p = icon.argb[i];
         if (viaIconList && (p >> 24) == 0)
-            p = 0; // CIconList::GetIcon: a transparent pixel black
+            p = 0;
         if (!alpha)
         {
-            // no alpha channel: the mask decides (add_dib_bits masks the colour out)
             if (icon.mask[i] == 0)
                 cell[i] = {static_cast<unsigned char>(p >> 16), static_cast<unsigned char>(p >> 8),
                            static_cast<unsigned char>(p)};
@@ -585,7 +551,7 @@ bool QtDrawAlphaListIcon(const SalIconPixels& icon, bool viaIconList, std::vecto
         }
         const unsigned a = p >> 24;
         auto channel = [a](unsigned c, unsigned dst) {
-            const unsigned premultiplied = c * a / 255; // alpha_blend_image: truncated
+            const unsigned premultiplied = c * a / 255;
             return static_cast<unsigned char>(premultiplied + (dst * (255 - a) + 127) / 255);
         };
         const SalRgb d = cell[i];
@@ -606,8 +572,6 @@ bool QtMenuArrowGlyph(int size, std::vector<unsigned char>& ink)
 {
     if (size <= 0)
         return false;
-    // DFCS_MENUARROW geometry from Wine user32/uitools.c (UITOOLS95_DrawFrameMenu).
-    // Integer scan lines include the triangle's outline, matching the retained native bitmap.
     const int radius = 187 * size / 750;
     const int tip = 468 * size / 750;
     const int center = 352 * size / 750 + 1;
@@ -622,7 +586,7 @@ bool QtMenuArrowGlyph(int size, std::vector<unsigned char>& ink)
 std::unique_ptr<QtMenuEndingWatch> QtWatchMenuEndingMessages(
     std::function<void(const char* message, unsigned long long wParam)> seen)
 {
-    (void)seen; // no Windows messages
+    (void)seen;
     return {};
 }
 }

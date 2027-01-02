@@ -67,7 +67,7 @@ Open Salamander became loved because it made serious file work feel direct: two 
 
 ### Folder Tree Tabs And Linked Navigation — New In 1.0.52
 
-On a local folder tab, choose **Folder tree** from its tab menu or press `Ctrl+Shift+E`. Sally shows the drive's folder tree and creates a linked Files tab in the opposite panel.
+On a local or network-share folder tab, choose **Folder tree** from its tab menu or press `Ctrl+Shift+E`. Sally shows the drive's or share's folder tree (`\\server\share\`, mapped network drives, or mounted shares on Linux and macOS) and creates a linked Files tab in the opposite panel.
 
 In the tree, `Ctrl+Down` scrolls down one row, moving the visible folders upward; `Ctrl+Up` scrolls the other way. Hold the keys to keep scrolling. The selected folder and keyboard focus stay in place, even when the folder scrolls off-screen, and the linked Files tab does not navigate. These commands also work while typing a folder search and can be reassigned in Keyboard configuration. On macOS, use the physical Control key; if Mission Control or App Exposé intercepts the shortcuts, rebind them in Sally or macOS Keyboard settings.
 

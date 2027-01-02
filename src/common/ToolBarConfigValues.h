@@ -1,20 +1,16 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "ConfigVersionConversions.h"
-
-// The toolbars' buttons in the configuration, as CMainWindow::SaveConfig writes them and LoadConfig
-// reads them (the Configuration key's "Top ToolBar", "Middle ToolBar", "Left ToolBar", "Right ToolBar":
-// the buttons' indices as CMainToolBar::Save writes them, common/ui/ToolBarCustomize.h), on an IRegistry
 
 #include "MainConfigValues.h"
 #include "ui/ToolBarCustomize.h"
 
 #include <string>
 
-// Configuration.TopToolBar, MiddleToolBar, LeftToolBar, RightToolBar: CConfiguration's defaults until read
 struct SalToolBarConfigValues
 {
     std::wstring top = MainToolBarDefaultTop;
@@ -29,9 +25,6 @@ struct SalToolBarConfigValues
     const std::wstring& Of(MainToolBarKind kind) const { return const_cast<SalToolBarConfigValues*>(this)->Of(kind); }
 };
 
-// LoadConfig: each value read when stored (a string), the top one only from version 8 (older ones get
-// the new toolbar); up to version 3 the right toolbar's old change-drive button (36) becomes the right
-// panel's own (51)
 inline void SalReadToolBars(IRegistry& registry, HKEY configuration, DWORD version, SalToolBarConfigValues& values)
 {
     auto read = [&](const wchar_t* name, std::wstring& value) {
@@ -46,7 +39,6 @@ inline void SalReadToolBars(IRegistry& registry, HKEY configuration, DWORD versi
     read(L"Right ToolBar", values.right);
     if (version <= 3 && !values.right.empty())
     {
-        // wcstok and _wtoi over the old list: each field's number written back
         const std::wstring old = values.right;
         values.right.clear();
         bool first = true;
@@ -71,7 +63,6 @@ inline void SalReadToolBars(IRegistry& registry, HKEY configuration, DWORD versi
     }
 }
 
-// SaveConfig writes all four
 inline void SalWriteToolBars(IRegistry& registry, HKEY configuration, const SalToolBarConfigValues& values)
 {
     registry.SetString(configuration, L"Top ToolBar", values.top.c_str());

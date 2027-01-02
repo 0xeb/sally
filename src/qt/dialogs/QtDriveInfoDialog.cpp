@@ -37,7 +37,6 @@ void PaintCapacityGraph(QImage& client, const QRect& r, double usedRatio, bool s
     const QRect topEllipse(r.left() + 1, r.top() + 1, (std::max)(4, r.width() - 2), (std::max)(4, r.height() - depth - 2));
     const QRect bottomEllipse = topEllipse.translated(0, depth);
 
-    // 3D base rim (bottom ellipse)
     const int usedSpan16 = static_cast<int>(std::lround(ratio * 360.0 * 16.0));
     const int freeSpan16 = 360 * 16 - usedSpan16;
     p.setPen(QColor(0, 0, 0));
@@ -51,7 +50,6 @@ void PaintCapacityGraph(QImage& client, const QRect& r, double usedRatio, bool s
         p.setBrush(usedDark);
         p.drawPie(bottomEllipse, freeSpan16, usedSpan16);
     }
-    // Top face
     if (freeSpan16 > 0)
     {
         p.setBrush(freeLight);
@@ -63,7 +61,7 @@ void PaintCapacityGraph(QImage& client, const QRect& r, double usedRatio, bool s
         p.drawPie(topEllipse, freeSpan16, usedSpan16);
     }
 }
-} // namespace
+}
 
 const SalLangDialog* QtDriveInfoDialog::Template(const CLanguageCatalog& catalog)
 {
@@ -79,7 +77,6 @@ QtDriveInfoDialog::QtDriveInfoDialog(const CLanguageCatalog& catalog, const Driv
     : QtDialogHost(*Template(catalog), painter, owner), catalog_(catalog), oldName_(t.volumeName),
       setLabel_(std::move(setLabel)), showError_(std::move(showError)), errorText_(std::move(errorText))
 {
-    // Transfer, ttDataToWindow: every field's text, the caption "(<volume>) Drive Information"
     setWindowTitle(QString::fromStdWString(t.caption));
     auto set = [this](std::uint32_t id, const std::wstring& text) {
         if (QtDialogControl* c = Control(id))
@@ -120,7 +117,6 @@ QtDriveInfoDialog::QtDriveInfoDialog(const CLanguageCatalog& catalog, const Driv
 
 bool QtDriveInfoDialog::Validate()
 {
-    // CDriveInfo::Validate: another name sets the volume's label; a failure said, the dialog stays
     const QtDialogControl* edit = Control(IDE_VOLNAME);
     if (edit == nullptr || edit->Text() == oldName_ || !setLabel_)
         return true;
@@ -142,7 +138,7 @@ bool QtDriveInfoDialog::Validate()
 
 void QtDriveInfoDialog::Command(std::uint32_t id)
 {
-    if (id == 9) // IDHELP: no help in the Qt build yet
+    if (id == 9)
         return;
     QtDialogHost::Command(id);
 }

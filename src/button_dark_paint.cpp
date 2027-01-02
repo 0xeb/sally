@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Extracted from the core dark-mode adapter. Standalone Win32 code is compiled
-// into both the core and plugins, without a module-specific precompiled header.
 #include "button_dark_paint.h"
 #include <algorithm>
 #include <cstring>

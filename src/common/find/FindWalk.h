@@ -1,13 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Find's walk of a folder (SearchDirectoryW), toolkit-neutral: the folder's entries in the order the
-// file system gives them, each checked (the file type, the criteria, the name's masks, the content)
-// and handed on when it passes; the subfolders after the folder's own entries, in their order (the
-// dirStack); a folder on the ignore list skipped; the errors told. The checks and what becomes of a
-// found item are the sink's, so native's Find thread and the Qt frontend walk alike.
+#pragma once
 
 #include "../SalWinTypes.h"
 
@@ -19,8 +14,6 @@
 
 namespace sally::find
 {
-// FindFirstFile / FindNextFile / FindClose over the platform's file system; failures leave
-// SalGetLastError's code
 class FindWalkEnumerator
 {
 public:
@@ -34,25 +27,16 @@ class FindWalkSink
 {
 public:
     virtual ~FindWalkSink() = default;
-    // CFindIgnore::Contains: a folder (with its separator) on the ignore list, 'startPathLen' the
-    // searched folder's length
     virtual bool Ignored(const std::wstring& pathWithSeparator, int startPathLen) = 0;
-    virtual void Skipped(const std::wstring& pathWithSeparator) = 0; // IDS_FINDLOG_SKIP
-    virtual void Searching(const std::wstring& text) = 0;            // the "Searching:" text
-    virtual void Entry() = 0; // before each entry: a refresh the found items owe (NeedRefresh, 500 ms)
-    // the file type (fftm*), Criteria.Test, AgreeMasks on the name, then the content (a folder never
-    // has one; 'isLink': its size must be read)
+    virtual void Skipped(const std::wstring& pathWithSeparator) = 0;
+    virtual void Searching(const std::wstring& text) = 0;
+    virtual void Entry() = 0;
     virtual bool Accepts(const WIN32_FIND_DATAW& entry, bool isDir) = 0;
     virtual bool AcceptsName(const wchar_t* name) = 0;
     virtual bool AcceptsContent(const std::wstring& fullPath, const WIN32_FIND_DATAW& entry, bool isLink) = 0;
     virtual void Found(const std::wstring& directory, const WIN32_FIND_DATAW& entry, bool isDir) = 0;
-    // a folder that could not be read (IDS_DIRERRORFORMAT): 'atFirst' its listing never started
-    // (FLI_IGNORE), else it broke off
     virtual void DirectoryError(const std::wstring& directory, DWORD error, bool atFirst) = 0;
     virtual bool Stopped() = 0;
-    // a subfolder that is a link (a reparse point), before it is walked: false leaves it out. Native
-    // follows every link (Windows guards its own loops with permissions); a frontend may refuse a link
-    // back into a folder that holds it, which would be walked without end
     virtual bool FollowLink(const std::wstring& linkWithSeparator, const std::wstring& parentWithSeparator)
     {
         (void)linkWithSeparator;
@@ -61,8 +45,6 @@ public:
     }
 };
 
-// GetDirectoryWithoutSearchBackslashW: the folder without its trailing separator, a root's kept
-// (Windows: "C:\" and shorter; POSIX: "/")
 inline std::wstring FindWalkDisplayDirectory(const std::wstring& path, size_t endIndex, wchar_t separator)
 {
     std::wstring result(path, 0, endIndex);
@@ -72,9 +54,6 @@ inline std::wstring FindWalkDisplayDirectory(const std::wstring& path, size_t en
     return result;
 }
 
-// SearchDirectoryW: 'path' up to 'endIndex' is the folder with its separator; 'contentSearch'
-// (Grep) searches a passing file's content; 'includeSubDirs' walks the subfolders after the folder's
-// own entries. 'path' is restored before it returns.
 inline void FindWalkDirectory(FindWalkEnumerator& files, std::wstring& path, size_t endIndex, int startPathLen,
                               bool includeSubDirs, bool contentSearch, wchar_t separator, FindWalkSink& sink)
 {
@@ -97,7 +76,7 @@ inline void FindWalkDirectory(FindWalkEnumerator& files, std::wstring& path, siz
     }
     const std::wstring displayDirectory = FindWalkDisplayDirectory(path, endIndex, separator);
     sink.Searching(displayDirectory);
-    std::vector<std::pair<std::wstring, bool>> subfolders; // dirStack: searched after this folder's own entries (a link?)
+    std::vector<std::pair<std::wstring, bool>> subfolders;
     bool testFindNextError = true;
     do
     {
@@ -115,7 +94,7 @@ inline void FindWalkDirectory(FindWalkEnumerator& files, std::wstring& path, siz
                     if (contentSearch)
                     {
                         if (isDir)
-                            ok = false; // a folder cannot be grepped
+                            ok = false;
                         else
                             ok = sink.AcceptsContent(pathWithSeparator + file.cFileName, file,
                                                      (file.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0);
@@ -139,7 +118,7 @@ inline void FindWalkDirectory(FindWalkEnumerator& files, std::wstring& path, siz
         sink.DirectoryError(displayDirectory, error, false);
     for (const auto& [name, link] : subfolders)
     {
-        if (sink.Stopped()) // may be set during the walk below
+        if (sink.Stopped())
             break;
         path.resize(endIndex);
         path += name;

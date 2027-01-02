@@ -58,14 +58,34 @@ DWORD ResolvedDirectory(IPathService& paths, const std::wstring& path, std::wstr
         if (copied < needed) { resolved.resize(copied); break; }
         needed = copied + 1;
     }
-    if (resolved.compare(0, 4, L"\\\\?\\") == 0) resolved.erase(0, 4);
+    if (_wcsnicmp(resolved.c_str(), L"\\\\?\\UNC\\", 8) == 0) resolved = L"\\\\" + resolved.substr(8);
+    else if (resolved.compare(0, 4, L"\\\\?\\") == 0) resolved.erase(0, 4);
     return ERROR_SUCCESS;
+}
+
+bool IsUnavailable(DWORD error)
+{
+    switch (error)
+    {
+    case ERROR_NOT_READY: case ERROR_DEVICE_NOT_CONNECTED: case ERROR_NO_MEDIA_IN_DRIVE:
+    case ERROR_BAD_NETPATH: case ERROR_NETNAME_DELETED: case ERROR_BAD_NET_NAME: case ERROR_UNEXP_NET_ERR:
+    case ERROR_NETWORK_UNREACHABLE: case ERROR_HOST_UNREACHABLE: case ERROR_SEM_TIMEOUT: case ERROR_NO_NET_OR_BAD_PATH:
+    case ERROR_NETWORK_BUSY: case ERROR_REM_NOT_LIST: case ERROR_BAD_NET_RESP: case ERROR_CONNECTION_REFUSED:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool IsVolumeGuidPath(const std::wstring& path)
+{
+    return _wcsnicmp(path.c_str(), L"\\\\?\\Volume{", 11) == 0;
 }
 
 std::wstring TargetRoot(const std::wstring& path)
 {
-    if (IsLocalSyntax(path)) return path.substr(0, 3);
-    if (_wcsnicmp(path.c_str(), L"\\\\?\\Volume{", 11) == 0)
+    if (IsLocalSyntax(path)) return Root(path);
+    if (IsVolumeGuidPath(path))
     {
         const auto end = path.find(L"}\\");
         if (end != std::wstring::npos) return path.substr(0, end + 2);
@@ -77,7 +97,9 @@ std::wstring NormalizeTarget(std::wstring path)
 {
     std::replace(path.begin(), path.end(), L'/', L'\\');
     if (path.compare(0, 4, L"\\??\\") == 0) path = L"\\\\?\\" + path.substr(4);
+    if (_wcsnicmp(path.c_str(), L"\\\\?\\UNC\\", 8) == 0) path = L"\\\\" + path.substr(8);
     if (path.size() >= 7 && path.compare(0, 4, L"\\\\?\\") == 0 && path[5] == L':') path.erase(0, 4);
+    if (IsLocalSyntax(path)) return Normalize(path);
     const auto root = TargetRoot(path);
     if (root.empty()) return {};
     std::vector<std::wstring> parts;
@@ -122,7 +144,6 @@ DWORD ValidateTargets(IPathService& paths, const std::wstring& input, const std:
     const auto path = NormalizeTarget(input), root = TargetRoot(path);
     if (root.empty()) return ERROR_NOT_SUPPORTED;
     const auto kind = GetDriveTypeW(root.c_str());
-    if (kind == DRIVE_REMOTE) return ERROR_NOT_SUPPORTED;
     if (kind == DRIVE_NO_ROOT_DIR) { unavailable = true; return ERROR_PATH_NOT_FOUND; }
     if (!visiting.insert(path).second || visiting.size() > 64) return ERROR_CIRCULAR_DEPENDENCY;
     struct Visit { std::set<std::wstring>& Set; const std::wstring& Path; ~Visit() { Set.erase(Path); } } visit{visiting, path};
@@ -131,7 +152,7 @@ DWORD ValidateTargets(IPathService& paths, const std::wstring& input, const std:
         if (cancelled.load()) return ERROR_CANCELLED;
         const auto candidate = path.substr(0, end);
         std::wstring io;
-        if (root.size() > 3) io = candidate;
+        if (IsVolumeGuidPath(root)) io = candidate;
         else
         {
             const auto prepared = paths.PrepareForIo(candidate.c_str(), io);
@@ -143,8 +164,8 @@ DWORD ValidateTargets(IPathService& paths, const std::wstring& input, const std:
         if (handle.Value == INVALID_HANDLE_VALUE)
         {
             const auto error = GetLastError();
-            unavailable = unavailable || error == ERROR_NOT_READY || error == ERROR_DEVICE_NOT_CONNECTED ||
-                error == ERROR_NO_MEDIA_IN_DRIVE || (end == root.size() && (error == ERROR_PATH_NOT_FOUND || error == ERROR_FILE_NOT_FOUND));
+            unavailable = unavailable || IsUnavailable(error) ||
+                (end == root.size() && (error == ERROR_PATH_NOT_FOUND || error == ERROR_FILE_NOT_FOUND));
             return error;
         }
         BY_HANDLE_FILE_INFORMATION info{};
@@ -194,11 +215,13 @@ public:
         result.Error = ResolvedDirectory(Paths, request.Path, resolved, &target, &result.ChildrenCasePolicy, request.ValidateOnly);
         if (result.Error != ERROR_SUCCESS)
         {
-            result.BackingUnavailable = result.Error == ERROR_NOT_READY || result.Error == ERROR_DEVICE_NOT_CONNECTED || result.Error == ERROR_NO_MEDIA_IN_DRIVE;
+            result.BackingUnavailable = IsUnavailable(result.Error);
             return result;
         }
         if (LocalOnly && !IsLocalTreeLocation(resolved)) { result.Error = ERROR_NOT_SUPPORTED; return result; }
-        for (auto parent = LocalOnly ? Parent(request.Path) : std::wstring(); !parent.empty() && parent != request.Path; parent = Parent(parent))
+        const bool indexed = target.nFileIndexHigh != 0 || target.nFileIndexLow != 0;
+        const auto self = Normalize(request.Path);
+        for (auto parent = LocalOnly && indexed ? Parent(request.Path) : std::wstring(); !parent.empty() && parent != self; parent = Parent(parent))
         {
             if (cancelled.load()) { result.Cancelled = true; return result; }
             std::wstring ancestor;
@@ -239,10 +262,7 @@ public:
 
 bool IsLocalTreeLocation(const std::wstring& path)
 {
-    const auto root = Root(path);
-    if (root.empty()) return false;
-    const auto kind = GetDriveTypeW(root.c_str());
-    return kind != DRIVE_REMOTE;
+    return !Root(path).empty();
 }
 
 std::shared_ptr<DirectoryReader> MakeWin32TreeReader()

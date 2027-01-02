@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -16,7 +17,6 @@ class PacketError : public std::runtime_error
 public:
     using std::runtime_error::runtime_error;
 };
-// The byte encoding used by TSFTPPacket, without VCL or the terminal/UI layer.
 class SftpPacket
 {
 public:
@@ -43,8 +43,6 @@ private:
     std::size_t position_ = 0;
 };
 
-// Owned by a session's event-loop thread. An identity remains reserved until its
-// response is consumed or the owning connection is closed.
 class SftpRequests
 {
 public:

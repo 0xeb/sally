@@ -1,24 +1,16 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// An operation's speed limit (COperations, worker.cpp), toolkit-neutral: the copy buffer cut to the
-// limit (CalcLimitBufferSize; the progress buffer limit of the asynchronous copy too) and the brake
-// after each block (AddBytesToSpeedMetersAndTFSandPS): the first block's pause taken as if the
-// transfer were instantaneous, then about once a second (or once the limit's bytes went through; a
-// tenth of them above HIGH_SPEED_LIMIT) the pause recomputed from the time the bytes should have
-// taken; a pause never longer than a second, the speed meters given no more than the limit's bytes.
-// The arithmetic is native's, its 32-bit products included.
+#pragma once
 
 #include "SalWinTypes.h"
 
 #include <cstdint>
 
-const DWORD SalHighSpeedLimit = 1024 * 1024; // HIGH_SPEED_LIMIT
-const DWORD SalHighSpeedLimitBrakeDiv = 10;  // HIGH_SPEED_LIMIT_BRAKE_DIV
+const DWORD SalHighSpeedLimit = 1024 * 1024;
+const DWORD SalHighSpeedLimitBrakeDiv = 10;
 
-// CalcLimitBufferSize: the block size under the limits
 inline int SalLimitBufferSize(BOOL useSpeedLimit, DWORD speedLimit, BOOL useProgressBufferLimit, DWORD progressBufferLimit,
                               int bufferSize)
 {
@@ -27,16 +19,13 @@ inline int SalLimitBufferSize(BOOL useSpeedLimit, DWORD speedLimit, BOOL useProg
                : (useProgressBufferLimit && progressBufferLimit < (DWORD)bufferSize ? (int)progressBufferLimit : bufferSize);
 }
 
-// the brake's state between the blocks (SleepAfterWrite, LastBufferLimit, LastSetupTime,
-// BytesTrFromLastSetup)
 struct SalSpeedLimitBrake
 {
-    DWORD SleepAfterWrite = (DWORD)-1; // the pause after a block of LastBufferLimit bytes; -1: from the next block
-    int LastBufferLimit = 1;           // never zero
-    DWORD LastSetupTime = 0;           // when the pause was last computed (and taken)
+    DWORD SleepAfterWrite = (DWORD)-1;
+    int LastBufferLimit = 1;
+    DWORD LastSetupTime = 0;
     std::uint64_t BytesTrFromLastSetup = 0;
 
-    // InitSpeedMeters, GetTFSandResetTrSpeedIfNeeded: computed again from the next block
     void Restart(DWORD now)
     {
         SleepAfterWrite = (DWORD)-1;
@@ -44,26 +33,24 @@ struct SalSpeedLimitBrake
         BytesTrFromLastSetup = 0;
     }
 
-    // a block of 'bytesCount' done at 'ti' under the speed limit: the pause to take (ms), the next
-    // block's size in 'limitBufferSize', the bytes the speed meters take in 'bytesForMeters'
     DWORD Block(DWORD speedLimit, BOOL useProgressBufferLimit, DWORD progressBufferLimit, DWORD bytesCount, int bufferSize,
                 int* limitBufferSize, DWORD ti, DWORD& bytesForMeters)
     {
         auto calc = [&]() { *limitBufferSize = SalLimitBufferSize(TRUE, speedLimit, useProgressBufferLimit, progressBufferLimit, bufferSize); };
         DWORD sleepNow = 0;
-        if (SleepAfterWrite == (DWORD)-1) // the first block: the limit's parameters set up
+        if (SleepAfterWrite == (DWORD)-1)
         {
             calc();
             LastBufferLimit = *limitBufferSize;
             if (speedLimit >= SalHighSpeedLimit)
-            { // no risk of more data than the limit allows (HIGH_SPEED_LIMIT >= the largest buffer)
+            {
                 SleepAfterWrite = 0;
                 BytesTrFromLastSetup = bytesCount;
             }
             else
             {
-                SleepAfterWrite = (1000 * *limitBufferSize) / speedLimit; // the transfer itself taken as instantaneous
-                if (bytesCount > speedLimit) // a block larger than a second's limit: wait a second
+                SleepAfterWrite = (1000 * *limitBufferSize) / speedLimit;
+                if (bytesCount > speedLimit)
                     sleepNow = 1000;
                 else
                     sleepNow = (SleepAfterWrite * bytesCount) / *limitBufferSize;
@@ -75,7 +62,7 @@ struct SalSpeedLimitBrake
         {
             if ((int)(ti - LastSetupTime) >= 1000 || BytesTrFromLastSetup + bytesCount >= speedLimit ||
                 (speedLimit >= SalHighSpeedLimit && BytesTrFromLastSetup + bytesCount >= speedLimit / SalHighSpeedLimitBrakeDiv))
-            { // the parameters computed again, a brake if needed
+            {
                 std::int64_t sleepFromLastSetup64 = (SleepAfterWrite * BytesTrFromLastSetup) / LastBufferLimit;
                 DWORD sleepFromLastSetup = sleepFromLastSetup64 < 1000 ? (DWORD)sleepFromLastSetup64 : 1000;
                 BytesTrFromLastSetup += bytesCount;
@@ -83,7 +70,7 @@ struct SalSpeedLimitBrake
                 int idealTotalTime = idealTotalTime64 < 10000 ? (int)idealTotalTime64 : 10000;
                 if (idealTotalTime > (int)(ti - LastSetupTime))
                 {
-                    sleepNow = idealTotalTime - (ti - LastSetupTime); // faster than the limit, or only a little slower
+                    sleepNow = idealTotalTime - (ti - LastSetupTime);
                     if (sleepNow > 1000)
                         sleepNow = 1000;
                 }
@@ -94,7 +81,7 @@ struct SalSpeedLimitBrake
                 else
                 {
                     int idealTotalSleep = (int)(sleepFromLastSetup + (idealTotalTime - (ti - LastSetupTime)));
-                    if (idealTotalSleep > 0) // the limit below the copy's speed: a pause after each block
+                    if (idealTotalSleep > 0)
                         SleepAfterWrite = (DWORD)(((std::uint64_t)idealTotalSleep * LastBufferLimit) / BytesTrFromLastSetup);
                     else
                         SleepAfterWrite = 0;
@@ -102,7 +89,7 @@ struct SalSpeedLimitBrake
                 LastSetupTime = ti + sleepNow;
                 BytesTrFromLastSetup = 0;
             }
-            else // the blocks between: the parameters kept
+            else
             {
                 BytesTrFromLastSetup += bytesCount;
                 *limitBufferSize = LastBufferLimit < bufferSize ? LastBufferLimit : bufferSize;
@@ -114,14 +101,11 @@ struct SalSpeedLimitBrake
                 }
             }
         }
-        bytesForMeters = bytesCount > speedLimit ? speedLimit : bytesCount; // the meters take at most the limit
+        bytesForMeters = bytesCount > speedLimit ? speedLimit : bytesCount;
         return sleepNow;
     }
 };
 
-// GetSpeedLimit (the speed limit dialogs): the number typed, spaces around it allowed, times the
-// unit chosen (0 B/s, 1 KB/s, 2 MB/s, 3 GB/s); 4 GB/s taken as 0xFFFFFFFF; false when it is no number,
-// zero or too large
 inline bool SalSpeedLimitFromText(int sel, const wchar_t* speedLimitText, DWORD* returnSpeedLimit)
 {
     if (sel >= 0 && sel <= 3)
@@ -148,7 +132,7 @@ inline bool SalSpeedLimitFromText(int sel, const wchar_t* speedLimitText, DWORD*
             case 3: speedLimit *= 1024 * 1024 * 1024; break;
             }
             if (speedLimit - 1 == 0xFFFFFFFF)
-                speedLimit--; // 4 GB as 0xFFFFFFFF
+                speedLimit--;
             if (speedLimit > 0 && speedLimit <= 0xFFFFFFFF)
             {
                 if (returnSpeedLimit != NULL)
@@ -160,8 +144,6 @@ inline bool SalSpeedLimitFromText(int sel, const wchar_t* speedLimitText, DWORD*
     return false;
 }
 
-// CSetSpeedLimDialog::Transfer's shown limit: the number and the largest unit it divides into
-// (0xFFFFFFFF: 4 GB/s)
 inline void SalSpeedLimitToText(DWORD speedLimit, DWORD& number, int& units)
 {
     number = speedLimit;
@@ -176,7 +158,7 @@ inline void SalSpeedLimitToText(DWORD speedLimit, DWORD& number, int& units)
     {
         number /= 1024;
         units++;
-        if (number == 0 || units > 3) // never, for peace of mind
+        if (number == 0 || units > 3)
         {
             number = 4;
             units = 3;

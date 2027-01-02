@@ -157,6 +157,8 @@
 // 103 = 4.00           only to transfer plug-in configuration from version 4.00b1 (DB177)
 // 104 = 5.00           only to transfer plug-in configuration from version 4.00, first Open Salamander release
 // 105 = 5.04           force plugin auto-install after config import from 4.00
+// 106 = Sally          plugins renamed from .spl to .dll
+// 107 = Sally          retired 16-bit DOS and PKZIP external archivers; remapped Win32 archiver indices
 //
 // When increasing configuration version, add one to THIS_CONFIG_VERSION (SalCurrentConfigVersion in
 // common/MainConfigValues.h, which the Qt frontend writes too)
@@ -165,7 +167,7 @@
 // so that new plug-ins are auto-installed and the plugins.ver counter resets.
 //
 
-const DWORD THIS_CONFIG_VERSION = SalCurrentConfigVersion; // 106 = plugins renamed from .spl to .dll
+const DWORD THIS_CONFIG_VERSION = SalCurrentConfigVersion; // 107 = retired 16-bit DOS and PKZIP external archivers
 
 // Configuration roots for individual Open Salamander versions.
 // The root of the current (youngest) configuration is at index 0.

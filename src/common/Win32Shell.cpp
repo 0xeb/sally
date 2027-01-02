@@ -116,7 +116,7 @@ ShellResult ExecuteFolderId(HWND owner, PIDLIST_ABSOLUTE folder)
     const DWORD error = GetLastError();
     return ShellResult::Error(error != ERROR_SUCCESS ? error : ERROR_GEN_FAILURE);
 }
-} // namespace
+}
 
 class Win32Shell : public IShell
 {
@@ -216,7 +216,7 @@ class Win32Shell : public IShell
             }
             return S_OK;
         }
-        return S_OK; // An empty or unavailable history is not an adapter error.
+        return S_OK;
     }
 
 public:
@@ -227,8 +227,6 @@ public:
         UINT command = 0;
         ShellUndoState state;
         HRESULT hr = QueryUndo(owner, &context, menu, command, state);
-        // The menu is kept while the user decides and its command runs only after approval; the
-        // shell then undoes its newest entry (normally the one shown).
         if (SUCCEEDED(hr) && decide(state) && state.available)
         {
             CMINVOKECOMMANDINFOEX info = {};
@@ -275,7 +273,6 @@ public:
 
         if (ShellExecuteExW(&sei))
         {
-            // Close the process handle if one was returned
             if (sei.hProcess)
                 CloseHandle(sei.hProcess);
             return ShellExecResult::Ok(sei.hInstApp);
@@ -321,13 +318,6 @@ public:
             hr = CreateShellItemFromPath(destPath.c_str(), &destination);
         }
 
-        // One source that will not resolve must not cancel the sources that did.
-        // SHFileOperationW, which this replaced, took the whole double-NUL list into the
-        // shell and reported per item; breaking out of the loop here instead meant a single
-        // stale or unparsable name silently discarded the entire batch - PerformOperations
-        // was never reached, so the shell showed nothing either. Remember the first such
-        // failure, queue everything that does resolve, and report it only if the operation
-        // itself had nothing to say.
         HRESULT firstItemError = S_OK;
         size_t queued = 0;
         for (size_t i = 0; SUCCEEDED(hr) && i < sourcePaths.size(); ++i)
@@ -470,9 +460,6 @@ public:
 
         std::wstring result(allocatedPath);
         CoTaskMemFree(allocatedPath);
-        // No post-hoc UNC check: see FolderPickerOptions::networkOnly. Refusing the selection here
-        // turned Select into a silent Cancel for any folder the user reached by leaving Network -
-        // which this dialog, unlike the rooted browse tree it replaced, lets them do.
         selectedPath.swap(result);
         return ShellResult::Ok();
     }
@@ -565,7 +552,6 @@ public:
 
         if (item != nullptr && *item != 0)
         {
-            // Keep this dynamically resolved, matching the historical import floor.
             typedef HRESULT(WINAPI * OpenAndSelectFn)(PCIDLIST_ABSOLUTE, UINT, PCUITEMID_CHILD_ARRAY, DWORD);
             const HMODULE shell32 = GetModuleHandleW(L"shell32.dll");
             const auto select = shell32 != nullptr
@@ -664,7 +650,6 @@ private:
             hr = file->Load(shortcutPath, STGM_READ);
             if (hr == S_OK && resolve)
             {
-                // NOERROR: found; S_FALSE: the user cancelled the search dialog
                 hr = link->Resolve(owner, SLR_ANY_MATCH | SLR_UPDATE);
                 if (hr == S_FALSE)
                     hr = HRESULT_FROM_WIN32(ERROR_CANCELLED);
@@ -696,7 +681,6 @@ private:
 public:
 };
 
-// Global instance
 static Win32Shell g_win32Shell;
 IShell* gShell = &g_win32Shell;
 

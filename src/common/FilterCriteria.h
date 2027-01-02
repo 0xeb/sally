@@ -1,21 +1,16 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The Advanced Options' criteria (Find, and the Copy/Move dialog's Advanced...): the attributes a
-// file must have or lack, its size between a minimum and a maximum, its last write within a span
-// back from now or between two dates - toolkit-neutral, with native's members, so native's
-// CFilterCriteria (its registry Save and Load, its dialog) derives from it and the Qt frontend
-// shares the same check, the same preparation and the same description.
+#pragma once
 
 #include "SalWinTypes.h"
 #include "SalTimeConvert.h"
 #include "IRegistry.h"
 #ifdef _WIN32
-#include <commctrl.h> // HIMAGELIST in the SDK interfaces
+#include <commctrl.h>
 #endif
-#include "../plugins/shared/spl_com.h" // CQuadWord
+#include "../plugins/shared/spl_com.h"
 
 #include <array>
 #include <functional>
@@ -26,12 +21,11 @@
 
 enum CFilterCriteriaTimeModeEnum
 {
-    fctmIgnore, // ignore date and time
-    fctmDuring, // modified within xxx seconds/minutes/hours/days/weeks/months/years (from now on)
-    fctmFromTo  // modified from - to
+    fctmIgnore,
+    fctmDuring,
+    fctmFromTo
 };
 
-// the order must match the 'sizeUnits' array
 enum CFilterCriteriaSizeUnitsEnum
 {
     fcsuBytes,
@@ -43,7 +37,6 @@ enum CFilterCriteriaSizeUnitsEnum
     fcsuEB,
 };
 
-// the order must match the 'timeUnits' array
 enum CFilterCriteriaTimeUnitsEnum
 {
     fctuSeconds,
@@ -55,18 +48,16 @@ enum CFilterCriteriaTimeUnitsEnum
     fctuYears
 };
 
-// 'in' units of 'units' in bytes
 inline void SizeToBytes(CQuadWord* out, const CQuadWord* in, CFilterCriteriaSizeUnitsEnum units)
 {
     unsigned __int64 factor = 1;
     for (int i = 0; i < static_cast<int>(units) && i < 6; i++)
         factor *= 1024;
     if (units < fcsuBytes || units > fcsuEB)
-        return; // unknown units: 'out' untouched
+        return;
     out->SetUI64(in->Value * factor);
 }
 
-// the largest number of 'units' that still fits in CQuadWord in bytes
 inline void MaxSizeForUnits(CQuadWord* out, CFilterCriteriaSizeUnitsEnum units)
 {
     if (units < fcsuBytes || units > fcsuEB)
@@ -77,7 +68,6 @@ inline void MaxSizeForUnits(CQuadWord* out, CFilterCriteriaSizeUnitsEnum units)
     out->SetUI64(static_cast<unsigned __int64>(0xffffffffffffffff) / factor);
 }
 
-// the largest number of 'units' searched back (300 years)
 inline void MaxTimeForUnits(unsigned __int64* out, CFilterCriteriaTimeUnitsEnum units)
 {
     switch (units)
@@ -92,7 +82,6 @@ inline void MaxTimeForUnits(unsigned __int64* out, CFilterCriteriaTimeUnitsEnum 
     }
 }
 
-// The description's texts (IDS_FFA_*), from the caller's strings
 struct SalFilterCriteriaTexts
 {
     std::wstring options, attributes, size, date, time, none;
@@ -101,11 +90,9 @@ struct SalFilterCriteriaTexts
 class SalFilterCriteria
 {
 public:
-    // Attributes: individual bits correspond to the FILE_ATTRIBUTE_xxx constants
-    DWORD AttributesMask;  // if the bit is zero, the checkbox is grayed out and the attribute does not matter
-    DWORD AttributesValue; // if the corresponding bit in 'AttributesMask' equals 1, this bit indicates the attribute state
+    DWORD AttributesMask;
+    DWORD AttributesValue;
 
-    // Size Min/Max
     int UseMinSize;
     CQuadWord MinSize;
     CFilterCriteriaSizeUnitsEnum MinSizeUnits;
@@ -114,31 +101,27 @@ public:
     CQuadWord MaxSize;
     CFilterCriteriaSizeUnitsEnum MaxSizeUnits;
 
-    // Date & Time
     CFilterCriteriaTimeModeEnum TimeMode;
 
-    //   during
     CQuadWord DuringTime;
     CFilterCriteriaTimeUnitsEnum DuringTimeUnits;
 
-    //   from - to
     int UseFromDate;
     int UseFromTime;
-    unsigned __int64 From; // local time
+    unsigned __int64 From;
 
     int UseToDate;
     int UseToTime;
-    unsigned __int64 To; // local time
+    unsigned __int64 To;
 
 protected:
-    // precomputed in PrepareForTest
-    BOOL UseMinTime;          // check MinTime
-    unsigned __int64 MinTime; // local time
-    BOOL UseMaxTime;          // check MaxTime
-    unsigned __int64 MaxTime; // local time
-    CQuadWord MinSizeBytes;   // 'MinSize' converted to bytes
-    CQuadWord MaxSizeBytes;   // 'MaxSize' converted to bytes
-    BOOL NeedPrepare;         // just a guard flag: if TRUE, PrepareForTest must be called before calling Test
+    BOOL UseMinTime;
+    unsigned __int64 MinTime;
+    BOOL UseMaxTime;
+    unsigned __int64 MaxTime;
+    CQuadWord MinSizeBytes;
+    CQuadWord MaxSizeBytes;
+    BOOL NeedPrepare;
 
 public:
     SalFilterCriteria() { Reset(); }
@@ -155,10 +138,9 @@ public:
                 TimeMode == fctmFromTo && (UseToDate || UseToTime) ? To : 0};
     }
 
-    // the initial values (the dialog's Reset): nothing asked; 'From' a day before 'To', now
     void Reset()
     {
-        AttributesMask = 0; // 0 -> indeterminate checkbox state
+        AttributesMask = 0;
         AttributesValue = 0;
         UseMinSize = FALSE;
         MinSize.Set(1, 0);
@@ -176,16 +158,12 @@ public:
         SYSTEMTIME st;
         SalGetSystemTime(&st);
         SalSystemTimeToFileTime(&st, reinterpret_cast<FILETIME*>(&To));
-        From = To - static_cast<unsigned __int64>(10000000) * 60 * 60 * 24; // one day back
-        NeedPrepare = FALSE; // nothing to prepare for these
+        From = To - static_cast<unsigned __int64>(10000000) * 60 * 60 * 24;
+        NeedPrepare = FALSE;
         UseMinTime = FALSE;
         UseMaxTime = FALSE;
     }
 
-    // PrepareForTest at the local time 'now' (PrepareForTest: the current one): the sizes in bytes;
-    // "modified during" the span back from now (days and longer from midnight; a month back on a
-    // day the month lacks: its last), never later than now; "from - to" whole days unless the
-    // times are on, the end the very end of its second
     void PrepareForTestAt(const SYSTEMTIME& now)
     {
         UseMinTime = FALSE;
@@ -197,7 +175,7 @@ public:
         if (TimeMode == fctmDuring)
         {
             SYSTEMTIME st = now;
-            st.wDayOfWeek = 0; // redundant; not worked with
+            st.wDayOfWeek = 0;
             SYSTEMTIME stCurrent = st;
             unsigned __int64 offset = 0;
             switch (DuringTimeUnits)
@@ -208,7 +186,7 @@ public:
             case fctuDays:
             case fctuWeeks:
             {
-                st.wHour = st.wMinute = st.wSecond = st.wMilliseconds = 0; // by the date only
+                st.wHour = st.wMinute = st.wSecond = st.wMilliseconds = 0;
                 const unsigned __int64 days = DuringTimeUnits == fctuDays ? DuringTime.Value : DuringTime.Value * 7;
                 offset = days * static_cast<unsigned __int64>(10000000) * 60 * 60 * 24;
                 break;
@@ -216,7 +194,7 @@ public:
             case fctuMonths:
             case fctuYears:
             {
-                st.wHour = st.wMinute = st.wSecond = st.wMilliseconds = 0; // by the date only
+                st.wHour = st.wMinute = st.wSecond = st.wMilliseconds = 0;
                 if (DuringTimeUnits == fctuMonths)
                 {
                     for (unsigned __int64 i = 0; i < DuringTime.Value; i++)
@@ -225,14 +203,14 @@ public:
                             st.wMonth--;
                         else
                         {
-                            st.wMonth = 12; // January -> December, a year back
+                            st.wMonth = 12;
                             st.wYear--;
                         }
                     }
                 }
                 else
                     st.wYear = st.wYear - static_cast<WORD>(DuringTime.Value);
-                if (st.wMonth >= 1 && st.wMonth <= 12) // a day the month lacks: its last
+                if (st.wMonth >= 1 && st.wMonth <= 12)
                 {
                     static const WORD daysPerMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
                     int maxDay = daysPerMonth[st.wMonth - 1];
@@ -250,7 +228,7 @@ public:
                 UseMinTime = TRUE;
             }
             if (SalSystemTimeToFileTime(&stCurrent, reinterpret_cast<FILETIME*>(&MaxTime)))
-                UseMaxTime = TRUE; // since 2.52b1 no future files in "Modified during"
+                UseMaxTime = TRUE;
         }
         if (TimeMode == fctmFromTo)
         {
@@ -259,7 +237,7 @@ public:
                 SYSTEMTIME st;
                 if (SalFileTimeToSystemTime(reinterpret_cast<FILETIME*>(&From), &st))
                 {
-                    st.wMilliseconds = 0; // the control returns suspicious values
+                    st.wMilliseconds = 0;
                     if (!UseFromTime)
                         st.wHour = st.wMinute = st.wSecond = 0;
                     if (SalSystemTimeToFileTime(&st, reinterpret_cast<FILETIME*>(&MinTime)))
@@ -280,7 +258,7 @@ public:
                     }
                     if (SalSystemTimeToFileTime(&st, reinterpret_cast<FILETIME*>(&MaxTime)))
                     {
-                        MaxTime += 9999999; // the very end of the interval at FILETIME's resolution
+                        MaxTime += 9999999;
                         UseMaxTime = TRUE;
                     }
                 }
@@ -296,11 +274,6 @@ public:
         PrepareForTestAt(now);
     }
 
-    // TRUE when a file (or a folder) with these properties passes; 'modified' is UTC, compared in
-    // local time; a size criterion leaves folders out
-    // CFilterCriteria::Save: only the values that differ from the defaults (the key cleared before);
-    // From and To only for "modified from - to" with their date or time used (an unused one would
-    // only bring back the moment it was saved)
     void SaveTo(IRegistry& registry, HKEY key) const
     {
         const SalFilterCriteria def;
@@ -356,7 +329,6 @@ public:
         }
     }
 
-    // Configuration versions through 13 used separate attribute, size and time operators.
     RegistryResult LoadLegacy(IRegistry& registry, HKEY hKey)
     {
         auto status = RegistryResult::Ok();
@@ -369,7 +341,6 @@ public:
             else if (status.success && !result.notFound())
                 status = result;
         };
-        // attributes
         int archive = 2;
         int readOnly = 2;
         int hidden = 2;
@@ -429,7 +400,6 @@ public:
                 AttributesValue |= FILE_ATTRIBUTE_DIRECTORY;
         }
 
-        // size
         UseMinSize = FALSE;
         UseMaxSize = FALSE;
 
@@ -439,9 +409,9 @@ public:
         read(L"SizeLo", size.LoDWord);
         read(L"SizeHi", size.HiDWord);
 
-        switch (sizeAction) // size:
+        switch (sizeAction)
         {
-        case 1: // greater than
+        case 1:
         {
             UseMinSize = TRUE;
             MinSize.SetUI64(size.Value + (unsigned __int64)1);
@@ -449,7 +419,7 @@ public:
             break;
         }
 
-        case 2: // greater or equal to
+        case 2:
         {
             UseMinSize = TRUE;
             MinSize = size;
@@ -457,7 +427,7 @@ public:
             break;
         }
 
-        case 3: // equal to
+        case 3:
         {
             UseMinSize = TRUE;
             MinSize = size;
@@ -468,7 +438,7 @@ public:
             break;
         }
 
-        case 4: // smaller or equal to
+        case 4:
         {
             UseMaxSize = TRUE;
             MaxSize = size;
@@ -476,7 +446,7 @@ public:
             break;
         }
 
-        case 5: // smaller than
+        case 5:
         {
             UseMaxSize = TRUE;
             if (size.Value > (unsigned __int64)0)
@@ -486,7 +456,6 @@ public:
         }
         }
 
-        // date/time
         UseFromDate = FALSE;
         UseToDate = FALSE;
         int dateAction = 0;
@@ -516,8 +485,8 @@ public:
 
         switch (dateAction)
         {
-        case 1: // older than
-        case 2: // older or equal to
+        case 1:
+        case 2:
         {
             if (timeAction == 0)
             {
@@ -530,18 +499,18 @@ public:
                 UseToDate = TRUE;
                 if (timeAction == 1)
                     UseToTime = TRUE;
-                if (dateAction == 1) // older than
+                if (dateAction == 1)
                 {
                     if (timeAction == 1)
-                        To -= (unsigned __int64)10000000; // second
+                        To -= (unsigned __int64)10000000;
                     else
-                        To -= (unsigned __int64)10000000 * 60 * 60 * 24; // day
+                        To -= (unsigned __int64)10000000 * 60 * 60 * 24;
                 }
             }
             break;
         }
 
-        case 3: // equal to
+        case 3:
         {
             if (timeAction == 0)
             {
@@ -564,8 +533,8 @@ public:
             break;
         }
 
-        case 4: // newer or equal to
-        case 5: // newer than
+        case 4:
+        case 5:
         {
             if (timeAction == 0)
             {
@@ -578,12 +547,12 @@ public:
                 UseFromDate = TRUE;
                 if (timeAction == 1)
                     UseFromTime = TRUE;
-                if (dateAction == 5) // newer than
+                if (dateAction == 5)
                 {
                     if (timeAction == 1)
-                        From += (unsigned __int64)10000000; // second
+                        From += (unsigned __int64)10000000;
                     else
-                        From += (unsigned __int64)10000000 * 60 * 60 * 24; // day
+                        From += (unsigned __int64)10000000 * 60 * 60 * 24;
                 }
             }
             break;
@@ -597,7 +566,6 @@ public:
         return status;
     }
 
-    // CFilterCriteria::Load: each value present taken (GetValueW: a DWORD of that type, no larger)
     RegistryResult LoadFrom(IRegistry& registry, HKEY key)
     {
         auto status = RegistryResult::Ok();
@@ -671,7 +639,7 @@ public:
         {
             unsigned __int64 time;
             if (!SalFileTimeToLocalFileTime(modified, reinterpret_cast<FILETIME*>(&time)))
-                time = 0; // deterministic on an error
+                time = 0;
             if (UseMinTime)
                 ok = time >= MinTime;
             if (ok && UseMaxTime)
@@ -680,8 +648,6 @@ public:
         return ok;
     }
 
-    // GetAdvancedDescription: "Options: Attributes: +A-H, Size, Date, Time" of what is set (after
-    // preparing); 'dirty' when anything differs from the defaults ("None" then not)
     std::wstring Description(const SalFilterCriteriaTexts& texts, BOOL& dirty)
     {
         int count = 1;
@@ -731,7 +697,6 @@ public:
         return description;
     }
 
-    // after PrepareForTest: the dialog's checks (a span reaching an existing date, from before to)
     bool PreparedMinTime() const { return UseMinTime != FALSE; }
     unsigned __int64 PreparedMinTimeValue() const { return MinTime; }
     unsigned __int64 PreparedMaxTimeValue() const { return MaxTime; }

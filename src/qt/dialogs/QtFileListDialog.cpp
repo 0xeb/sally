@@ -7,7 +7,7 @@
 #include "../mainwindow/QtMenuPopup.h"
 
 #include "common/HistoryList.h"
-#include "common/UserMenuExpansion.h" // ErrorTextId
+#include "common/UserMenuExpansion.h"
 #include "common/text/CaseFolding.h"
 #include "lang/lang.rh"
 #include "texts.rh2"
@@ -28,11 +28,10 @@ std::wstring FormatOne(const std::wstring& format, const std::wstring& value)
     return out;
 }
 
-// MakeFileListItems: the variables (their names, the menu's texts), the separators, $[] with the caret inside
 struct Variable
 {
     const wchar_t* text;
-    std::uint32_t name; // 0: a separator
+    std::uint32_t name;
     int back;
 };
 constexpr Variable Variables[] = {
@@ -60,7 +59,6 @@ QtFileListDialog::QtFileListDialog(const CLanguageCatalog& catalog, const PaneFi
                                    const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner), catalog_(catalog), kept_(kept), context_(std::move(context))
 {
-    // Transfer, ttDataToWindow: the destination, the file name, Append, the history and its first Line
     const std::uint32_t radios[] = {IDC_FL_CLIPBOARD, IDC_FL_VIEWER, IDC_FL_FILE};
     if (kept_.destination >= 0 && kept_.destination < 3)
         if (auto* radio = dynamic_cast<QtDialogCheck*>(Control(radios[kept_.destination])))
@@ -78,7 +76,6 @@ QtFileListDialog::QtFileListDialog(const CLanguageCatalog& catalog, const PaneFi
         combo->SetItems(rows);
         combo->SetText(kept_.history.empty() ? std::wstring() : kept_.history.front());
     }
-    // WM_INITDIALOG: the line hints link, the variables' arrow button
     if (auto* link = dynamic_cast<QtDialogLink*>(Control(IDC_FL_LINE_HINT)))
     {
         const std::wstring hint = String(IDS_FILELISTLINE_HINT);
@@ -89,7 +86,7 @@ QtFileListDialog::QtFileListDialog(const CLanguageCatalog& catalog, const PaneFi
         }, hint);
     }
     if (auto* browse = dynamic_cast<QtDialogPushButton*>(Control(IDC_FL_LINEBROWSE)))
-        browse->SetSallyButton(QtDialogPushButton::SallyRightArrow); // ChangeToArrowButton
+        browse->SetSallyButton(QtDialogPushButton::SallyRightArrow);
     EnableControls();
 }
 
@@ -117,14 +114,12 @@ void QtFileListDialog::EnableControls()
 void QtFileListDialog::Clicked(std::uint32_t id)
 {
     (void)id;
-    EnableControls(); // BN_CLICKED
+    EnableControls();
     Repaint();
 }
 
 void QtFileListDialog::VariablesMenu()
 {
-    // TrackExecuteMenu(MakeFileListItems): the variable replaces the Line's selection, $[] with the caret
-    // between its brackets; the focus back to the Line
     const QtDialogControl* button = Control(IDC_FL_LINEBROWSE);
     if (!context_.openMenu || button == nullptr)
         return;
@@ -163,7 +158,6 @@ void QtFileListDialog::Command(std::uint32_t id)
     }
     if (id == IDC_FL_FNBROWSE)
     {
-        // BrowseFileName from the name made full against the panel (as it is when it cannot be)
         QtDialogControl* edit = Control(IDC_FL_FILENAME);
         if (edit == nullptr || !context_.browse)
             return;
@@ -182,13 +176,12 @@ void QtFileListDialog::Command(std::uint32_t id)
         return;
     }
     if (id == IdHelp)
-        return; // no help in the Qt build yet
+        return;
     QtDialogHost::Command(id);
 }
 
 bool QtFileListDialog::Validate()
 {
-    // the Line: ValidateMakeFileList (the error under "Error", the faulty part selected)
     if (auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDC_FL_LINE)))
     {
         sally::unicode::WideVarError error;
@@ -219,14 +212,13 @@ bool QtFileListDialog::Validate()
     std::uint32_t errorText = 0;
     if (context_.fullName && !context_.fullName(name, errorText))
         return refuse(String(errorText));
-    if (name.find_first_not_of(L' ') == std::wstring::npos) // ValidatePathIsNotEmpty
+    if (name.find_first_not_of(L' ') == std::wstring::npos)
         return refuse(String(IDS_INCOMLETEFILENAME));
     const DWORD attributes = context_.attributes ? context_.attributes(name) : INVALID_FILE_ATTRIBUTES;
     if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY))
         return refuse(String(IDS_NAMEALREADYUSEDFORDIR));
     if (!Checked(IDC_FL_APPEND) && attributes != INVALID_FILE_ATTRIBUTES && !replaceAsked_ && context_.askYesNo)
     {
-        // "File ... already exists. Do you want to replace it?": Yes goes on (OK again), No back to the name
         QPointer<QtFileListDialog> self(this);
         context_.askYesNo(String(IDS_QUESTION), FormatOne(String(IDS_FILEALREADYEXIST), name), [self](bool yes) {
             if (self == nullptr)
@@ -248,14 +240,12 @@ bool QtFileListDialog::Validate()
 
 void QtFileListDialog::TransferFromControls()
 {
-    // Transfer, ttDataFromWindow: the destination, the name, Append, the Line to the history's front
     kept_.destination = Checked(IDC_FL_VIEWER) ? 1 : Checked(IDC_FL_FILE) ? 2 : 0;
     if (const QtDialogControl* name = Control(IDC_FL_FILENAME))
         kept_.fileName = name->Text();
     kept_.append = Checked(IDC_FL_APPEND);
     if (const QtDialogControl* combo = Control(IDC_FL_LINE))
     {
-        // AddValueToStdHistoryValues (without case): moved or added to the front, at most 15
         HistoryAddToFront(kept_.history, PaneFileListHistorySize, combo->Text(), [](const std::wstring& a, const std::wstring& b) {
             return sally::text::CompareFolded(a, b) == 0;
         });

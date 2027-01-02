@@ -1,25 +1,19 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// A text cut to a width with "..." (CStaticText::PrepareForPaint, toolkit-neutral): a path keeps
-// its last component and loses its middle ("C:\...\name.txt"), a plain text its end. 'widths' are
-// the extents through each character (GetTextExtentExPoint's), 'total' the whole text's. Native's
-// static texts and the Qt dialogs' cut alike.
+#pragma once
 
 #include <string>
 #include <vector>
 
 struct StaticTextFit
 {
-    std::wstring text; // what is drawn
-    int width = 0;     // its width
-    bool cut = false;  // Text2Draw: 'text' is not the whole text
+    std::wstring text;
+    int width = 0;
+    bool cut = false;
 };
 
-// STF_PATH_ELLIPSIS: the text before the last separator shortened from its end and "..." put in
-// its place; when even the last component does not fit, "..." and its tail
 inline StaticTextFit StaticTextPathEllipsis(const std::wstring& text, const std::vector<int>& widths, int total, int width,
                                             int ellipsisWidth, wchar_t separator)
 {
@@ -70,8 +64,6 @@ inline StaticTextFit StaticTextPathEllipsis(const std::wstring& text, const std:
     return out;
 }
 
-// STF_END_ELLIPSIS: the characters that fit with "..." after them; 'fitChars' how many fit in
-// 'width' (GetTextExtentExPoint's count; StaticTextFitCount from the extents)
 inline StaticTextFit StaticTextEndEllipsis(const std::wstring& text, const std::vector<int>& widths, int total, int fitChars,
                                            int width, int ellipsisWidth)
 {
@@ -96,7 +88,6 @@ inline StaticTextFit StaticTextEndEllipsis(const std::wstring& text, const std::
     return out;
 }
 
-// GetTextExtentExPoint's fit: the characters whose extent is within 'width'
 inline int StaticTextFitCount(const std::vector<int>& widths, int width)
 {
     int fit = 0;
@@ -105,8 +96,6 @@ inline int StaticTextFitCount(const std::vector<int>& widths, int width)
     return fit;
 }
 
-// CTruncatedString::TruncateText: only the inserted filename loses its end; keep the
-// localized prefix and suffix. The measuring adapter supplies cumulative glyph advances.
 inline std::wstring StaticTextInsertionEllipsis(const std::wstring& text, int insertion, int count,
                                                 const int* widths, int total, int available, int ellipsisWidth)
 {
@@ -123,8 +112,6 @@ inline std::wstring StaticTextInsertionEllipsis(const std::wstring& text, int in
     return text.substr(0, static_cast<size_t>(keepEnd)) + L"..." + text.substr(static_cast<size_t>(insertion + count));
 }
 
-// CTruncatedString::GetForPrefixControl: 'fitted' for a control that takes '&' as an access key - the ones of the
-// inserted filename doubled, the translation's own left; 'around': the length of the text without the filename
 inline std::wstring StaticTextEscapeInsertion(std::wstring fitted, size_t insertion, size_t around)
 {
     const size_t suffix = around - insertion;

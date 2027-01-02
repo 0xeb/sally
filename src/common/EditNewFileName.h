@@ -3,11 +3,37 @@
 
 #pragma once
 
+#include "IRegistry.h"
 #include "NewDirectory.h"
 #include "texts.rh2"
 
 #include <cstdint>
 #include <string>
+
+inline constexpr const wchar_t* EditNewFileUseDefaultValue = L"Edit New File Use Default";
+inline constexpr const wchar_t* EditNewFileDefaultValue = L"Edit New File Default";
+
+inline bool SalWriteEditNewFileDefault(IRegistry& registry, HKEY configKey, bool useDefault, const std::wstring& defaultName)
+{
+    if (configKey == nullptr)
+        return false;
+    const bool wroteUse = registry.SetDWord(configKey, EditNewFileUseDefaultValue, useDefault ? 1u : 0u).success;
+    const bool wroteName = registry.SetString(configKey, EditNewFileDefaultValue, defaultName.c_str()).success;
+    return wroteUse && wroteName;
+}
+
+inline bool SalPersistEditNewFileDefault(IRegistry& registry, const wchar_t* rootPath, bool useDefault, const std::wstring& defaultName)
+{
+    if (rootPath == nullptr || *rootPath == L'\0')
+        return false;
+    const std::wstring configPath = std::wstring(rootPath) + L"\\Configuration";
+    HKEY configKey = nullptr;
+    if (!registry.CreateKey(HKEY_CURRENT_USER, configPath.c_str(), configKey).success)
+        return false;
+    const bool ok = SalWriteEditNewFileDefault(registry, configKey, useDefault, defaultName);
+    registry.CloseKey(configKey);
+    return ok;
+}
 
 enum class EditNewFocus
 {

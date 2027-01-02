@@ -101,7 +101,7 @@ namespace sally::qt
     QtFolderTreePane::~QtFolderTreePane()
     {
         if (service_)
-            service_->CloseAndWait();
+            service_->CloseAndWait(std::chrono::seconds(2));
     }
 
     void QtFolderTreePane::Open(const tabs::TabRecord& tab, bool hideHidden)

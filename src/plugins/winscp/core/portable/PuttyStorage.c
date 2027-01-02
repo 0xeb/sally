@@ -1,12 +1,6 @@
 // SPDX-FileCopyrightText: 1997-2026 Simon Tatham and contributors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Adapted from PuTTY 0.85 stubs/no-storage.c. Trust is supplied by the engine.
-// An absent pin MUST prompt. Never assume an unknown host is trusted.
-/*
- * Stub module implementing the saved-session storage APIs for tools
- * that don't load or save sessions.
- */
 
 #include "putty.h"
 #include "storage.h"

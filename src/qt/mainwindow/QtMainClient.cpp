@@ -4567,10 +4567,24 @@ void QtMainClient::ShowEditNew(int panel, const std::wstring& offered, int selec
     };
     auto defaults = [this, panel](unsigned command, const std::wstring& text) -> std::uint32_t {
         if (command == 1)
+        {
             if (const std::uint32_t problem = EditNewDefaultProblem(NativePathFlavor(), text, livePaths_[panel]))
                 return problem;
-        useEditNewDefault_ = command == 1;
-        editNewDefault_ = command == 1 ? text : std::wstring();
+            useEditNewDefault_ = true;
+            editNewDefault_ = text;
+        }
+        else if (command == 2)
+        {
+            useEditNewDefault_ = true;
+            editNewDefault_ = Text(IDS_EDITNEWFILE_DEFAULTNAME);
+        }
+        else
+        {
+            useEditNewDefault_ = false;
+            editNewDefault_.clear();
+        }
+        if (spec_.persistEditNewDefault)
+            spec_.persistEditNewDefault(useEditNewDefault_, editNewDefault_);
         return 0;
     };
     auto* dialog = new QtEditNewFileDialog(*spec_.catalog, offered, selectionEnd, editNewHistory_, openMenu, defaults, QtControls(), box);

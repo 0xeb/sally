@@ -1,16 +1,12 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
-// The hot paths' key (Hot Paths\1..30) as CHotPathItems::Save writes it and Load reads it,
-// toolkit-neutral, on an IRegistry: native's hot path items and the Qt frontend keep the same
-// values. A slot's path is its stored expression (a '$' doubled, $(SalDir), $[VARIABLE]), never
-// expanded here.
-
 #include "IRegistry.h"
-#include "HotPathState.h" // HotPathLiteralExpression
-#include "ui/HotPathMenu.h" // HotPathsCount
+#include "HotPathState.h"
+#include "ui/HotPathMenu.h"
 
 #include <array>
 #include <cstring>
@@ -21,17 +17,13 @@ constexpr const wchar_t* SalConfigHotPathsKey = L"Hot Paths";
 
 struct SalHotPathValue
 {
-    bool present = false; // the slot's key was there
+    bool present = false;
     std::wstring name, path;
     DWORD visible = TRUE;
 };
 
 using SalHotPathValues = std::array<SalHotPathValue, HotPathsCount>;
 
-// CHotPathItems::Load: the keys "0" to "30" ("0" the tenth of the old ten hot paths, "10" over it);
-// in each the wide pair ("Name W", "Path W", either half enough: ShouldUseWidePair), else the
-// legacy one ("Name" trimmed of spaces: CleanName; "Path" with its '$' doubled before configuration
-// version 47), and Visible
 inline void SalReadHotPaths(IRegistry& registry, HKEY key, DWORD configVersion, SalHotPathValues& out)
 {
     for (int i = 0; i <= HotPathsCount; i++)
@@ -64,8 +56,6 @@ inline void SalReadHotPaths(IRegistry& registry, HKEY key, DWORD configVersion, 
     }
 }
 
-// CHotPathItems::Save: the keys "1" to "30"; an empty visible slot's key removed, else the wide pair,
-// the legacy values removed, Visible
 inline void SalWriteHotPaths(IRegistry& registry, HKEY key, const SalHotPathValues& values)
 {
     for (int i = 0; i < HotPathsCount; i++)

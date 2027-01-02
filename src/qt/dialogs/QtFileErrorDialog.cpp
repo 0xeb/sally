@@ -25,8 +25,6 @@ QtFileErrorDialog::QtFileErrorDialog(const CLanguageCatalog& catalog, const std:
                                      QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner)
 {
-    // WM_INITDIALOG: the caption, the name (CStaticText STF_PATH_ELLIPSIS, SetTextToDblQuotesIfNeeded),
-    // the error
     setWindowTitle(QString::fromStdWString(caption));
     SetPathText(IDS_FILENAME, file, separator);
     if (QtDialogControl* text = Control(IDS_ERROR))
@@ -73,8 +71,6 @@ QtFileErrorDialog::QtFileErrorDialog(const CLanguageCatalog& catalog, bool folde
                                      const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*MoveTemplate(catalog, folder), painter, owner)
 {
-    // CCannotMoveDlg's WM_INITDIALOG: the names (CStaticText STF_PATH_ELLIPSIS), the error; the
-    // caption the template's
     SetPathText(IDS_SOURCENAME, source, separator);
     SetPathText(IDS_TARGETNAME, target, separator);
     if (QtDialogControl* text = Control(IDS_ERROR))
@@ -109,7 +105,6 @@ QtFileErrorDialog::QtFileErrorDialog(DirTime, const CLanguageCatalog& catalog, c
                                      wchar_t separator, const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*catalog.FindDialog(IDD_CANNOTCOPYDIRTIME), painter, owner)
 {
-    // WM_INITDIALOG: the folder (STF_PATH_ELLIPSIS, quoted if needed), the error's text
     SetPathText(IDS_TARGETNAME, folder, separator);
     if (QtDialogControl* text = Control(IDS_ERROR))
         text->SetText(error);
@@ -119,8 +114,6 @@ QtFileErrorDialog::QtFileErrorDialog(LinkTarget, const CLanguageCatalog& catalog
                                      wchar_t separator, const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*catalog.FindDialog(IDD_CONFIRMLINKTGTCOPY), painter, owner)
 {
-    // WM_INITDIALOG: the link (CStaticText STF_PATH_ELLIPSIS, SetTextToDblQuotesIfNeeded), the details into
-    // their read-only edit
     SetPathText(IDS_FILENAME, link, separator);
     if (QtDialogControl* text = Control(IDS_DETAILS))
         text->SetText(details);
@@ -128,8 +121,6 @@ QtFileErrorDialog::QtFileErrorDialog(LinkTarget, const CLanguageCatalog& catalog
 
 void QtFileErrorDialog::Command(std::uint32_t id)
 {
-    // Retry, Yes, No, All, Skip, Skip All, Ignore and Ignore All end the dialog with their ids, Cancel
-    // (Esc, the close box) with its own
     if (id == IdRetry || id == 6 || id == 7 || id == IDB_ALL || id == IDB_SKIP || id == IDB_SKIPALL || id == IDB_IGNORE || id == IDB_IGNOREALL)
         End(static_cast<int>(id));
     else

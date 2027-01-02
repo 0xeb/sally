@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// What an external archiver's "list" command printed, read by its table (SPackBrowseTable): the header up to the start
-// line, one item per one or more lines, the footer from the stop line on. The output is a byte protocol: fields are
-// found in bytes, and only an item's finished name and path are decoded, by the caller's 'decode'.
+#pragma once
 
 #include "PackerListingOutput.h"
 #include "../pack_listing_date.h"
@@ -20,7 +17,7 @@ namespace sally::pack
 {
     struct ListedItem
     {
-        std::wstring path; // the folders above it, '\\' between them; empty at the archive's top
+        std::wstring path;
         std::wstring name;
         bool directory = false;
         PackListingDate date = {1980, 1, 1};
@@ -32,13 +29,11 @@ namespace sally::pack
     enum class ListingResult
     {
         Done,
-        Configuration, // an item has no readable name: the table does not fit the output
-        Incomplete,    // the output ends before its footer
-        Stopped,       // 'accept' refused an item
+        Configuration,
+        Incomplete,
+        Stopped,
     };
 
-    // The item's field number 'index' (from 1; 0: the archiver prints none). Fields are parted by blanks, line ends, ACE's
-    // arrows and the table's own separator; the name ends only with its line
     inline const char* ListingField(const char* text, int index, int nameIndex, char separator)
     {
         if (index == 0)
@@ -64,7 +59,6 @@ namespace sally::pack
     ListingResult ParseListingItem(const char* text, const Table& table, bool withoutSystem, Decode&& decode, ListedItem& item)
     {
         item = ListedItem();
-        // 'withoutSystem' (ARJ): the column before these is missing, each is one to the left
         const auto field = [&](int index) {
             return ListingField(text, withoutSystem && index > 1 ? index - 1 : index, table.NameIdx, static_cast<char>(table.Separator));
         };
@@ -88,7 +82,6 @@ namespace sally::pack
             return ListingResult::Configuration;
 
         const char* const attributes = field(table.AttrIdx);
-        // a folder: a separator at its end, or a D among its attributes
         item.directory = name.back() == '\\';
         if (item.directory)
             name.pop_back();
@@ -141,14 +134,12 @@ namespace sally::pack
         return ListingResult::Done;
     }
 
-    // An item's line of RAR 5 and later with all eight columns filled: an encrypted file has a '*' before its attributes, a
-    // folder no checksum (RAR 7: the column is left blank, so the name follows the time after 12 blanks, not after 2)
     inline std::string FillModernRarLine(std::string text)
     {
         std::size_t at = text.find_first_not_of(" \t");
         if (at != std::string::npos && text[at] == '*')
             text[at] = ' ';
-        for (int column = 0; column < 6; column++) // to the end of the time
+        for (int column = 0; column < 6; column++)
         {
             at = text.find_first_not_of(" \t", column == 0 ? 0 : at);
             at = at == std::string::npos ? at : text.find_first_of(" \t\r\n", at);
@@ -161,11 +152,10 @@ namespace sally::pack
         return text;
     }
 
-    // Every item of the listing given to 'accept' (false stops). 'line(i)': the line i of 'count', ended by its '\n'
     template <class Table, class Line, class Decode, class Accept>
     ListingResult ParseListing(int count, Line&& line, const Table& archiver, Decode&& decode, Accept&& accept)
     {
-        Table table = archiver; // a modern RAR's banner selects its own layout
+        Table table = archiver;
         bool modernRar = false;
         const auto begins = [](const char* text, const char* start) { return std::strncmp(text, start, std::strlen(start)) == 0; };
         const auto at = [&line](int i, std::size_t column) {
@@ -199,7 +189,6 @@ namespace sally::pack
                 toSkip--;
                 continue;
             }
-            // ARJ32 prints two or four lines for an item, and an ARJ may leave out the system's column
             int lines = table.LinesPerFile;
             if (lines == 0)
                 lines = i + 3 < count && at(i + 2, 3) == ' ' ? 4 : 2;
@@ -209,7 +198,6 @@ namespace sally::pack
             std::string text;
             for (int j = 0; j < lines; j++)
             {
-                // the footer inside an item: what was read of it is dropped
                 if (j > 0 && begins(line(i + j), archiver.StopString))
                     return ListingResult::Done;
                 text += line(i + j);
@@ -226,4 +214,4 @@ namespace sally::pack
         }
         return part == Footer ? ListingResult::Done : ListingResult::Incomplete;
     }
-} // namespace sally::pack
+}

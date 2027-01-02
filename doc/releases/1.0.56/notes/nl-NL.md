@@ -1,0 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 Elias Bachaalany -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+
+- **Mappenboom op netwerkshares**: Druk op Ctrl+Shift+E op een gekoppelde netwerkschijf, een Windows UNC-share (`\\server\share`) of een gekoppelde netwerkshare op Linux en macOS om de mappenboom naast een gesynchroniseerd Bestanden-tabblad te bekijken.
+- **Inpakken-dialoog en verouderde DOS-archiveringsprogramma's**: Alt+F5 selecteert nu standaard `ZIP (Plugin)` in plaats van een verouderd DOS-archiveringsprogramma (#217). Verouderde 16-bits MS-DOS-archiveringsprogramma's en externe PKZIP zijn verwijderd; bestaande configuraties worden bij het opstarten automatisch gemigreerd, met behoud van Win32 JAR, RAR, ARJ en ACE naast de ingebouwde archiefplug-ins van Sally.
+- **Nieuw bestand bewerken (Shift+F4)**: Het pijlmenu biedt nu drie keuzes — *Huidige bestandsnaam als standaard opslaan*, *Standaard naam herstellen naar new.txt* (stelt `new.txt` in als vaste standaard) en *Naam afgeleid van item met focus gebruiken* — en slaat uw keuze direct op, ook wanneer automatisch opslaan bij afsluiten is uitgeschakeld (#216).
+- **Zichtbaarheid van mappen na Mappenboom**: Het sluiten van een Mappenboom-tabblad, stoppen van synchronisatie, opnieuw koppelen of heropenen van een gesloten partnertabblad herstelt nu automatisch submappen en `..`, tenzij u *Mappen tonen* expliciet hebt omgeschakeld; een map in een nieuw tabblad openen toont standaard altijd mappen (#218).
+- **WinSCP in het menu Station veranderen**: Het WinSCP-item in het menu Station veranderen (Alt+F1 / Alt+F2) staat nu netjes in de beschrijvingskolom in plaats van de kolom met stationsletters te verbreden (#215).

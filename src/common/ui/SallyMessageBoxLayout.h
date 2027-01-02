@@ -1,16 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Sally's own message box laid out, toolkit-neutral: CMessageBox's WM_INITDIALOG (msgbox.cpp, which
-// calls this), shared with the Qt frontend. From the template IDD_MSGBOX in pixels (sally.rc: the icon,
-// the text, the URL, four buttons, the line, the check box and its hint) and the measured text, the
-// box grows around its text: at most the desktop's width / 1.8 or 90 average characters wide (a text
-// still wider gets hard breaks), narrowed in 5-pixel steps while its lines stay the same; the text
-// centred on the icon (never above it); the buttons at the bottom right (Windows Vista and later), the
-// dialog's upper part separated from their band; the line and the check box kept below them, or
-// removed with the space they took.
+#pragma once
 
 #include "texts.rh2"
 
@@ -18,8 +10,6 @@
 #include <string>
 #include <vector>
 
-// The box's types (MSGBOXEX_OK ... MSGBOXEX_YESNOOKCANCEL, spl_gen.h) and the commands its buttons
-// end it with (DIALOG_OK ... DIALOG_CONTINUE, IDHELP)
 enum SallyBoxType
 {
     SallyBoxOk = 0,
@@ -48,11 +38,10 @@ enum SallyBoxCommand
 
 struct SallyBoxButton
 {
-    int id;     // the command it ends the box with
-    int textId; // its caption (IDS_BUTTON_*)
+    int id;
+    int textId;
 };
 
-// The buttons of a type, in their order; Help last when asked for (never a fifth button)
 inline std::vector<SallyBoxButton> SallyMessageBoxButtons(int type, bool help)
 {
     std::vector<SallyBoxButton> b;
@@ -74,15 +63,13 @@ inline std::vector<SallyBoxButton> SallyMessageBoxButtons(int type, bool help)
     case SallyBoxYesNoOkCancel:
         b = {{SallyBoxIdYes, IDS_BUTTON_YES}, {SallyBoxIdNo, IDS_BUTTON_NO}, {SallyBoxIdOk, IDS_BUTTON_OK}, {SallyBoxIdCancel, IDS_BUTTON_CANCEL}};
         break;
-    default: b = {{SallyBoxIdOk, IDS_BUTTON_OK}}; break; // MSGBOXEX_OK, and an unknown type
+    default: b = {{SallyBoxIdOk, IDS_BUTTON_OK}}; break;
     }
     if (help && type != SallyBoxYesNoOkCancel)
         b.push_back({SallyBoxIdHelp, IDS_BUTTON_HELP});
     return b;
 }
 
-// MSGBOXEX_PARAMS::AliasBtnNames, "id\tcaption\tid\tcaption...": the caption for the button 'id'
-// (wcstok_s on tabs, so empty fields are skipped; _wtoi's id; the first 999 characters read)
 inline bool SallyMessageBoxAlias(const std::wstring& aliases, int id, std::wstring& caption)
 {
     const std::wstring text = aliases.substr(0, 999);
@@ -98,7 +85,6 @@ inline bool SallyMessageBoxAlias(const std::wstring& aliases, int id, std::wstri
     }
     for (size_t i = 0; i + 1 < tokens.size(); i += 2)
     {
-        // _wtoi: leading spaces, a sign, the digits
         const std::wstring& t = tokens[i];
         size_t p = 0;
         while (p < t.size() && (t[p] == L' ' || (t[p] >= L'\t' && t[p] <= L'\r')))
@@ -118,7 +104,6 @@ inline bool SallyMessageBoxAlias(const std::wstring& aliases, int id, std::wstri
     return false;
 }
 
-// RemoveAmpersands: each '&' removed, "&&" one '&'
 inline std::wstring SallyMessageBoxStripAmpersands(const std::wstring& text)
 {
     std::wstring out;
@@ -132,9 +117,6 @@ inline std::wstring SallyMessageBoxStripAmpersands(const std::wstring& text)
     return out;
 }
 
-// CMessageBox::CopyToClipboard (Ctrl+C in the box): the caption, the text (its '\n' as "\r\n"), the
-// link when it has one ("urlText url"), the buttons' captions without their '&' as "[OK]   [Cancel]",
-// and the check box as "[ ] text" or "[x] text", each part between dashed lines
 inline std::wstring SallyMessageBoxClipboardText(const std::wstring& title, const std::wstring& text,
                                                  const std::wstring& url, const std::wstring& urlText,
                                                  const std::vector<std::wstring>& buttons, const std::wstring* checkText,
@@ -159,23 +141,17 @@ inline std::wstring SallyMessageBoxClipboardText(const std::wstring& title, cons
     return out;
 }
 
-// The part of an alias's caption its width is measured from: its first 299 characters (copied into
-// a 300-character buffer), ampersands removed
 inline std::wstring SallyMessageBoxAliasMeasured(const std::wstring& caption)
 {
     return SallyMessageBoxStripAmpersands(caption.substr(0, 299));
 }
 
-// An alias's button: the measured caption's extent plus half the template's width, never narrower
-// than the template's
 inline int SallyMessageBoxAliasWidth(int captionExtent, int buttonWidth)
 {
     const int needed = captionExtent + buttonWidth / 2;
     return needed > buttonWidth ? needed : buttonWidth;
 }
 
-// EscapeEnabled: Escape (and the close box) answer the box, except Abort/Retry/Ignore and Yes/No
-// unless MSGBOXEX_ESCAPEENABLED
 inline bool SallyMessageBoxEscapeEnabled(int type, bool escapeFlag)
 {
     if (type == SallyBoxAbortRetryIgnore || type == SallyBoxYesNo)
@@ -183,7 +159,6 @@ inline bool SallyMessageBoxEscapeEnabled(int type, bool escapeFlag)
     return true;
 }
 
-// What Cancel (Escape) ends the box with: OK for an OK box, No for a Yes/No box, else Cancel
 inline int SallyMessageBoxCancelResult(int type)
 {
     if (type == SallyBoxOk)
@@ -202,45 +177,39 @@ struct SallyBoxRect
 
 struct SallyBoxSize
 {
-    int right = 0, bottom = 0; // DT_CALCRECT's result from (0, 0)
+    int right = 0, bottom = 0;
 };
 
 struct SallyMessageBoxInput
 {
-    // the template's controls in client pixels, and its client
     SallyBoxRect icon, text, button1, button2, line, check, hint;
     int clientWidth = 0, clientHeight = 0;
 
     bool hasIcon = true;
-    std::wstring message; // the text shown
-    std::wstring url;     // the URL line's text, when it has one (else empty)
+    std::wstring message;
+    std::wstring url;
     bool hasCheck = false;
     bool hasHint = false;
-    int desktopWidth = 0;         // MultiMonGetClipRectByWindow
-    SallyBoxSize fontTest;        // "ABCDEabcde12345", DT_SINGLELINE
-    SallyBoxSize urlSize;         // the URL's text, DT_SINGLELINE
-    int checkWidth = 0;           // the check box's text, DT_SINGLELINE | DT_EXPANDTABS
-    int hintWidth = 0;            // the hint link's label, DT_SINGLELINE
-    std::vector<int> buttonWidths; // each shown button's width (the template's, or an alias's wider)
+    int desktopWidth = 0;
+    SallyBoxSize fontTest;
+    SallyBoxSize urlSize;
+    int checkWidth = 0;
+    int hintWidth = 0;
+    std::vector<int> buttonWidths;
 
-    // DrawText(DT_CALCRECT | DT_LEFT | DT_WORDBREAK | DT_EXPANDTABS | DT_NOPREFIX) from (0, 0, width, ...)
     std::function<SallyBoxSize(const std::wstring& text, int width)> measure;
-    // GetTextExtentExPoint's cumulative widths of the text (one per character)
     std::function<std::vector<int>(const std::wstring& text)> extents;
 };
 
 struct SallyMessageBoxLayout
 {
     int clientWidth = 0, clientHeight = 0;
-    std::wstring message; // the text shown (with the inserted breaks, when it needed them)
+    std::wstring message;
     SallyBoxRect text, url, line, check, hint;
     std::vector<SallyBoxRect> buttons;
-    int separator = 0; // BackgroundSeparator: the line between the upper part and the buttons' band
+    int separator = 0;
 };
 
-// DuplicateStrAndInsertEOLsW: 'text' with an LF before each character that would carry its line past
-// 'maxWidth' ('extents' the cumulative widths); empty when none is needed. Native's quirk kept: the
-// breaks go in at the original positions, each after the ones before it moved the text.
 inline std::wstring SallyMessageBoxInsertBreaks(const std::wstring& text, const std::vector<int>& extents, int maxWidth)
 {
     const int length = static_cast<int>(text.size());
@@ -276,15 +245,12 @@ inline SallyMessageBoxLayout LayoutSallyMessageBox(const SallyMessageBoxInput& i
     SallyMessageBoxLayout out;
     out.message = in.message;
 
-    // the buttons' band to the line, and to the dialog's bottom without one
     const int btnBottomMargin = in.line.y - in.button1.Bottom();
 
-    // without a check box the line and the check box go, and their part of the dialog
     int checkLineH = 0;
     if (!in.hasCheck)
         checkLineH = in.clientHeight - in.line.y + 1;
 
-    // the icon (or, without one, the text moved left over it)
     int iconWidth = 0, topMargin = 0, iconHeight = 0;
     if (in.hasIcon)
     {
@@ -297,8 +263,7 @@ inline SallyMessageBoxLayout LayoutSallyMessageBox(const SallyMessageBoxInput& i
         iconWidth = in.text.x - in.icon.x;
     }
 
-    // the text's size: at most the desktop's width / 1.8, or 90 average characters
-    const SallyBoxSize textR{in.text.w, in.text.h}; // GetClientRect
+    const SallyBoxSize textR{in.text.w, in.text.h};
     const int fontCharWidth = in.fontTest.right / 15;
     const int fontCharHeight = in.fontTest.bottom;
     int maxTextWidth = static_cast<int>(in.desktopWidth / 1.8);
@@ -307,7 +272,6 @@ inline SallyMessageBoxLayout LayoutSallyMessageBox(const SallyMessageBoxInput& i
     SallyBoxSize tR = in.measure(out.message, maxTextWidth);
     if (tR.right > maxTextWidth)
     {
-        // a word too wide: hard breaks inserted
         const std::wstring broken = SallyMessageBoxInsertBreaks(out.message, in.extents(out.message), maxTextWidth);
         if (!broken.empty())
         {
@@ -317,7 +281,6 @@ inline SallyMessageBoxLayout LayoutSallyMessageBox(const SallyMessageBoxInput& i
     }
     else
     {
-        // narrower while the lines stay the same: 5 pixels at a time
         SallyBoxSize iter = tR;
         int goodRight;
         do
@@ -327,7 +290,6 @@ inline SallyMessageBoxLayout LayoutSallyMessageBox(const SallyMessageBoxInput& i
         } while (iter.bottom == tR.bottom && iter.right < goodRight && iter.right >= 0);
         tR.right = goodRight;
     }
-    // a URL below the text counts as its last line
     if (!in.url.empty())
         tR.bottom += in.urlSize.bottom;
 
@@ -346,13 +308,11 @@ inline SallyMessageBoxLayout LayoutSallyMessageBox(const SallyMessageBoxInput& i
         totalBtnWidth += in.buttonWidths[i] + (i > 0 ? btnMargin : 0);
     (void)btnWidth;
 
-    // the dialog as wide as the text, the check box and its hint, and the buttons need
     const int checkAndHint = (in.hasCheck ? in.checkWidth : 0) + (in.hasHint ? in.hintWidth : 0);
     int deltaX = (tR.right > checkAndHint ? tR.right : checkAndHint) - textR.right - iconWidth;
     if (in.clientWidth + deltaX < totalBtnWidth + 2 * btnBottomMargin)
         deltaX = totalBtnWidth + 2 * btnBottomMargin - in.clientWidth;
 
-    // the text centred on the icon, never above it
     int textY = topMargin + (iconHeight - tR.bottom) / 2;
     if (textY < topMargin)
         textY = topMargin;
@@ -363,7 +323,6 @@ inline SallyMessageBoxLayout LayoutSallyMessageBox(const SallyMessageBoxInput& i
     out.clientWidth = in.clientWidth + deltaX;
     out.clientHeight = in.clientHeight - checkLineH + deltaY;
 
-    // the buttons at the bottom right
     int x = out.clientWidth - totalBtnWidth - btnBottomMargin;
     out.separator = btnY - btnBottomMargin + 1;
     for (const int width : in.buttonWidths)
@@ -372,7 +331,6 @@ inline SallyMessageBoxLayout LayoutSallyMessageBox(const SallyMessageBoxInput& i
         x += width + btnMargin;
     }
 
-    // the line and the check box below the buttons, as wide as the dialog and the check's text
     if (in.hasCheck)
     {
         out.line = {in.line.x, in.line.y + deltaY, out.clientWidth - 2 * in.line.x, in.line.h};

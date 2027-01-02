@@ -34,23 +34,19 @@ QtFilterDialog::QtFilterDialog(const CLanguageCatalog& catalog, bool useFilter, 
       use_(useFilter),
       masks_(masks)
 {
-    // Transfer, ttDataToWindow: the radio buttons, the history into the list, the masks into the edit
     if (QtDialogControl* radio = Control(use_ ? IDC_USEFILTER : IDC_DONTUSEFILTER))
         CheckRadio(radio);
     if (auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDE_FILTER)))
     {
         if (context_.history != nullptr)
-            combo->SetItems(SelectMaskListRows(*context_.history)); // LoadComboFromStdHistoryValues
+            combo->SetItems(SelectMaskListRows(*context_.history));
         combo->SetText(masks_);
-        // CBN_EDITCHANGE, CBN_SELCHANGE: typing in the box or taking a row of its list chooses "Use
-        // filter:" (CheckDlgButton: no BN_CLICKED, the focus stays in the box)
         combo->SetChanged([this] {
             if (!Using())
                 if (QtDialogControl* use = Control(IDC_USEFILTER))
                     CheckRadio(use);
         });
     }
-    // WM_INITDIALOG: the hint link (CHyperLink, SetActionShowHint(IDS_MASKS_HINT))
     if (auto* link = dynamic_cast<QtDialogLink*>(Control(IDC_FILEMASK_HINT)))
     {
         const std::wstring hint = String(catalog_, IDS_MASKS_HINT);
@@ -60,8 +56,6 @@ QtFilterDialog::QtFilterDialog(const CLanguageCatalog& catalog, bool useFilter, 
                 show(at, hint);
         }, hint);
     }
-    // WM_INITDIALOG with the filter on: the focus in the box (WM_NEXTDLGCTL: its text selected), not
-    // on the first tab stop
     if (use_)
     {
         SetFocusToId(IDE_FILTER);
@@ -77,14 +71,12 @@ bool QtFilterDialog::Using() const
 
 void QtFilterDialog::Clicked(std::uint32_t id)
 {
-    // BN_CLICKED on "Use filter:": the focus to the box (WM_NEXTDLGCTL: its text selected)
     if (id == IDC_USEFILTER)
         SetFocusToId(IDE_FILTER);
 }
 
 bool QtFilterDialog::Validate()
 {
-    // "Use filter:": the masks must prepare; "Do not use filter": nothing is checked
     auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDE_FILTER));
     if (combo == nullptr)
         return true;
@@ -93,7 +85,7 @@ bool QtFilterDialog::Validate()
         return true;
     if (context_.showError)
         context_.showError(String(catalog_, IDS_ERRORTITLE), String(catalog_, IDS_INCORRECTSYNTAX));
-    SetFocusToId(IDE_FILTER); // ti.ErrorOn, then the wrong character selected
+    SetFocusToId(IDE_FILTER);
     combo->SetEditSelection(check.errorPos, check.errorPos + 1);
     Repaint();
     return false;
@@ -101,8 +93,6 @@ bool QtFilterDialog::Validate()
 
 void QtFilterDialog::TransferFromControls()
 {
-    // Transfer, ttDataFromWindow: the choice and, in use, the masks, also to the front of the history both panels
-    // share; unused ones were not checked and are left as they were
     use_ = Using();
     if (!use_)
         return;

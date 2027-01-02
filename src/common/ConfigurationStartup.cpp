@@ -15,13 +15,12 @@ namespace
 const wchar_t* const kSaveInProgress = L"Save In Progress";
 const wchar_t* const kCopyIsOk = L"Copy Is OK";
 const wchar_t* const kConfigurationKey = L"Configuration";
-const wchar_t* const kBackupSuffix = L".backup.63A7CD13";       // the suffix keeps the name from matching a user's
-const wchar_t* const kCorruptedSuffix = L".corrupted.63A7CD13"; // (as native's)
-} // namespace
+const wchar_t* const kBackupSuffix = L".backup.63A7CD13";
+const wchar_t* const kCorruptedSuffix = L".corrupted.63A7CD13";
+}
 
 bool RenameRegistryKey(IRegistry& registry, HKEY key, const wchar_t* name, const wchar_t* newName)
 {
-    // native's MyRegRenameKey: the target must not exist; the source copied into it, then deleted
     HKEY newKey = NULL;
     if (registry.OpenKeyRead(key, newName, newKey).success)
     {
@@ -46,7 +45,6 @@ StartupChoice FindLatestConfiguration(IRegistry& registry, const std::vector<std
     if (roots.empty())
         return choice;
     enter();
-    // the shutdown backup: valid when marked "Copy Is OK", else deleted as never made
     const std::wstring backup = roots[0] + kBackupSuffix;
     HKEY backupKey = NULL;
     bool backupFound = registry.OpenKeyRead(HKEY_CURRENT_USER, backup.c_str(), backupKey).success;
@@ -69,13 +67,13 @@ StartupChoice FindLatestConfiguration(IRegistry& registry, const std::vector<std
         bool rootFound = registry.OpenKeyRead(HKEY_CURRENT_USER, root.c_str(), rootKey).success;
         DWORD saveInProgress = 0;
         if (rootFound && registry.GetDWord(rootKey, kSaveInProgress, saveInProgress).success)
-        { // a save cut off: this configuration is damaged
+        {
             rootFound = false;
             registry.CloseKey(rootKey);
-            if (index == 0 && backupFound) // the backup stands in, without a word
+            if (index == 0 && backupFound)
             {
                 const std::wstring corrupted = root + kCorruptedSuffix;
-                registry.DeleteKeyRecursive(HKEY_CURRENT_USER, corrupted.c_str()); // one kept damaged copy is enough
+                registry.DeleteKeyRecursive(HKEY_CURRENT_USER, corrupted.c_str());
                 if (RenameRegistryKey(registry, HKEY_CURRENT_USER, root.c_str(), corrupted.c_str()) &&
                     RenameRegistryKey(registry, HKEY_CURRENT_USER, backup.c_str(), root.c_str()))
                 {
@@ -86,10 +84,10 @@ StartupChoice FindLatestConfiguration(IRegistry& registry, const std::vector<std
                         registry.DeleteValue(made, kCopyIsOk);
                         registry.CloseKey(made);
                     }
-                    continue; // the same root again, now the backup's
+                    continue;
                 }
             }
-            if (index == 0) // this version's: the user removes it or exits (older ones are just not offered)
+            if (index == 0)
             {
                 leave();
                 if (!questions.removeDamaged || !questions.removeDamaged(root))
@@ -113,12 +111,12 @@ StartupChoice FindLatestConfiguration(IRegistry& registry, const std::vector<std
             rootFound && registry.OpenKeyRead(rootKey, kConfigurationKey, configuration).success;
         if (rootFound)
             registry.CloseKey(rootKey);
-        if (index == 0 && backupFound) // not needed: this version's configuration is whole
+        if (index == 0 && backupFound)
         {
             registry.DeleteKeyRecursive(HKEY_CURRENT_USER, backup.c_str());
             backupFound = false;
         }
-        if (configurationFound) // a key counts only with its Configuration subkey
+        if (configurationFound)
         {
             registry.CloseKey(configuration);
             if (index == 0)
@@ -188,10 +186,10 @@ std::wstring FindAutoImport(IRegistry& registry, const std::wstring& currentRoot
     HKEY writable = NULL;
     if (found.empty() && registry.OpenKeyReadWrite(HKEY_CURRENT_USER, currentRoot.c_str(), writable).success)
     {
-        registry.DeleteValue(writable, value); // pointing nowhere valid, it makes no sense here
+        registry.DeleteValue(writable, value);
         registry.CloseKey(writable);
     }
     return found;
 }
 
-} // namespace sally::config
+}

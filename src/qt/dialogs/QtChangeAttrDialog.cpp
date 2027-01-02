@@ -30,7 +30,6 @@ const SalLangDialog* QtChangeAttrDialog::Template(const CLanguageCatalog& catalo
 QtChangeAttrDialog::QtChangeAttrDialog(const CLanguageCatalog& catalog, Input input, const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner), catalog_(catalog), input_(std::move(input))
 {
-    // the constructor: each box from the attributes, grey where the selection differs
     auto state = [this](DWORD flag) { return (input_.attrDiff & flag) != 0 ? 2 : (input_.attr & flag) != 0 ? 1 : 0; };
     Archive = state(FILE_ATTRIBUTE_ARCHIVE);
     ReadOnly = state(FILE_ATTRIBUTE_READONLY);
@@ -38,7 +37,6 @@ QtChangeAttrDialog::QtChangeAttrDialog(const CLanguageCatalog& catalog, Input in
     System = state(FILE_ATTRIBUTE_SYSTEM);
     Compressed = state(FILE_ATTRIBUTE_COMPRESSED);
     Encrypted = state(FILE_ATTRIBUTE_ENCRYPTED);
-    // Transfer, ttDataToWindow
     const std::pair<std::uint32_t, int> boxes[] = {{IDC_ARCHIVE, Archive}, {IDC_READONLY, ReadOnly},     {IDC_HIDDEN, Hidden},
                                                    {IDC_SYSTEM, System},   {IDC_COMPRESSED, Compressed}, {IDC_ENCRYPTED, Encrypted}};
     for (const auto& [id, value] : boxes)
@@ -50,15 +48,14 @@ QtChangeAttrDialog::QtChangeAttrDialog(const CLanguageCatalog& catalog, Input in
         box->SetEnabled(input_.fileBasedCompression);
     if (auto* box = Control(IDC_ENCRYPTED))
         box->SetEnabled(input_.fileBasedEncryption);
-    // the dates filled, then set to "none" (unchecked); the times filled
     const SYSTEMTIME* times[] = {&input_.modified, &input_.created, &input_.accessed};
     for (int i = 0; i < 3; i++)
     {
         if (auto* date = dynamic_cast<QtDialogDateTime*>(Control(Dates[i].date)))
         {
             date->SetFormat(input_.formatDate);
-            date->SetValue(*times[i], true);  // first the date (GDT_VALID) ...
-            date->SetValue(*times[i], false); // ... then "none" (cannot be done in one step)
+            date->SetValue(*times[i], true);
+            date->SetValue(*times[i], false);
         }
         if (auto* time = dynamic_cast<QtDialogDateTime*>(Control(Dates[i].time)))
         {
@@ -71,7 +68,6 @@ QtChangeAttrDialog::QtChangeAttrDialog(const CLanguageCatalog& catalog, Input in
 
 void QtChangeAttrDialog::EnableWindows()
 {
-    // a time enabled while its date is checked; Set Current while any is
     bool any = false;
     for (const DatePair& pair : Dates)
     {
@@ -101,7 +97,7 @@ void QtChangeAttrDialog::Clicked(std::uint32_t id)
         if (box(IDC_COMPRESSED) != nullptr && box(IDC_COMPRESSED)->CheckState() == 1 && box(IDC_ENCRYPTED) != nullptr)
         {
             encryptedDirty_ = true;
-            box(IDC_ENCRYPTED)->SetCheckState(0); // Compressed and Encrypted exclude each other
+            box(IDC_ENCRYPTED)->SetCheckState(0);
         }
         break;
     case IDC_ENCRYPTED:
@@ -114,7 +110,6 @@ void QtChangeAttrDialog::Clicked(std::uint32_t id)
         break;
     case IDC_RECURSESUBDIRS:
     {
-        // the boxes not touched yet grey while the contents are included, as they were when not
         const bool checked = box(IDC_RECURSESUBDIRS) != nullptr && box(IDC_RECURSESUBDIRS)->Checked();
         const struct
         {
@@ -135,7 +130,6 @@ void QtChangeAttrDialog::Clicked(std::uint32_t id)
     }
     case IDC_ATTR_CURRENT:
     {
-        // the current local time into the checked dates and their times
         SYSTEMTIME now{};
         SalGetLocalTime(&now);
         for (const DatePair& pair : Dates)
@@ -151,7 +145,7 @@ void QtChangeAttrDialog::Clicked(std::uint32_t id)
         }
         break;
     }
-    default: break; // a date's check box or field (DTN_DATETIMECHANGE)
+    default: break;
     }
     EnableWindows();
 }
@@ -166,7 +160,6 @@ void QtChangeAttrDialog::Command(std::uint32_t id)
 
 bool QtChangeAttrDialog::DateTime(std::uint32_t dateId, std::uint32_t timeId, SYSTEMTIME& value) const
 {
-    // GetAndValidateTime: the date's day, the time's hour, minute and second
     SYSTEMTIME st{}, st2{};
     const auto* date = dynamic_cast<const QtDialogDateTime*>(Control(dateId));
     const auto* time = dynamic_cast<const QtDialogDateTime*>(Control(timeId));

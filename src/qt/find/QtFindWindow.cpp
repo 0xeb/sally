@@ -71,8 +71,8 @@ namespace sally::qt
 namespace
 {
 constexpr std::uint32_t WsVisible = 0x10000000, WsChild = 0x40000000;
-constexpr std::uint32_t IdOk = 1;     // IDOK: Find Now
-constexpr std::uint32_t IdCancel = 2; // IDCANCEL: Esc, the close box
+constexpr std::uint32_t IdOk = 1;
+constexpr std::uint32_t IdCancel = 2;
 
 QColor Color(SalRgb c)
 {
@@ -85,7 +85,6 @@ void Fill(QImage& image, const QRect& r, SalRgb c)
         QPainter(&image).fillRect(r, Color(c));
 }
 
-// a text drawn into 'rect' only (DrawText without DT_NOCLIP)
 template <class Draw>
 void DrawClipped(QImage& client, const QRect& rect, Draw draw)
 {
@@ -97,11 +96,9 @@ void DrawClipped(QImage& client, const QRect& rect, Draw draw)
     QPainter(&client).drawImage(r.topLeft(), cell);
 }
 
-// the dark skin's colours (find_dialog_results.cpp)
-constexpr SalRgb FindDarkLine{55, 55, 58};         // FIND_DARK_LINE: the size grip
-constexpr SalRgb FindDarkSectionLine{82, 82, 86};  // FIND_DARK_SECTION_LINE: the separator lines
+constexpr SalRgb FindDarkLine{55, 55, 58};
+constexpr SalRgb FindDarkSectionLine{82, 82, 86};
 
-// a window CFindDialog makes in code (the menu bar, the status bar): drawn by its own task
 class QtFindPart final : public QtDialogControl
 {
 public:
@@ -109,9 +106,6 @@ public:
     void Paint(QImage&, bool) const override {}
 };
 
-// the status bar (ApplyFindStatusBarColors): in Sally's dark mode no style, FindStatusSkinSubclassProc
-// paints it (PaintFindDarkStatusBar): the dialog's face, each part's text 4 pixels in (DT_VCENTER,
-// the dialog's text colour), the size grip's three lines
 class QtFindStatusBar final : public QtDialogStatusBar
 {
 public:
@@ -130,31 +124,24 @@ public:
         const std::vector<std::wstring>& texts = PartTexts();
         for (size_t i = 0; i < bounds.size() && i < texts.size(); i++)
         {
-            const QRect part = bounds.size() > 1 ? bounds[i] : rect_; // SB_GETRECT
+            const QRect part = bounds.size() > 1 ? bounds[i] : rect_;
             const QRect r = part.adjusted(4, 0, -4, 0);
             if (r.width() <= 0 || texts[i].empty())
                 continue;
-            // DrawText(DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_PATH_ELLIPSIS), clipped to the part
             const int y = r.height() / 2 - text.Metrics().height / 2;
             DrawClipped(client, r, [&](QImage& cell, int ox, int oy) { text.DrawPlain(cell, ox, oy + y, texts[i], Color(c.text)); });
         }
-        // DrawFindStatusSizeGrip: three diagonals from the bottom right, 4 pixels in, 4 apart
         QPainter p(&client);
         const int right = rect_.left() + rect_.width() - 4, bottom = rect_.top() + rect_.height() - 4;
         for (int i = 0; i < 3; i++)
         {
-            const int length = i * 4 + 8; // LineTo leaves out its end
+            const int length = i * 4 + 8;
             for (int k = 0; k < length; k++)
                 p.fillRect(right - length + k, bottom - k, 1, 1, Color(FindDarkLine));
         }
     }
 };
 
-// CFindTBHeader over IDC_FIND_FOUND_FILES: a static with WS_EX_STATICEDGE whose WM_ERASEBKGND fills
-// the face and draws its text (the window text with the found count, DT_RIGHT | DT_VCENTER, 7 pixels
-// from the right), and the toolbar at its client's top left (CToolBar, TLB_STYLE_IMAGE | TEXT: Focus
-// with its text, View, Edit, Delete, User Menu, Properties, Cut, Copy, Stop as images), greyed while
-// there is nothing to act on
 class QtFindHeader final : public QtDialogControl
 {
 public:
@@ -165,9 +152,7 @@ public:
         format_ = text_;
         SetFoundCount(0);
     }
-    // CFindTBHeader::GetNeededHeight: the toolbar's and the edge
     int NeededHeight() const { return BarHeight() + 2; }
-    // EnableItem: a button by its command, greyed when disabled
     void EnableItem(unsigned id, bool enabled)
     {
         for (size_t i = 0; i < std::size(Buttons); i++)
@@ -177,7 +162,6 @@ public:
                 host_.Repaint();
             }
     }
-    // a static named by its text with the count
     SalAccessibleNode Accessible(bool focused) const override
     {
         SalAccessibleNode node = QtDialogControl::Accessible(focused);
@@ -187,7 +171,6 @@ public:
             if (ch != L'&')
                 name.push_back(ch);
         node.name = name;
-        // its mnemonic, the list's (Fo&und Items), as a label's: MSAA tells it on the label too
         for (size_t i = 0; i + 1 < format_.size(); i++)
         {
             if (format_[i] != L'&')
@@ -206,7 +189,6 @@ public:
         if (count == foundCount_)
             return;
         foundCount_ = count;
-        // swprintf(Text, window text, count): the "%d" replaced
         std::wstring t = format_;
         const size_t at = t.find(L"%d");
         if (at != std::wstring::npos)
@@ -214,14 +196,10 @@ public:
         shown_ = t;
         host_.Repaint();
     }
-    // SetErrorsInfosCount: the log's toolbar at the right while there are messages - the warning icon with errors,
-    // else the information icon (CreateLogToolbar, find_dialog_actions.cpp:517-545); its click is CM_FIND_MESSAGES
     void SetLogCounts(int errors, int infos)
     {
         if (errors == errors_ && infos == infos_)
             return;
-        // CreateLogToolbar's change: the toolbar made, or its icon changed (warning <-> information): the icon
-        // flashes (StartFlashIcon)
         const bool shown = errors != 0 || infos != 0;
         const bool changed = shown && (!HasLog() || (errors != 0) != (errors_ != 0));
         errors_ = errors;
@@ -233,8 +211,6 @@ public:
         host_.Repaint();
     }
     ~QtFindHeader() override { StopTimer(); }
-    // CFindTBHeader::StartFlashIcon: 20 phases 333 ms apart, the icon and an empty one in turn, ending on the icon;
-    // postponed to the window's next activation while another window is in front (WM_USER_FLASHICON)
     void StartFlash()
     {
         stopFlash_ = false;
@@ -251,9 +227,7 @@ public:
         }
         timer_->start(333);
     }
-    // StopFlashIcon (CM_FIND_MESSAGES: the log opened): the flashing ends at its next phase with the icon
     void StopFlash() { stopFlash_ = true; }
-    // the window activated (WM_ACTIVATE: FlashIconsOnActivation)
     void Activated()
     {
         if (flashOnActivation_ && HasLog())
@@ -264,19 +238,18 @@ public:
     }
     bool FlashBlank() const { return blank_; }
     bool HasLog() const { return errors_ != 0 || infos_ != 0; }
-    // WM_TIMER IDT_FLASHICON
     void FlashTick()
     {
         bool stopped = false;
         if (flashCounter_ > 0 && HasLog())
         {
             blank_ = (flashCounter_ & 1) == 0;
-            host_.setProperty("logIconPhases", host_.property("logIconPhases").toInt() + 1); // the automation's count
+            host_.setProperty("logIconPhases", host_.property("logIconPhases").toInt() + 1);
             if (!blank_ && stopFlash_)
             {
                 flashCounter_ = 1;
                 stopFlash_ = false;
-                stopped = true; // not again at the next activation
+                stopped = true;
             }
             host_.Repaint();
             flashCounter_--;
@@ -286,7 +259,7 @@ public:
             StopTimer();
             blank_ = false;
             if (!stopped && !host_.isActiveWindow())
-                flashOnActivation_ = true; // not seen: again on the next activation
+                flashOnActivation_ = true;
         }
     }
     void StopTimer()
@@ -297,12 +270,10 @@ public:
     void Paint(QImage& client, bool) const override
     {
         const QtControlColors& c = host_.Painter().Colors();
-        const SalRgb shadow{166, 166, 166}; // COLOR_BTNSHADOW (the oracle's)
+        const SalRgb shadow{166, 166, 166};
         QRect inner = rect_;
         if (c.dark)
         {
-            // ApplyFindTBHeaderFrameStyle: no WS_EX_STATICEDGE; the dialog's face and an outline in
-            // the border's colour (DrawRectOutline)
             Fill(client, rect_, c.face);
             Fill(client, QRect(rect_.left(), rect_.top(), rect_.width(), 1), MainFrameDarkPalette.Border);
             Fill(client, QRect(rect_.left(), rect_.top(), 1, rect_.height()), MainFrameDarkPalette.Border);
@@ -311,7 +282,6 @@ public:
         }
         else
         {
-            // WS_EX_STATICEDGE: the shadow above and left, the highlight below and right
             Fill(client, QRect(rect_.left(), rect_.top(), rect_.width(), 1), shadow);
             Fill(client, QRect(rect_.left(), rect_.top(), 1, rect_.height()), shadow);
             Fill(client, QRect(rect_.left(), rect_.bottom(), rect_.width(), 1), c.systemHighlight);
@@ -319,16 +289,14 @@ public:
             inner = rect_.adjusted(1, 1, -1, -1);
             Fill(client, inner, c.systemFace);
         }
-        // the text: the static's font, right-aligned 7 pixels in, centred in the height
         const QtGdiText& text = host_.Text();
         QRect tr = inner;
-        tr.setRight(tr.right() - 7 - (HasLog() ? LogBarWidth() : 0)); // WM_ERASEBKGND: left of the log's toolbar
+        tr.setRight(tr.right() - 7 - (HasLog() ? LogBarWidth() : 0));
         const int width = text.TextWidth(shown_);
         const int y = tr.height() / 2 - text.Metrics().height / 2;
         DrawClipped(client, tr, [&](QImage& cell, int ox, int oy) {
             text.Draw(cell, ox + tr.width() - width, oy + y, shown_, Color(c.dark ? c.text : c.systemText), false);
         });
-        // the toolbar
         const ToolBarPaddingSpec padding;
         const int barHeight = BarHeight();
         int offset = 0;
@@ -343,20 +311,17 @@ public:
             const ToolBarItemLayout item = ComputeToolBarItem(spec, padding);
             const int top = ToolBarItemTop(barHeight, item.height);
             const int x = inner.left() + offset, y0 = inner.top();
-            if (c.dark) // CToolBar::DrawItem: the item's cell in the toolbar's colour
+            if (c.dark)
                 Fill(client, QRect(x, y0, item.width, barHeight), ToolBarDarkColors.Face);
             const bool grayed = !enabled_[i];
             images_.Draw(client, Buttons[i].image, x + item.iconX, y0 + ToolBarImageY(top, item.height, images_.IconSize(), false), grayed);
             if (spec.text && !grayed)
             {
-                // GetToolBarTextColor: COLOR_BTNTEXT (dark: the toolbar's text)
                 const int ty = y0 + top + item.height / 2 - font_.Metrics().height / 2;
                 font_.DrawPlain(client, x + item.textX, ty, focusText_, Color(c.dark ? ToolBarDarkColors.Text : c.systemText));
             }
             else if (spec.text)
             {
-                // a greyed text: COLOR_BTNHILIGHT a pixel right and down, then COLOR_BTNSHADOW (dark: the
-                // toolbar's own pair)
                 const int ty = y0 + top + item.height / 2 - font_.Metrics().height / 2;
                 font_.DrawPlain(client, x + item.textX + 1, ty + 1, focusText_,
                                 Color(c.dark ? ToolBarDarkColors.TextHilight : c.systemHighlight));
@@ -366,7 +331,6 @@ public:
         }
         if (HasLog())
         {
-            // the log's toolbar (TLB_STYLE_IMAGE, one item): at the client's right, its top (WM_SIZE)
             const QRect bar = LogBarRect(inner);
             if (c.dark)
                 Fill(client, bar, ToolBarDarkColors.Face);
@@ -379,7 +343,6 @@ public:
         }
     }
 
-    // a click on an enabled button: its command (CToolBar's WM_LBUTTONUP over the item pressed)
     void MousePress(const QPoint& p, Qt::MouseButton button) override
     {
         if (button != Qt::LeftButton)
@@ -387,7 +350,7 @@ public:
         const QRect inner = host_.Painter().Colors().dark ? rect_ : rect_.adjusted(1, 1, -1, -1);
         if (HasLog() && LogBarRect(inner).contains(p))
         {
-            host_.Command(CM_FIND_MESSAGES); // OnShowLog
+            host_.Command(CM_FIND_MESSAGES);
             return;
         }
         const ToolBarPaddingSpec padding;
@@ -413,11 +376,11 @@ public:
     }
 
 private:
-    QTimer* timer_ = nullptr;      // IDT_FLASHICON
-    int flashCounter_ = 0;         // FlashIconCounter
-    bool stopFlash_ = false;       // StopFlash
-    bool blank_ = false;           // the empty icon's phase
-    bool flashOnActivation_ = false; // FlashIconsOnActivation
+    QTimer* timer_ = nullptr;
+    int flashCounter_ = 0;
+    bool stopFlash_ = false;
+    bool blank_ = false;
+    bool flashOnActivation_ = false;
     struct ToolBarLayoutOnly
     {
         int width = 0, height = 0, iconX = 0;
@@ -426,12 +389,12 @@ private:
     {
         ToolBarItemSpec spec;
         spec.image = true;
-        spec.imageWidth = spec.imageHeight = 16; // IconSizes[ICONSIZE_16]
+        spec.imageWidth = spec.imageHeight = 16;
         spec.fontHeight = font_.Metrics().height;
         const ToolBarItemLayout item = ComputeToolBarItem(spec, ToolBarPaddingSpec{});
         return ToolBarLayoutOnly{item.width, item.height, item.iconX};
     }
-    int LogBarWidth() const { return LogItem().width; } // CToolBar::GetNeededWidth of the one item
+    int LogBarWidth() const { return LogItem().width; }
     QRect LogBarRect(const QRect& inner) const
     {
         const int w = LogBarWidth();
@@ -440,7 +403,6 @@ private:
     int errors_ = 0, infos_ = 0;
     int BarHeight() const
     {
-        // CToolBar::GetNeededHeight: the text's and the images' with their margins, no padding
         return ToolBarNeededHeight(true, font_.Metrics().height, true, images_.IconSize(), false, 0, 0);
     }
     struct Button
@@ -453,16 +415,15 @@ private:
                                          {CM_FIND_USERMENU, IDX_TB_USERMENU},  {CM_FIND_PROPERTIES, IDX_TB_PROPERTIES},
                                          {CM_FIND_CLIPCUT, IDX_TB_CLIPBOARDCUT}, {CM_FIND_CLIPCOPY, IDX_TB_CLIPBOARDCOPY},
                                          {IDC_FIND_STOP, IDX_TB_STOP}};
-    QtGdiText font_; // EnvFont: the toolbar's
+    QtGdiText font_;
     QtToolBarImages images_;
-    bool enabled_[std::size(Buttons)] = {}; // all greyed at first
+    bool enabled_[std::size(Buttons)] = {};
     std::wstring focusText_;
-    std::wstring format_; // "Fo&und Items: (%d)"
+    std::wstring format_;
     int foundCount_ = -1;
     std::wstring shown_;
 };
 
-// a bundled stock icon's 16 x 16 frame (SalLoadImage)
 SalIconPixels StockIcon16(const char* resource)
 {
     QFile file(QString::fromLatin1(resource));
@@ -488,8 +449,6 @@ sally::find::FindLayoutRect RectOf(const QtDialogControl* control)
     return {r.left(), r.top(), r.left() + r.width(), r.top() + r.height()};
 }
 
-// a found item with its row's state, as SortItems keeps them across a sort (StoreItemsState,
-// RestoreItemsState); read by common/find/FindSort.h
 struct FoundRow
 {
     sally::find::FindFoundItem item;
@@ -504,12 +463,9 @@ std::uint64_t FindItemGroup(const FoundRow& row) { return row.item.group; }
 int FindItemDifferent(const FoundRow& row) { return row.item.different; }
 void FindSetDifferent(FoundRow& row, int different) { row.item.different = different; }
 
-// CompareFindTextW: Configuration.SortDetectNumbers (on: the natural order), else SortUsesLocale (on:
-// the locale's comparison without case), else ordinal without case; the panels' defaults, the
-// platform's locale comparison
 int CompareFindText(const std::wstring& left, const std::wstring& right)
 {
-    CWideCollationOptions options; // UsesLocale, DetectNumbers: on, as the panels' until the configuration
+    CWideCollationOptions options;
     options.LocaleCompare = QtPlatformLocaleCompare();
     if (options.DetectNumbers)
         return SalStrCmpLogical(left.c_str(), right.c_str());
@@ -519,9 +475,6 @@ int CompareFindText(const std::wstring& left, const std::wstring& right)
     return WideICmpEx(left.c_str(), static_cast<int>(left.size()), right.c_str(), static_cast<int>(right.size()));
 }
 
-// CFindDuplicatesDialog (IDD_FIND_DUPLICATE): what makes files the same - Name, Size, Content (only with
-// the size: unticked and disabled without it); at least a name or a size (IDS_FIND_DUPS_NO_OPTION); the
-// choices kept for the session
 class QtFindDuplicatesDialog final : public QtDialogHost
 {
 public:
@@ -566,7 +519,6 @@ private:
         if (auto* box = dynamic_cast<QtDialogCheck*>(Control(id)))
             box->SetChecked(checked);
     }
-    // EnableControls: Content only with Size
     void EnableControls()
     {
         const bool sameSize = IsChecked(IDC_FD_SAME_SIZE);
@@ -580,7 +532,6 @@ private:
     QtFindKept& kept_;
 };
 
-// FormatStrW of a text with its "%s" taken by the values in order ("%%" one '%')
 std::wstring FormatValues(const std::wstring& format, const std::vector<std::wstring>& values)
 {
     std::wstring out;
@@ -604,7 +555,6 @@ std::wstring FormatValues(const std::wstring& format, const std::vector<std::wst
     return out;
 }
 
-// the content search's controls (SetContentVisible shows and enables them with the part)
 constexpr std::uint32_t ContentIds[] = {IDC_FIND_CONTAINING_TEXT, IDC_FIND_CONTAINING, IDC_FIND_REGEXP_BROWSE, IDC_FIND_HEX,
                                         IDC_FIND_CASE, IDC_FIND_WHOLE, IDC_FIND_REGULAR};
 }
@@ -621,13 +571,13 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
     const QtMenuFontSpec& envFont = context_.envFont;
     actionHost_ = dynamic_cast<QtMainFrame*>(centreOn);
     MakeModelessWindow();
-    setWindowTitle(QString::fromStdWString(String(IDS_FF_NAME))); // SetWindowTextW(IDS_FF_NAME)
+    setWindowTitle(QString::fromStdWString(String(IDS_FF_NAME)));
     if (QtDialogControl* named = Control(IDC_FIND_NAMED))
         named->SetText(L"*.*");
     if (QtDialogControl* look = Control(IDC_FIND_LOOKIN))
     {
         if (auto* combo = dynamic_cast<QtDialogCombo*>(look))
-            combo->SetPathOrder(true); // right-to-left folders in path order
+            combo->SetPathOrder(true);
         look->SetText(lookIn);
     }
     if (auto* subdirs = dynamic_cast<QtDialogCheck*>(Control(IDC_FIND_INCLUDE_SUBDIR)))
@@ -635,10 +585,8 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
     if (auto* type = dynamic_cast<QtDialogListCombo*>(Control(IDC_FIND_FILETYPE)))
     {
         type->SetItems({String(IDS_FIND_TYPE_ALL), String(IDS_FIND_TYPE_FILES), String(IDS_FIND_TYPE_FOLDERS)});
-        // Type from the last search (Configuration.FindFileTypeMode)
         type->SetSelected(context_.kept != nullptr ? context_.kept->fileTypeMode : 0);
     }
-    // the histories in the combo boxes' lists (HistoryComboBox, ttDataToWindow)
     if (context_.kept != nullptr)
     {
         const std::pair<std::uint32_t, const std::vector<std::wstring>*> histories[] = {
@@ -649,13 +597,10 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
             if (auto* combo = dynamic_cast<QtDialogCombo*>(Control(id)))
                 combo->SetItems(*history);
     }
-    // WS_TABSTOP off the description (an edit the tab order skips)
     if (QtDialogControl* advanced = Control(IDC_FIND_ADVANCED_TEXT))
         advanced->SetStyle(advanced->Style() & ~0x00010000u);
     if (painter.Colors().dark)
     {
-        // ApplyFindSeparatorLines: the etched lines hidden (PaintBackground draws them);
-        // ApplyFindAdvancedTextSkin: the description without its border (its outline painted)
         for (std::uint32_t id : {IDC_FIND_LINE1, IDC_FIND_LINE2})
             if (QtDialogControl* line = Control(id))
                 line->SetVisible(false);
@@ -663,8 +608,6 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
             advanced->SetStyle(advanced->Style() & ~0x00800000u);
     }
     UpdateAdvancedText();
-    // CBN_EDITUPDATE of Containing in HEX-mode (not with an expression): the text kept hex as typed
-    // (DoHexValidation)
     if (auto* containing = dynamic_cast<QtDialogCombo*>(Control(IDC_FIND_CONTAINING)))
         containing->SetChanged([this, containing] {
             if (regular_ || !hexMode_)
@@ -678,20 +621,15 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
                 containing->SetEditSelection(start, end);
             }
         });
-    // the expression engine's messages in this language (RegExpErrorText)
     std::vector<std::wstring> regExpTexts;
     for (std::uint32_t id = IDS_REGEXPERROR1; id <= IDS_REGEXPERROR13; id++)
         regExpTexts.push_back(String(id));
     QtFindSetRegExpErrorTexts(regExpTexts);
-    // Not supported yet: IDC_FIND_INCLUDE_ARCHIVES stays for the code, hidden (its slot the type's)
     if (QtDialogControl* archives = Control(IDC_FIND_INCLUDE_ARCHIVES))
         archives->SetVisible(false);
-    // CButton(IDOK, BTF_DROPDOWN), CButton(IDC_FIND_LOOKIN_BROWSE, BTF_RIGHTARROW)
     if (auto* findNow = dynamic_cast<QtDialogPushButton*>(Control(IdOk)))
     {
         findNow->SetSallyButton(QtDialogPushButton::SallyDropDown);
-        // WM_USER_BUTTONDROPDOWN: the menu's Find popup below the button (from the keyboard, its first row
-        // selected); none while searching
         findNow->SetDropDown([this](const QRect& button, bool keyboard) {
             if (searchInProgress_ || menuBar_ == nullptr)
                 return;
@@ -706,34 +644,25 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
     }
     if (auto* add = dynamic_cast<QtDialogPushButton*>(Control(IDC_FIND_LOOKIN_BROWSE)))
         add->SetSallyButton(QtDialogPushButton::SallyRightArrow);
-    // ChangeToArrowButton(IDC_FIND_REGEXP_BROWSE): the expressions' menu button, an arrow
     if (auto* browse = dynamic_cast<QtDialogPushButton*>(Control(IDC_FIND_REGEXP_BROWSE)))
         browse->SetSallyButton(QtDialogPushButton::SallyRightArrow);
-    // the found items (CFoundFilesListView over IDC_FIND_RESULTS, the report view)
     auto* list = static_cast<QtDialogListView*>(ReplaceControl(
         IDC_FIND_RESULTS, [this](const DialogControlLayout& item) { return std::make_unique<QtDialogListView>(*this, item); }));
     if (list != nullptr)
     {
-        // HFindSymbolsImageList: the folder and the file without an association (symbolsDirectory,
-        // symbolsNonAssociated: the bundled folder and file icons)
         list->SetSmallImages({StockIcon16(":/sally/stock/folder"), StockIcon16(":/sally/stock/file")});
-        // ApplyFindResultsListColors (light: the window's; dark, ApplyListTreeThemeToControl: the input's)
         const QtControlColors& c = painter.Colors();
         list->SetColors(c.window, c.window, c.windowText);
-        // LVN_GETDISPINFO: the item's texts (CFoundFilesData::GetTextW) and image (a folder 0, a file 1)
         list->SetDisplayInfo(
             [this](int item, int column) {
                 if (item < 0 || static_cast<size_t>(item) >= found_.size())
                     return std::wstring();
                 const sally::find::FindFoundItem& f = found_[static_cast<size_t>(item)];
-                // the name as listed (FileNameFormat's default)
                 return sally::find::FindFoundItemText(f, column, f.name, context_.cells);
             },
             [this](int item) {
                 return item >= 0 && static_cast<size_t>(item) < found_.size() ? (found_[static_cast<size_t>(item)].isDir ? 0 : 1) : -1;
             });
-        // after Find Duplicate Files every other group shaded (an unselected item's cells: the face, dark:
-        // the inactive selection's colour)
         list->SetItemColors([this](int item, SalRgb& back, SalRgb& ink) {
             if (duplicates_ == 0 || item < 0 || static_cast<size_t>(item) >= found_.size() || found_[static_cast<size_t>(item)].different != 1)
                 return false;
@@ -745,8 +674,6 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
         list->SetCustomCell([this](QImage& cell, const QRect& box, int item, int column, bool selected, bool listFocused) {
             return column == sally::find::FindColumnPath && CellPath(cell, box, item, selected, listFocused);
         });
-        // LVN_KEYDOWN: Enter opens the focused item (Shift+Enter the selected ones), Space shows it in
-        // the panel (the list then selects it as its own Space does); NM_DBLCLK opens
         list->SetOnKeyDown([this](int key, Qt::KeyboardModifiers modifiers) {
             const bool ctrl = (modifiers & Qt::ControlModifier) != 0, alt = (modifiers & Qt::AltModifier) != 0,
                        shift = (modifiers & Qt::ShiftModifier) != 0;
@@ -755,7 +682,6 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
                 Command(key == Qt::Key_F3 ? CM_FIND_VIEW_WITH : CM_FIND_EDIT_WITH);
                 return true;
             }
-            // Alt+Enter: Properties; Alt+Insert, Alt+Shift+Insert, Ctrl+Alt+Insert, Ctrl+Shift+Insert: the names (the panels' keys)
             if (alt && !ctrl && !shift && (key == Qt::Key_Return || key == Qt::Key_Enter))
             {
                 Command(CM_FIND_PROPERTIES);
@@ -782,22 +708,19 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
                 return true;
             }
             if (key == Qt::Key_Space && !ctrl && !alt && !shift)
-                QTimer::singleShot(0, this, [this] { OnFocusFile(); }); // PostMessage(CM_FIND_FOCUS)
-            // Delete and Shift+Delete, F8: CM_FIND_DELETE (posted; Shift read when it runs)
+                QTimer::singleShot(0, this, [this] { OnFocusFile(); });
             if ((key == Qt::Key_Delete && !ctrl && !alt) || (key == Qt::Key_F8 && !ctrl && !alt && !shift))
             {
                 const bool forGood = shift;
                 QTimer::singleShot(0, this, [this, forGood] { OnDelete(!forGood); });
                 return true;
             }
-            // F3 views the focused file, Alt+F3 with the alternate viewer, F4 edits it (PostMessage)
             if ((key == Qt::Key_F3 || key == Qt::Key_F4) && !ctrl && !shift && !(alt && key == Qt::Key_F4))
             {
                 const std::uint32_t posted = key == Qt::Key_F4 ? CM_FIND_EDIT : alt ? CM_FIND_ALTVIEW : CM_FIND_VIEW;
                 QTimer::singleShot(0, this, [this, posted] { Command(posted); });
                 return true;
             }
-            // Ctrl+F3 by name, Ctrl+F4 by path, Ctrl+F5 by time, Ctrl+F6 by size (PostMessage)
             const std::pair<int, std::uint32_t> sorts[] = {{Qt::Key_F3, CM_FIND_NAME}, {Qt::Key_F4, CM_FIND_PATH},
                                                            {Qt::Key_F5, CM_FIND_TIME}, {Qt::Key_F6, CM_FIND_SIZE}};
             for (const auto& [sortKey, command] : sorts)
@@ -810,12 +733,10 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
             return false;
         });
         list->SetOnDoubleClick([this](int) { OnOpen(true); });
-        // LVN_COLUMNCLICK: Name, Path, Size, Date or Time sorts (Attr does not)
         list->SetOnColumnClick([this](int column) {
             if (column >= 0 && column < 5)
                 SortItems(column);
         });
-        // LVN_ITEMCHANGED: the toolbar and, after the search, the status line
         list->SetOnChanged([this]
                            {
             ++resultsGeneration_;
@@ -823,11 +744,9 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
             if (!searchInProgress_)
                 UpdateStatusText(); });
     }
-    // the found items' header with its toolbar (CFindTBHeader over IDC_FIND_FOUND_FILES)
     auto* header = static_cast<QtFindHeader*>(ReplaceControl(IDC_FIND_FOUND_FILES, [&](const DialogControlLayout& item) {
         return std::make_unique<QtFindHeader>(*this, item, envFont, String(IDS_FINDTB_FOCUS));
     }));
-    // the status bar (STATUSCLASSNAME, IDC_FIND_STATUS) after the found items, the menu bar last
     SalLangControl status;
     status.Name = "status";
     status.Id = IDC_FIND_STATUS;
@@ -842,11 +761,9 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
     InsertControl(IDC_FIND_STATUS, menu, WsChild | WsVisible, QRect(), [this](const DialogControlLayout& item) {
         return std::make_unique<QtFindPart>(*this, item);
     });
-    // GetLayoutParams over the template's places (the bars' heights: the menu bar's, the status
-    // bar's, the found items' header's)
     combosH_ = Control(IDC_FIND_NAMED) != nullptr ? Control(IDC_FIND_NAMED)->Rect().height() : 0;
     sally::find::FindLayoutSource source;
-    source.windowWidth = ClientWidth(); // the client's: the frame is the platform's
+    source.windowWidth = ClientWidth();
     source.windowHeight = ClientHeight();
     source.results = RectOf(Control(IDC_FIND_RESULTS));
     source.findNow = RectOf(Control(IdOk));
@@ -857,12 +774,10 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
     source.spacer = RectOf(Control(IDC_FIND_SPACER));
     source.advanced = RectOf(Control(IDC_FIND_ADVANCED));
     source.advancedText = RectOf(Control(IDC_FIND_ADVANCED_TEXT));
-    // BuildFindMenu, new CMenuBar(MainMenu, HWindow): its height the bar's own
     if (context_.menuBar)
     {
         std::vector<std::wstring> labels;
         const auto popups = FindMenuPopups([this](std::uint32_t id) { return String(id); }, &labels);
-        // the Find label's popup (CML_FIND_FIND), Find Now's drop-down
         for (size_t row = 1, depth = 0, label = 0; row < std::size(FindMenuRows); row++)
         {
             const MainMenuRow& r = FindMenuRows[row];
@@ -878,14 +793,11 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
         menuBar_ = context_.menuBar(labels, popups, this);
         if (menuBar_ != nullptr)
         {
-            // its commands to this window (WM_COMMAND to the Find dialog)
             QPointer<QtFindWindow> self(this);
             menuBar_->SetChosen([self](unsigned command) {
                 if (self != nullptr)
                     self->Command(command);
             });
-            // the Files popup's states (CFindDialog's WM_USER_INITMENUPOPUP): Save Results with found items, Load
-            // Results, both only while no search runs
             menuBar_->SetCommandEnabled([self](unsigned command, bool original)
                                         { return self ? self->ActionEnabled(command, original) : original; });
             menuBar_->SetPreparePopups([self](std::vector<QtMenuPopupRow>& rows)
@@ -901,7 +813,6 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
     params_ = sally::find::FindGetLayoutParams(source);
     Layout();
     InitColumns();
-    // the content's part as it was last (Configuration.SearchFileContent, off by default)
     const bool content = context_.kept != nullptr && context_.kept->searchFileContent;
     SetChecked(IDC_FIND_GREP, content);
     SetContentVisible(content);
@@ -918,7 +829,6 @@ QtFindWindow::QtFindWindow(const CLanguageCatalog& catalog, const std::wstring& 
         bar->SetPartText(1, String(IDS_FIND_INIT_HINT));
     if (QtDialogControl* findNow = Control(IdOk))
         findNowText_ = findNow->Text();
-    // IDT_REPAINT: the searching text brought to the status line every 100 ms
     repaint_ = new QTimer(this);
     repaint_->setInterval(100);
     connect(repaint_, &QTimer::timeout, this, [this] {
@@ -941,9 +851,6 @@ QtFindWindow::~QtFindWindow()
 
 void QtFindWindow::ExpressionsMenu()
 {
-    // TrackExecuteMenu(RegularExpressionItems) at the arrow's right top, as the viewer's Find dialog: the piece
-    // replaces Containing's selection (EIF_CURSOR_1/2: the caret back), the focus to it; any piece but Help
-    // checks Regular expression (its BN_CLICKED: HEX-mode off and disabled)
     const QtDialogControl* button = Control(IDC_FIND_REGEXP_BROWSE);
     if (menuBar_ == nullptr || button == nullptr)
         return;
@@ -975,7 +882,6 @@ void QtFindWindow::ExpressionsMenu()
         }
         if (auto* combo = dynamic_cast<QtDialogCombo*>(self->Control(IDC_FIND_CONTAINING)))
         {
-            // the caret as it is after the piece, kept when the focus (which selects the text) comes back
             combo->ReplaceSelection(item->text, item->back);
             const int caret = combo->SelectionEnd();
             self->SetFocusToId(IDC_FIND_CONTAINING);
@@ -994,8 +900,6 @@ void QtFindWindow::ExpressionsMenu()
 
 void QtFindWindow::LookInMenu()
 {
-    // IDC_FIND_LOOKIN_BROWSE: Browse... (a folder in place of Look in's selection), the local drives or all drives (the
-    // whole text), at the arrow's right top
     const QtDialogControl* button = Control(IDC_FIND_LOOKIN_BROWSE);
     const auto* lookIn = dynamic_cast<const QtDialogCombo*>(Control(IDC_FIND_LOOKIN));
     if (menuBar_ == nullptr || button == nullptr || lookIn == nullptr)
@@ -1042,7 +946,7 @@ void QtFindWindow::LookInMenu()
         std::wstring drives = find::LookInDrives(files.QueryLogicalDrives(),
                                                  [&files](const wchar_t* root) { return files.QueryDriveType(root); }, chosen == 4);
         if (drives.empty() && self->context_.separator == L'/')
-            drives = L"/"; // no drive letters: everything is below the root
+            drives = L"/";
         self->SetLookIn(drives, static_cast<int>(drives.length()));
     };
     menuBar_->OpenDropDown(rows, QRect(global.right() + 1, global.top(), 0, 0), L"findLookInMenu",
@@ -1055,7 +959,7 @@ void QtFindWindow::SetLookIn(const std::wstring& text, int caret)
     if (combo == nullptr)
         return;
     combo->SetText(text);
-    SetFocusToId(IDC_FIND_LOOKIN); // the focus selects the text: the caret after it
+    SetFocusToId(IDC_FIND_LOOKIN);
     combo->SetEditSelection(caret, caret);
     Repaint();
 }
@@ -1416,14 +1320,13 @@ void QtFindWindow::Command(std::uint32_t id)
     {
         bool& option = id == CM_FIND_SHOWERRORS ? context_.kept->showErrors : context_.kept->fullRowSelect;
         option = !option;
-        for (QWidget* top : QApplication::topLevelWidgets()) // WM_USER_FINDFULLROWSEL to every Find window
+        for (QWidget* top : QApplication::topLevelWidgets())
             if (auto* find = dynamic_cast<QtFindWindow*>(top))
                 find->ApplyFullRow();
         return;
     }
     if (id == IdOk)
     {
-        // IDOK: a stop request while searching, else the start (ValidateData, TransferData)
         if (searchInProgress_)
             StopSearch();
         else if (ValidateData() && TransferData())
@@ -1437,8 +1340,6 @@ void QtFindWindow::Command(std::uint32_t id)
     }
     if (id == IDC_FIND_ADVANCED)
     {
-        // Advanced...: CFilterCriteriaDialog (its Directory box enabled) over the window; on OK the criteria taken and
-        // their description beside the button
         if (QtAdvancedOptionsDialog::Template(catalog_) == nullptr)
             return;
         QPointer<QtFindWindow> self(this);
@@ -1453,7 +1354,7 @@ void QtFindWindow::Command(std::uint32_t id)
         AttachActions(*dialog, L"core.find.criteria");
         dialog->Open([self, dialog](int result) {
             dialog->deleteLater();
-            if (self && result == 1) // IDOK
+            if (self && result == 1)
             {
                 self->criteria_ = dialog->Criteria();
                 self->UpdateAdvancedText();
@@ -1492,7 +1393,6 @@ void QtFindWindow::Command(std::uint32_t id)
             HideRows(id == CM_FIND_HIDE_DUP);
         return;
     case CM_FIND_DELETE:
-        // Shift: for good
         OnDelete((QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) == 0);
         return;
     case CM_FIND_NOW:
@@ -1500,14 +1400,12 @@ void QtFindWindow::Command(std::uint32_t id)
             StartSearch(id);
         return;
     case CM_FIND_DUPLICATES:
-        // what makes files the same asked first (CFindDuplicatesDialog), then the search
         if (!searchInProgress_ && ValidateData() && TransferData())
             AskDuplicates();
         return;
     case CM_FIND_INTERSECT:
     case CM_FIND_SUBTRACT:
     case CM_FIND_APPEND:
-        // only over results, never while searching
         if (!searchInProgress_ && !found_.empty() && ValidateData() && TransferData())
             StartSearch(id);
         return;
@@ -1521,7 +1419,7 @@ void QtFindWindow::Command(std::uint32_t id)
     if (id == CM_FIND_MESSAGES)
     {
         if (auto* header = dynamic_cast<QtFindHeader*>(Control(IDC_FIND_FOUND_FILES)))
-            header->StopFlash(); // TBHeader->StopFlashIcon()
+            header->StopFlash();
         ShowLog();
         return;
     }
@@ -1542,7 +1440,6 @@ void QtFindWindow::Command(std::uint32_t id)
 void QtFindWindow::changeEvent(QEvent* event)
 {
     QtDialogHost::changeEvent(event);
-    // WM_ACTIVATE: the log icon's flashing postponed while another window was in front (FlashIconsOnActivation)
     if (event->type() == QEvent::ActivationChange && isActiveWindow())
         if (auto* header = dynamic_cast<QtFindHeader*>(Control(IDC_FIND_FOUND_FILES)))
             header->Activated();
@@ -1569,7 +1466,6 @@ void QtFindWindow::keyPressEvent(QKeyEvent* event)
     }
     if (mods & Qt::ControlModifier)
     {
-        // TranslateAccelerator precedes the dialog's own edit and list keys.
         static const auto accelerators = commands::CoreDefaults();
         const auto chord = QtActionChord(*event);
         for (const auto& row : accelerators)
@@ -1579,12 +1475,10 @@ void QtFindWindow::keyPressEvent(QKeyEvent* event)
                 return;
             }
     }
-    // ManageHiddenShortcuts: with the content's part hidden, the Alt letter of one of its controls shows
-    // the part first (Search file content ticked), then goes on as the letter does
     if ((event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier)) == Qt::AltModifier &&
         !Checked(IDC_FIND_GREP) && event->key() >= Qt::Key_0 && event->key() <= Qt::Key_Z)
     {
-        const wchar_t letter = static_cast<wchar_t>(event->key()); // Qt::Key_A is 'A'
+        const wchar_t letter = static_cast<wchar_t>(event->key());
         for (std::uint32_t id : {IDC_FIND_CONTAINING_TEXT, IDC_FIND_HEX, IDC_FIND_CASE, IDC_FIND_WHOLE, IDC_FIND_REGULAR})
         {
             const QtDialogControl* control = Control(id);
@@ -1599,7 +1493,6 @@ void QtFindWindow::keyPressEvent(QKeyEvent* event)
             }
         }
     }
-    // the message loop's SetProcessingEscape: IDCANCEL from the Esc key, not from the close box
     processingEscape_ = event->key() == Qt::Key_Escape && (event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier)) == 0;
     QtDialogHost::keyPressEvent(event);
     processingEscape_ = false;
@@ -1608,9 +1501,6 @@ void QtFindWindow::keyPressEvent(QKeyEvent* event)
 void QtFindWindow::CloseRequested(bool escape)
 {
     KeepPlacement();
-    // IDCANCEL: while searching, "Do you want to stop searching?" (when on), then the search stopped and,
-    // unless it was Esc, Find closed; idle, Esc asks "Do you want to close Find?" (when on), the close
-    // box closes
     if (asking_)
         return;
     if (searchInProgress_)
@@ -1643,8 +1533,6 @@ void QtFindWindow::CloseRequested(bool escape)
 
 void QtFindWindow::Ask(std::uint32_t text, std::uint32_t checkText, bool* confirm, std::function<void(bool yes)> answered)
 {
-    // MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_HINT, the title
-    // IDS_WANTTOSTOPTITLE
     QtSallyMessageBoxSpec spec;
     spec.title = String(IDS_WANTTOSTOPTITLE);
     spec.text = String(text);
@@ -1659,11 +1547,11 @@ void QtFindWindow::Ask(std::uint32_t text, std::uint32_t checkText, bool* confir
     QtSallyMessageBox::Start(
         catalog_, spec, Painter(), this,
         [self, confirm, answered, keep = context_.kept](int result, bool checked) {
-            *confirm = !checked; // in 'keep'
+            *confirm = !checked;
             if (self == nullptr)
                 return;
             self->asking_ = false;
-            answered(result == 6); // IDYES
+            answered(result == 6);
         },
         [self](const QPoint& at, const std::wstring& hint) {
             if (self != nullptr && self->context_.showHint)
@@ -1673,8 +1561,6 @@ void QtFindWindow::Ask(std::uint32_t text, std::uint32_t checkText, bool* confir
 
 bool QtFindWindow::ValidateData()
 {
-    // CFindDialog::Validate: Named's masks must prepare (the error box, the wrong character selected in
-    // Named); then at least one Look in folder (the error box, the focus to Look in)
     auto error = [this](std::uint32_t text) {
         QtMessageBox::Start(String(IDS_ERRORTITLE), String(text), QtSystemIcon::Exclamation, Painter(), this);
     };
@@ -1703,10 +1589,6 @@ bool QtFindWindow::ValidateData()
 
 bool QtFindWindow::TransferData()
 {
-    // Transfer (ttDataFromWindow): Named's and Look in's texts to the front of their histories; in
-    // HEX-mode (not with an expression) Containing must be hex (HistoryComboBox: "String is not valid
-    // hexadecimal pattern.", the wrong character selected), then to its history; the type kept for the
-    // next search (Configuration.FindFileTypeMode)
     if (context_.kept == nullptr)
         return true;
     QtFindKept& kept = *context_.kept;
@@ -1759,8 +1641,6 @@ void QtFindWindow::Clicked(std::uint32_t id)
 {
     if (id == IDC_FIND_GREP)
     {
-        // the content's part shown or hidden (Configuration.SearchFileContent); hidden, its controls
-        // emptied
         const bool on = Checked(IDC_FIND_GREP);
         if (context_.kept != nullptr)
             context_.kept->searchFileContent = on;
@@ -1778,7 +1658,6 @@ void QtFindWindow::Clicked(std::uint32_t id)
     }
     else if (id == IDC_FIND_HEX)
     {
-        // HEX-mode turns Case sensitive on
         hexMode_ = Checked(IDC_FIND_HEX);
         if (hexMode_)
             SetChecked(IDC_FIND_CASE, true);
@@ -1786,7 +1665,6 @@ void QtFindWindow::Clicked(std::uint32_t id)
     }
     else if (id == IDC_FIND_REGULAR)
     {
-        // an expression turns HEX-mode off (and disables it)
         regular_ = Checked(IDC_FIND_REGULAR);
         if (regular_)
         {
@@ -1817,11 +1695,9 @@ void QtFindWindow::StartSearch(std::uint32_t command)
     if (auto* header = dynamic_cast<QtFindHeader*>(Control(IDC_FIND_FOUND_FILES)))
     {
         header->SetFoundCount(0);
-        header->SetLogCounts(0, 0); // Log.Clean, SetErrorsInfosCount(0, 0)
+        header->SetLogCounts(0, 0);
     }
     log_.Clean();
-    // the list emptied; the previous results gone (DestroyMembers: Find Now), taken for a refine
-    // (TakeDataForRefine: Intersect, Subtract) or kept with the new ones after them (Append)
     QtFindSearchRequest request;
     if (command == CM_FIND_INTERSECT || command == CM_FIND_SUBTRACT)
     {
@@ -1833,7 +1709,6 @@ void QtFindWindow::StartSearch(std::uint32_t command)
         request.earlier = found_;
     else
         found_.clear();
-    // GrepData.FindDuplicates, FindDupFlags: this search's
     duplicates_ = command == CM_FIND_DUPLICATES ? duplicatesAsked_ : 0;
     request.duplicates = duplicates_;
     request.duplicatesText = String(IDS_FIND_DUPS_RESULTS);
@@ -1842,7 +1717,6 @@ void QtFindWindow::StartSearch(std::uint32_t command)
     list->SetItemCount(0);
     UpdateListViewItems();
     foundVisibleCount_ = 0;
-    // BuildSerchForData: Named's masks (a bare fragment searched as a substring), each Look in folder
     const QtDialogControl* named = Control(IDC_FIND_NAMED);
     const QtDialogControl* lookIn = Control(IDC_FIND_LOOKIN);
     request.masks = sally::find::NormalizeFindMasksForSearch(named != nullptr ? named->Text() : std::wstring());
@@ -1859,8 +1733,6 @@ void QtFindWindow::StartSearch(std::uint32_t command)
     request.logSkip = String(IDS_FINDLOG_SKIP);
     request.logDirError = String(IDS_DIRERRORFORMAT);
     request.errorText = [](std::uint32_t error) { return QtPlatformErrorText(error); };
-    // the content's searchers (common/find/FindContent.h): a bad expression or hex text refused,
-    // the list already emptied
     sally::find::FindContentOptions content;
     if (const QtDialogControl* containing = Control(IDC_FIND_CONTAINING))
         content.text = containing->Text();
@@ -1868,7 +1740,6 @@ void QtFindWindow::StartSearch(std::uint32_t command)
     content.wholeWords = Checked(IDC_FIND_WHOLE);
     content.regular = Checked(IDC_FIND_REGULAR);
     content.hex = Checked(IDC_FIND_HEX);
-    // Configuration.EOL_*: the viewer's line ends (all on by default)
     auto search = std::make_unique<QtFindSearch>(*context_.files, std::move(request), nullptr, nullptr);
     const sally::find::FindContentPrepared prepared = search->PrepareContent(content);
     if (prepared.error != sally::find::FindContentPrepareError::None)
@@ -1887,12 +1758,9 @@ void QtFindWindow::StartSearch(std::uint32_t command)
         return;
     }
     SetFocusToId(IDC_FIND_RESULTS);
-    // the Find thread's notes come back to this window's thread (WM_USER_ADDFILE, IDC_FIND_STOP)
     QPointer<QtFindWindow> self(this);
     search_ = std::move(search);
     search_->SetNotifications(
-        // one refresh queued at a time: the search asks every hundred items, and a refresh per ask (each
-        // copying every item found) would keep this thread from its input, Stop's click included
         [self, pending = std::make_shared<std::atomic<bool>>(false)] {
             if (pending->exchange(true))
                 return;
@@ -1905,7 +1773,6 @@ void QtFindWindow::StartSearch(std::uint32_t command)
         [self] {
             QMetaObject::invokeMethod(self, [self] { if (self && self->searchInProgress_) self->StopSearch(); }, Qt::QueuedConnection);
         });
-    // Find Now becomes Stop, without its drop-down arrow
     if (auto* findNow = dynamic_cast<QtDialogPushButton*>(Control(IdOk)))
     {
         findNow->SetSallyButton(0);
@@ -1913,7 +1780,6 @@ void QtFindWindow::StartSearch(std::uint32_t command)
     }
     searchInProgress_ = true;
     repaint_->start();
-    // NORMAL_FINDING_CAPTION: "Find [Named: masks]"
     setWindowTitle(QString::fromStdWString(String(IDS_FF_NAME) + L" [" + String(IDS_FF_NAMED) + L" " +
                                            (named != nullptr ? named->Text() : std::wstring()) + L"]"));
     EnableControls();
@@ -1950,7 +1816,7 @@ void QtFindWindow::StopSearch()
     setWindowTitle(QString::fromStdWString(String(IDS_FF_NAME)));
     EnableControls();
     if (!stopped && log_.ErrorCount() > 0 && context_.kept && context_.kept->showErrors)
-        QTimer::singleShot(0, this, [this] { ShowLog(); }); // Options > Show Errors
+        QTimer::singleShot(0, this, [this] { ShowLog(); });
 }
 
 void QtFindWindow::UpdateListViewItems()
@@ -1963,7 +1829,6 @@ void QtFindWindow::UpdateListViewItems()
         found_ = search_->Items();
     const int count = static_cast<int>(found_.size());
     list->SetItemCount(count);
-    // for the first added data, the first item focused and selected
     if (foundVisibleCount_ == 0 && count > 0)
         list->SetItemState(0, true, true);
     if (search_ != nullptr)
@@ -1971,7 +1836,7 @@ void QtFindWindow::UpdateListViewItems()
     if (auto* header = dynamic_cast<QtFindHeader*>(Control(IDC_FIND_FOUND_FILES)))
     {
         header->SetFoundCount(count);
-        header->SetLogCounts(log_.ErrorCount(), log_.InfoCount()); // UpdateListViewItems: SetErrorsInfosCount
+        header->SetLogCounts(log_.ErrorCount(), log_.InfoCount());
     }
     foundVisibleCount_ = count;
     EnableToolBar();
@@ -1998,14 +1863,11 @@ void QtFindWindow::EnableToolBar()
 void QtFindWindow::EnableControls()
 {
     EnableToolBar();
-    // while searching, the search's own controls disabled (the focus off them to the found items)
     const bool enable = !searchInProgress_;
     for (std::uint32_t id : {IDC_FIND_NAMED, IDC_FIND_LOOKIN, IDC_FIND_LOOKIN_BROWSE, IDC_FIND_INCLUDE_SUBDIR,
                              IDC_FIND_FILETYPE_TEXT, IDC_FIND_FILETYPE, IDC_FIND_GREP, IDC_FIND_ADVANCED})
         if (QtDialogControl* c = Control(id))
             c->SetEnabled(enable);
-    // the content's controls (not their label): HEX-mode not with an expression; a focused HEX-mode
-    // so disabled gives the focus to Containing
     if (expanded_)
         for (std::uint32_t id : {IDC_FIND_CONTAINING, IDC_FIND_REGEXP_BROWSE, IDC_FIND_HEX, IDC_FIND_WHOLE, IDC_FIND_CASE,
                                  IDC_FIND_REGULAR})
@@ -2018,8 +1880,6 @@ void QtFindWindow::EnableControls()
 
 void QtFindWindow::UpdateStatusText()
 {
-    // the selection's summary: its files' size and the counts, or its files and folders when it
-    // holds folders; nothing without a selection
     auto* bar = dynamic_cast<QtDialogStatusBar*>(Control(IDC_FIND_STATUS));
     const auto* list = dynamic_cast<const QtDialogListView*>(Control(IDC_FIND_RESULTS));
     if (bar == nullptr || list == nullptr)
@@ -2050,8 +1910,6 @@ void QtFindWindow::UpdateStatusText()
 
 void QtFindWindow::SortItems(int sortBy)
 {
-    // CFoundFilesListView::SortItems: the items so far (while searching too) sorted, each keeping its
-    // selection and focus, the focused one shown
     auto* list = dynamic_cast<QtDialogListView*>(Control(IDC_FIND_RESULTS));
     if (list == nullptr || sortBy == sally::find::FindSortAttr)
         return;
@@ -2106,7 +1964,6 @@ void QtFindWindow::HideRows(bool duplicates)
         return i + 1 < count && find::FindSameResult(found_[i], found_[i + 1], compare);
     };
     const auto result = find::FindHideRows(count, duplicates, hide, [&](int i) { hidden[i] = true; });
-    // The worker may already have appended more results after the last visible row.
     const auto remove = [&](std::vector<find::FindFoundItem>& items)
     {
         size_t keep = 0;
@@ -2135,7 +1992,6 @@ void QtFindWindow::HideRows(bool duplicates)
 
 void QtFindWindow::OnCopyName(std::uint32_t id)
 {
-    // OnCopyNameToClipboard: one selected item's full name, name, folder or UNC name
     const auto* list = dynamic_cast<const QtDialogListView*>(Control(IDC_FIND_RESULTS));
     if (list == nullptr || list->SelectedCount() != 1)
         return;
@@ -2160,7 +2016,6 @@ void QtFindWindow::OnCopyName(std::uint32_t id)
 
 void QtFindWindow::OnProperties()
 {
-    // the shell's "properties" of the selected items (those of the first one's folder: the system's dialog takes one folder)
     const auto* list = dynamic_cast<const QtDialogListView*>(Control(IDC_FIND_RESULTS));
     if (list == nullptr)
         return;
@@ -2197,10 +2052,6 @@ void QtFindWindow::OnCutOrCopy(bool cut)
 
 void QtFindWindow::OnDelete(bool toRecycle)
 {
-    // OnDelete: the selected items to the shell's delete (the Recycle Bin or the trash, or for good with
-    // Shift), then the rows whose files are gone removed. Windows' shell asks its own question; on POSIX,
-    // which has none, the trash goes without asking (as the panels' delete) and a delete for good (or
-    // from a drive without the trash) first asks Sally's own question, the panels' F8 one
     auto* list = dynamic_cast<QtDialogListView*>(Control(IDC_FIND_RESULTS));
     if (list == nullptr || list->SelectedCount() == 0 || searchInProgress_)
         return;
@@ -2217,7 +2068,6 @@ void QtFindWindow::OnDelete(bool toRecycle)
             single = item.name;
             trashEverywhere = trashEverywhere && QtPlatformHasRecycleBin(item.path);
         }
-    // the focused item (looked for after the first row, as native's ListView_GetNextItem(0, LVIS_FOCUSED))
     const int focused = list->FocusedItem() > 0 ? list->FocusedItem() : -1;
     const sally::find::FindFoundItem lastFocused = focused >= 0 ? found_[static_cast<size_t>(focused)] : sally::find::FindFoundItem();
     QPointer<QtFindWindow> self(this);
@@ -2227,7 +2077,7 @@ void QtFindWindow::OnDelete(bool toRecycle)
         QGuiApplication::setOverrideCursor(Qt::WaitCursor);
         const std::uint32_t error = QtPlatformShellDelete(static_cast<std::uintptr_t>(self->winId()), paths, recycle);
         QGuiApplication::restoreOverrideCursor();
-        if (self == nullptr) // closed with Sally meanwhile
+        if (self == nullptr)
             return;
         if (error != 0 && error != ERROR_CANCELLED)
             QtMessageBox::Start(self->String(IDS_ERRORTITLE), QtPlatformErrorText(error), QtSystemIcon::Exclamation, self->Painter(),
@@ -2239,7 +2089,6 @@ void QtFindWindow::OnDelete(bool toRecycle)
         deleteThem(toRecycle);
         return;
     }
-    // gPrompter->ConfirmDelete's question (the panels'), then for good
     const std::wstring what = files + dirs == 1 ? String(dirs == 1 ? IDS_QUESTION_DIRECTORY : IDS_QUESTION_FILE)
                                                 : ExpandPluralCountsW(files, dirs, String(IDS_PLURAL_X_FILES).c_str(),
                                                                       String(IDS_PLURAL_X_DIRS).c_str(),
@@ -2247,7 +2096,7 @@ void QtFindWindow::OnDelete(bool toRecycle)
     const std::wstring question = PaneDeleteQuestion(String(IDS_CONFIRM_DELETE), what, files + dirs == 1 ? single : std::wstring());
     QtMessageBox::Start(L"Confirm Delete", question, QtSystemIcon::Question, Painter(), this,
                         [deleteThem](int answer) {
-                            if (answer == 6) // IDYES
+                            if (answer == 6)
                                 deleteThem(false);
                         },
                         QtMessageBoxButtons::YesNoCancel);
@@ -2255,9 +2104,6 @@ void QtFindWindow::OnDelete(bool toRecycle)
 
 void QtFindWindow::RemoveDeletedItems(int lastFocusedIndex, const sally::find::FindFoundItem& lastFocused)
 {
-    // CheckAndRemoveSelectedItems(FALSE): a selected row is removed when its file is no more; then the
-    // selection cleared, the last focused item found again by name and folder (else the row at its index,
-    // within the count; else the first) selected and focused
     auto* list = dynamic_cast<QtDialogListView*>(Control(IDC_FIND_RESULTS));
     if (list == nullptr || context_.files == nullptr)
         return;
@@ -2308,7 +2154,6 @@ void QtFindWindow::RemoveDeletedItems(int lastFocusedIndex, const sally::find::F
 
 namespace
 {
-// FormatStrW over a catalog text: its %s and %u in order
 std::wstring FormatResultsText(std::wstring text, const std::vector<std::wstring>& values)
 {
     size_t at = 0;
@@ -2345,23 +2190,19 @@ void QtFindWindow::ShowResultsError(std::uint32_t text, const std::wstring& erro
 
 void QtFindWindow::BrowseResultsFile(bool save, std::function<void(const std::wstring& file, int format)> chosen)
 {
-    // IDS_FIND_RESULTS_FILTER: "label|pattern|label|pattern|"; each label names its pattern in brackets, as Qt
-    // reads a filter
     QStringList filters;
     const QStringList parts = QString::fromStdWString(String(IDS_FIND_RESULTS_FILTER)).split(QLatin1Char('|'));
     for (int i = 0; i + 1 < parts.size(); i += 2)
         if (!parts[i].isEmpty())
             filters << (parts[i].contains(QLatin1Char('(')) ? parts[i] : parts[i] + QStringLiteral(" (") + parts[i + 1] + QLatin1Char(')'));
     auto* dialog = new QFileDialog(this, QString::fromStdWString(String(save ? IDS_FIND_RESULTS_SAVE_TITLE : IDS_FIND_RESULTS_LOAD_TITLE)));
-    QtFitFileDialogColumns(dialog); // the Detail view's columns as wide as their values
+    QtFitFileDialogColumns(dialog);
     dialog->setObjectName(save ? QStringLiteral("findSaveResults") : QStringLiteral("findLoadResults"));
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    // OFN_OVERWRITEPROMPT (the dialog asks) or OFN_FILEMUSTEXIST
     dialog->setAcceptMode(save ? QFileDialog::AcceptSave : QFileDialog::AcceptOpen);
     dialog->setFileMode(save ? QFileDialog::AnyFile : QFileDialog::ExistingFile);
     dialog->setNameFilters(filters);
     QPointer<QtFindWindow> self(this);
-    // closed either way: Find active again, as the system's dialog leaves its owner
     connect(dialog, &QFileDialog::finished, this, [self](int) {
         if (self != nullptr)
             self->activateWindow();
@@ -2370,7 +2211,7 @@ void QtFindWindow::BrowseResultsFile(bool save, std::function<void(const std::ws
         if (self == nullptr)
             return;
         std::wstring file = selected.toStdWString();
-        const DWORD filterIndex = static_cast<DWORD>(filters.indexOf(dialog->selectedNameFilter()) + 1); // nFilterIndex
+        const DWORD filterIndex = static_cast<DWORD>(filters.indexOf(dialog->selectedNameFilter()) + 1);
         sally::find::FindResultsFormat format = sally::find::FindResultsFormat::Csv;
         if (!sally::find::TryFindResultsFormatFromPathOrFilter(file, filterIndex, &format))
         {
@@ -2383,8 +2224,6 @@ void QtFindWindow::BrowseResultsFile(bool save, std::function<void(const std::ws
             chosen(file, static_cast<int>(format));
             return;
         }
-        // the extension the filter gives, added when the name had none; a file of that name asked about
-        // (ConfirmFindResultsOverwriteIfNeeded: the dialog asked only about the name typed)
         const size_t slash = file.find_last_of(self->context_.separator == L'/' ? L"/" : L"\\/");
         const size_t dot = file.find_last_of(L'.');
         const bool hadExtension = dot != std::wstring::npos && (slash == std::wstring::npos || dot > slash);
@@ -2397,7 +2236,7 @@ void QtFindWindow::BrowseResultsFile(bool save, std::function<void(const std::ws
         }
         QtMessageBox::Start(self->String(IDS_QUESTION), file, QtSystemIcon::Question, self->Painter(), self,
                             [chosen, file, format](int answer) {
-                                if (answer == 6) // IDYES
+                                if (answer == 6)
                                     chosen(file, static_cast<int>(format));
                             },
                             QtMessageBoxButtons::YesNo);
@@ -2407,7 +2246,6 @@ void QtFindWindow::BrowseResultsFile(bool save, std::function<void(const std::ws
 
 void QtFindWindow::OnSaveResults()
 {
-    // OnSaveResults: the found items as they are listed (their order, the sort's), never while searching
     if (searchInProgress_ || found_.empty())
         return;
     std::vector<sally::find::FindResultRecord> records;
@@ -2436,8 +2274,6 @@ void QtFindWindow::OnSaveResults()
 
 void QtFindWindow::OnLoadResults()
 {
-    // OnLoadResults: the file's items (each looked up again: a path that is no more is skipped), then the
-    // question - Yes replaces the found items, No appends to them, Cancel keeps them
     if (searchInProgress_)
         return;
     QPointer<QtFindWindow> self(this);
@@ -2462,14 +2298,13 @@ void QtFindWindow::OnLoadResults()
         QtMessageBox::Start(
             self->String(IDS_QUESTION), self->String(IDS_FIND_RESULTS_LOAD_MODE), QtSystemIcon::Question, self->Painter(), self,
             [self, records, skipped](int answer) {
-                if (self == nullptr || self->searchInProgress_ || (answer != 6 && answer != 7)) // IDYES, IDNO
+                if (self == nullptr || self->searchInProgress_ || (answer != 6 && answer != 7))
                     return;
                 auto* list = dynamic_cast<QtDialogListView*>(self->Control(IDC_FIND_RESULTS));
                 const bool replace = answer == 6;
                 const bool wasEmpty = self->found_.empty();
                 if (replace)
                     self->found_.clear();
-                // the duplicates' groups and shading go (ClearDuplicateState), the refines with them
                 for (sally::find::FindFoundItem& item : self->found_)
                 {
                     item.group = 0;
@@ -2489,7 +2324,7 @@ void QtFindWindow::OnLoadResults()
                 }
                 if (replace || wasEmpty)
                 {
-                    self->foundVisibleCount_ = 0; // the first item focused and selected
+                    self->foundVisibleCount_ = 0;
                     if (list != nullptr)
                         list->SetItemStates({}, -1);
                 }
@@ -2517,7 +2352,7 @@ void QtFindWindow::AskDuplicates()
     std::shared_ptr<QtFindKept> kept = context_.kept;
     dialog->Open([self, dialog, kept](int result) {
         dialog->deleteLater();
-        if (self == nullptr || result != 1 || self->searchInProgress_) // IDOK
+        if (self == nullptr || result != 1 || self->searchInProgress_)
             return;
         unsigned flags = 0;
         if (kept->sameName)
@@ -2545,7 +2380,6 @@ void QtFindWindow::OnFocusFile()
 
 void QtFindWindow::OnViewEditFile(bool edit, bool alternate)
 {
-    // GetFocusedFile: the focused item, a file (a folder: nothing)
     const auto* list = dynamic_cast<const QtDialogListView*>(Control(IDC_FIND_RESULTS));
     const int index = list != nullptr ? list->FocusedItem() : -1;
     if (index < 0 || static_cast<size_t>(index) >= found_.size())
@@ -2557,7 +2391,6 @@ void QtFindWindow::OnViewEditFile(bool edit, bool alternate)
         context_.editFile(item.path, item.name);
     else if (!edit && context_.viewFile)
     {
-        // nothing searched for leaves the viewer's own text
         if (const sally::find::FindPreset searched = CurrentPreset(); context_.viewerFind && !searched.GrepText.empty())
             context_.viewerFind(searched);
         context_.viewFile(item.path, item.name, alternate);
@@ -2566,8 +2399,6 @@ void QtFindWindow::OnViewEditFile(bool edit, bool alternate)
 
 void QtFindWindow::OnOpen(bool onlyFocused)
 {
-    // the focused item (users opened many by accident with all the selected ones); Shift+Enter opens
-    // every selected item
     const auto* list = dynamic_cast<const QtDialogListView*>(Control(IDC_FIND_RESULTS));
     if (list == nullptr || list->SelectedCount() == 0 || !context_.openFile)
         return;
@@ -2581,13 +2412,9 @@ void QtFindWindow::OnOpen(bool onlyFocused)
 
 bool QtFindWindow::CellPath(QImage& cell, const QRect& box, int item, bool, bool) const
 {
-    // the Path cell drawn by its owner (NM_CUSTOMDRAW, CDRF_SKIPDEFAULT): the window's colours (the
-    // full row's selection is off), the path compacted to the cell less 5 pixels each side
-    // (PathCompactPathW), DT_VCENTER | DT_LEFT, clipped
     if (item < 0 || static_cast<size_t>(item) >= found_.size())
         return false;
     const QtControlColors& c = Painter().Colors();
-    // a duplicates' shaded group: the face (dark: the inactive selection's colour)
     const bool duplicate = duplicates_ != 0 && found_[static_cast<size_t>(item)].different == 1;
     Fill(cell, box, duplicate ? (c.dark ? DialogDarkInactiveSelection : c.systemFace) : c.window);
     const QRect r = box.adjusted(5, 0, -5, 0);
@@ -2605,7 +2432,6 @@ void QtFindWindow::InitColumns()
     auto* list = dynamic_cast<QtDialogListView*>(Control(IDC_FIND_RESULTS));
     if (list == nullptr)
         return;
-    // Name, Path left; Size, Date, Time, Attr right (LVCFMT_RIGHT set at the third and kept)
     const std::uint32_t headers[] = {IDS_FOUNDFILESCOLUMN1, IDS_FOUNDFILESCOLUMN2, IDS_FOUNDFILESCOLUMN3,
                                      IDS_FOUNDFILESCOLUMN4, IDS_FOUNDFILESCOLUMN5, IDS_FOUNDFILESCOLUMN6};
     for (size_t i = 0; i < std::size(headers); i++)
@@ -2615,13 +2441,9 @@ void QtFindWindow::InitColumns()
 
 void QtFindWindow::FitColumnWidths()
 {
-    // CFoundFilesListView::FitColumnWidths: for the list's present size; the opener fits them again once the kept
-    // size is applied, which comes after the columns are made (from the first size Path had almost nothing left)
     auto* list = dynamic_cast<QtDialogListView*>(Control(IDC_FIND_RESULTS));
     if (list == nullptr)
         return;
-    // the widths from the texts measured (common/find/FindColumns.h): the longest time of a
-    // morning and an evening, the short date of 2000-12-30 (the longest)
     sally::find::FindColumnTexts texts;
     texts.attributes = list->StringWidth(L"ARH");
     SYSTEMTIME st{};
@@ -2641,17 +2463,14 @@ void QtFindWindow::FitColumnWidths()
         texts.date = list->StringWidth(context_.cells.date(st));
     texts.size = list->StringWidth(L"000 000 000 000");
     texts.name = list->StringWidth(L"XXXXXXXX.XXX");
-    texts.nameWidthSetting = context_.kept != nullptr ? context_.kept->nameWidth : -1; // Configuration.FindColNameWidth
-    const std::array<int, 6> widths = sally::find::FindColumnWidths(texts, list->ClientWidth(), 17 /* SM_CXHSCROLL */);
+    texts.nameWidthSetting = context_.kept != nullptr ? context_.kept->nameWidth : -1;
+    const std::array<int, 6> widths = sally::find::FindColumnWidths(texts, list->ClientWidth(), 17  );
     for (size_t column : {5, 4, 3, 2, 0, 1})
         list->SetColumnWidth(column, widths[column]);
 }
 
 int QtFindWindow::StatusBarHeight() const
 {
-    // STATUSBAR_ComputeHeight: the font's height with its internal leading (2 without one) and the
-    // border twice, at least the minimum (SM_CYSIZE, made even), and the vertical border (2); the
-    // style's pane has no content margins to grow it by (GetThemeBackgroundExtent fails)
     const QtGdiTextMetrics m = Text().Metrics();
     const int margin = m.internalLeading != 0 ? m.internalLeading : 2;
     const int minimum = CaptionButtonHeight() & ~1;
@@ -2660,17 +2479,15 @@ int QtFindWindow::StatusBarHeight() const
 
 void QtFindWindow::SetTwoStatusParts(bool two)
 {
-    // the hint or the searching text between a part the margin wide and the grip's (the progress
-    // bar's part comes with the search)
     auto* bar = dynamic_cast<QtDialogStatusBar*>(Control(IDC_FIND_STATUS));
     if (bar == nullptr)
         return;
     const int margin = params_.hMargin - 4;
-    const int gripWidth = ScrollWidth(); // not zoomed: SM_CXVSCROLL
+    const int gripWidth = ScrollWidth();
     const int progressWidth = two ? 104 : 0;
     int middle = bar->Rect().width() - progressWidth - gripWidth;
     if (two)
-        middle -= 10; // the spacing from the progress bar
+        middle -= 10;
     bar->SetParts({margin, middle, -1});
 }
 
@@ -2697,7 +2514,6 @@ void QtFindWindow::PaintBackground(QImage& client) const
     QtDialogHost::PaintBackground(client);
     if (!Painter().Colors().dark)
         return;
-    // PaintFindDialogSeparatorLines: a line through each hidden etched line's middle
     for (std::uint32_t id : {IDC_FIND_LINE1, IDC_FIND_LINE2})
         if (const QtDialogControl* line = Control(id))
         {
@@ -2716,8 +2532,6 @@ void QtFindWindow::ClientResized()
 
 void QtFindWindow::KeepPlacement()
 {
-    // GetWindowPlacement at WM_DESTROY (here as the window changes: the settings may be saved while it is
-    // open): the outer frame's normal rectangle, the state, the Name column's width
     if (context_.kept == nullptr || !isVisible())
         return;
     QtFindKept& kept = *context_.kept;
@@ -2772,7 +2586,6 @@ void QtFindWindow::SetContentVisible(bool visible)
     if (expanded_ == visible)
         return;
     sally::find::FindSetContentVisible(params_, expanded_, visible);
-    // when the controls appear, they are enabled as the state wants; hidden, all disabled
     expanded_ = visible;
     if (visible)
     {
@@ -2787,7 +2600,6 @@ void QtFindWindow::SetContentVisible(bool visible)
             if (!visible)
                 c->SetEnabled(false);
         }
-    // the window grown to its new least height (SetWindowPos to MinDlgH) unless minimized or maximized
     setMinimumSize(params_.minWindowWidth, params_.minWindowHeight);
     Layout();
 }
@@ -2801,7 +2613,6 @@ std::wstring QtFindWindow::String(std::uint32_t id) const
 
 void QtFindWindow::ShowLog()
 {
-    // OnShowLog: nothing while the log is empty; the dialog modal over the window
     if (log_.Count() == 0 || QtFindLogDialog::Template(catalog_) == nullptr)
         return;
     QtFindLogContext context;
@@ -2813,7 +2624,6 @@ void QtFindWindow::ShowLog()
             context_.focusFile(folder, name);
     };
     context.ignore = [this](const std::wstring& path) {
-        // FindIgnore.AddUnique(TRUE, path): on, once
         auto& list = IgnoreList();
         for (const sally::find::FindIgnoreEntry& entry : list)
             if (entry.path == path)
@@ -2822,7 +2632,7 @@ void QtFindWindow::ShowLog()
         entry.enabled = true;
         entry.path = path;
         list.push_back(entry);
-        if (context_.kept) // saved with the configuration
+        if (context_.kept)
         {
             context_.kept->ignoreKept = true;
             ++context_.kept->ignoreRevision;
@@ -2838,7 +2648,6 @@ std::vector<sally::find::FindIgnoreEntry>& QtFindWindow::IgnoreList()
     auto& list = context_.kept ? context_.kept->ignore : ignore_;
     if (!ignoreLoaded_)
     {
-        // the configuration's list, else the defaults (CFindIgnore's constructor: Reset)
         if (!(context_.kept && (context_.kept->ignoreKept || !context_.kept->ignore.empty())))
             list = sally::find::FindIgnoreDefaults();
         ignoreLoaded_ = true;
@@ -2848,7 +2657,6 @@ std::vector<sally::find::FindIgnoreEntry>& QtFindWindow::IgnoreList()
 
 void QtFindWindow::EditIgnoreList()
 {
-    // CM_FIND_IGNORE: Options > Ignore Directory List (CFindIgnoreDialog over the global list; OK takes it)
     if (QtFindIgnoreDialog::Template(catalog_) == nullptr)
         return;
     const std::uint64_t base = context_.kept ? context_.kept->ignoreRevision : 0;

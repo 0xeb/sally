@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "SessionChannel.h"
 #include "SftpFileSystem.h"
@@ -72,8 +73,6 @@ struct ConnectionCallbacks
 {
     std::function<AuthenticationAnswer(const AuthenticationPrompt&)> prompt;
     std::function<bool(const HostKeyQuestion&)> hostKey;
-    // Preferred frontend boundary. The worker keeps pumping SSH while the UI
-    // owns its copied question. A rejected promise cancels the pending prompt.
     std::function<std::future<AuthenticationAnswer>(AuthenticationPrompt)> promptAsync;
     std::function<std::future<bool>(HostKeyQuestion)> hostKeyAsync;
     std::function<void(const HostKeyQuestion&)> observedHostKey;
@@ -81,8 +80,6 @@ struct ConnectionCallbacks
     std::function<void(DiagnosticRecord)> diagnostic;
 };
 struct CommandResult { std::string output, errorOutput; int exitCode = -1; };
-// Port of TSecureShell's ownership and input boundary onto PuTTY's Seat API.
-// Construction, callbacks, operations and destruction belong to the engine thread.
 class SecureShell final : public SessionChannel
 {
 public:
@@ -98,10 +95,7 @@ public:
     std::string Identity() const override;
     std::string Digest(std::string_view) const override;
     void Close() noexcept override;
-    // Service all sessions on their owning engine thread while a queue pauses.
     static int Pump(unsigned milliseconds);
-    // On the owner thread, after all connections close. A fresh worker may
-    // initialize the backend after this returns successfully.
     static void Shutdown();
 private:
     void Start(const ConnectionOptions&, ConnectionCallbacks, const char* command);

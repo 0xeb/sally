@@ -12,10 +12,6 @@
 
 namespace sally::qt
 {
-// CDriveInfo (IDD_DRIVEINFO, "Drive Information"): the volume's name (editable), mount point, GUID path, serial
-// number, type, used and free space and capacity in both forms, the cluster figures, the file system's name, long
-// names and flags (common/DriveInfoTexts.h). OK with another name renames the volume ('setLabel': the error code,
-// 0 when it worked); a failure says "Unable to change drive label." and keeps the dialog open.
 class QtDriveInfoDialog final : public QtDialogHost
 {
 public:

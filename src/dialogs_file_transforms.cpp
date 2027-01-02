@@ -16,6 +16,7 @@
 #include "common/unicode/ComboSyncPolicy.h"
 #include "common/IEnvironment.h"
 #include "common/CreateDirectoryFlow.h"
+#include "common/EditNewFileName.h"
 #include "mainwnd.h"
 #include "plugins.h"
 #include "fileswnd.h"
@@ -637,6 +638,8 @@ bool CEditNewFileDialog::SaveCurrentNameAsDefault()
     }
     Configuration.EditNewFileDefault = value;
     Configuration.UseEditNewFileDefault = TRUE;
+    if (gRegistry != nullptr && SALAMANDER_ROOT_REG != NULL)
+        SalPersistEditNewFileDefault(*gRegistry, SALAMANDER_ROOT_REG, true, Configuration.EditNewFileDefault);
     return true;
 }
 
@@ -663,6 +666,7 @@ MENU_TEMPLATE_ITEM EditNewFileDialogMenu[] =
   {MNTT_PB, 0
   {MNTT_IT, IDS_EDITNEWFILE_SAVEASDEFAULT
   {MNTT_IT, IDS_EDITNEWFILE_REVERTDEFAULT
+  {MNTT_IT, IDS_EDITNEWFILE_DERIVEDDEFAULT
   {MNTT_PE, 0
 };
 */
@@ -673,20 +677,31 @@ MENU_TEMPLATE_ITEM EditNewFileDialogMenu[] =
             // built wide two lines above in the same menu, rendered correctly.
             std::wstring buffW = FormatStrW(LoadStrW(IDS_EDITNEWFILE_REVERTDEFAULT), LoadStrW(IDS_EDITNEWFILE_DEFAULTNAME));
             InsertMenuW(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_STRING, 2, buffW.c_str());
+            InsertMenuW(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_STRING, 3, LoadStrW(IDS_EDITNEWFILE_DERIVEDDEFAULT));
 
             TPMPARAMS tpmPar;
             tpmPar.cbSize = sizeof(tpmPar);
             GetWindowRect((HWND)lParam, &tpmPar.rcExclude);
             DWORD cmd = TrackPopupMenuEx(hMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON, tpmPar.rcExclude.right, tpmPar.rcExclude.top,
                                          HWindow, &tpmPar);
+            DestroyMenu(hMenu);
             if (cmd == 1)
             {
                 SaveCurrentNameAsDefault();
             }
-            if (cmd == 2)
+            else if (cmd == 2)
+            {
+                Configuration.EditNewFileDefault = LoadStrW(IDS_EDITNEWFILE_DEFAULTNAME);
+                Configuration.UseEditNewFileDefault = TRUE;
+                if (gRegistry != nullptr && SALAMANDER_ROOT_REG != NULL)
+                    SalPersistEditNewFileDefault(*gRegistry, SALAMANDER_ROOT_REG, true, Configuration.EditNewFileDefault);
+            }
+            else if (cmd == 3)
             {
                 Configuration.UseEditNewFileDefault = FALSE;
                 Configuration.EditNewFileDefault.clear();
+                if (gRegistry != nullptr && SALAMANDER_ROOT_REG != NULL)
+                    SalPersistEditNewFileDefault(*gRegistry, SALAMANDER_ROOT_REG, false, Configuration.EditNewFileDefault);
             }
             return 0;
         }

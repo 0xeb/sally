@@ -1,21 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The user menu's variables and runs, toolkit-neutral and for either path flavor (common/PathModel.h):
-// - the variables of the item's command, arguments and initial directory and of an external viewer's
-//   or editor's arguments (execute.cpp: CommandExpArrayW, UserMenuArgsExpArrayW,
-//   UserMenuArgsValidationArrayW, InitDirExpArrayW, ArgumentsExpArrayW and their values; the grammar
-//   is common/unicode/WideVariableExpansion.h's), ValidateUserMenuArguments;
-// - an item's run over the panel's items (CMainWindow::UserMenu, ExpandCommand2,
-//   CheckIfCanBeExecuted, GetNextFileFromPanel) and the values the CM_USERMENU_MIN..MAX command
-//   computes first (the lists of selected names, the panels' paths, the names to compare:
-//   CUserMenuAdvancedData);
-// - what "Execute through shell" writes: native's batch file lines, the POSIX shell script.
-// Native's Windows paths are the Windows flavor. POSIX paths ('/' separates, one root): $(Drive) is
-// empty, so $(Drive)$(Path) is the folder; the short (DOS) forms are the long ones (a POSIX system
-// has no short names, as a Windows volume without them gives the long name).
+#pragma once
 
 #include "PathModel.h"
 #include "UserMenuItems.h"
@@ -35,37 +22,31 @@ using sally::unicode::WideVarEntry;
 using sally::unicode::WideVarError;
 using sally::unicode::WideVarErrorKind;
 
-// USRMNUARGS_MAXLEN - 1: the longest list of selected names (and arguments field)
 constexpr std::size_t ArgumentsMaxLength = 32771;
 
-// What the variables read beside the item's file
 struct Environment
 {
     PathFlavor flavor = NativePathFlavor();
-    // GetShortPathW: a path's short (8.3) form; empty when it has none. Unset: the path itself.
     std::function<std::wstring(const std::wstring&)> shortPath;
-    // GetWindowsDirectory, GetSystemDirectory; false when the system has none. Unset: none.
     std::function<bool(std::wstring&)> windowsDirectory, systemDirectory;
-    std::wstring modulePath; // the program's own file (GetModuleFileName): $(SalDir) is its folder
+    std::wstring modulePath;
 };
 
-// CUserMenuAdvancedData: the values computed before the item runs (BuildAdvancedData)
 struct AdvancedData
 {
-    std::wstring listOfSelNames; // empty: none, or too long (listOfSelNamesIsEmpty says which)
+    std::wstring listOfSelNames;
     bool listOfSelNamesIsEmpty = true;
     std::wstring listOfSelFullNames;
     bool listOfSelFullNamesIsEmpty = true;
-    std::wstring fullPathLeft;  // with its separator; empty: not a disk folder
+    std::wstring fullPathLeft;
     std::wstring fullPathRight;
-    bool inactiveIsRight = true; // $(FullPathInactive) is the right panel's (the left one is active)
+    bool inactiveIsRight = true;
     std::wstring compareName1, compareName2;
     bool compareNamesAreDirs = false;
-    bool compareNamesReversed = false; // the names come from both panels, the first from the right one
+    bool compareNamesReversed = false;
     const std::wstring& FullPathInactive() const { return inactiveIsRight ? fullPathRight : fullPathLeft; }
 };
 
-// CUserMenuValidationData: which variables the arguments use
 struct Validation
 {
     bool usesListOfSelNames = false;
@@ -75,9 +56,6 @@ struct Validation
     bool usesFullPathInactive = false;
     bool mustHandleItemsAsGroup = false;
     bool mustHandleItemsOneByOne = false;
-    // 0 none, 1 file left/right, 2 file active/inactive, 3 directory left/right, 4 directory
-    // active/inactive, 5 several pairs, 6 file or directory left/right, 7 file or directory
-    // active/inactive
     int usedCompareType = 0;
     bool usedCompareLeftOrActive = false;
     bool usedCompareRightOrInactive = false;
@@ -87,7 +65,6 @@ namespace detail
 {
 inline wchar_t Separator(PathFlavor flavor) { return PathSeparator(flavor); }
 
-// GetRootPath: "C:\" for a drive's path, "\\server\share\" for a share's; POSIX "/"
 inline std::wstring RootPath(PathFlavor flavor, const std::wstring& path)
 {
     if (path.empty())
@@ -111,7 +88,6 @@ inline std::wstring RootPath(PathFlavor flavor, const std::wstring& path)
     return root;
 }
 
-// SalPathAppendW: 'name' after the path and one separator (a root's own kept on POSIX)
 inline void AppendName(PathFlavor flavor, std::wstring& path, const std::wstring& name)
 {
     const wchar_t sep = Separator(flavor);
@@ -126,15 +102,12 @@ inline void AppendName(PathFlavor flavor, std::wstring& path, const std::wstring
     }
 }
 
-// SalPathAddBackslashW
 inline void AddSeparator(PathFlavor flavor, std::wstring& path)
 {
     if (!path.empty() && path.back() != Separator(flavor))
         path += Separator(flavor);
 }
 
-// RemoveDoubleBackslahesFromPath: a variable's trailing separator and the user's one become one (a
-// Windows share's leading pair kept)
 inline void RemoveDoubleSeparators(PathFlavor flavor, std::wstring& text)
 {
     const size_t keep = flavor == PathFlavor::Windows ? 2 : 0;
@@ -154,7 +127,6 @@ inline void RemoveDoubleSeparators(PathFlavor flavor, std::wstring& text)
 inline std::wstring BadPath(PathFlavor flavor) { return std::wstring(1, Separator(flavor)); }
 inline std::wstring BadFolder(PathFlavor flavor) { return flavor == PathFlavor::Windows ? L"C:\\" : L"/"; }
 
-// ExecutePathValueW: the folder without its root ("\Work\"), with or without the trailing separator
 inline std::wstring PathValue(PathFlavor flavor, const std::wstring& name, bool trailing)
 {
     const wchar_t sep = Separator(flavor);
@@ -171,20 +143,18 @@ inline std::wstring PathValue(PathFlavor flavor, const std::wstring& name, bool 
     if (trailing)
         path.resize(slash + 1);
     else if (slash == 0)
-        path.resize(1); // the root keeps its separator
+        path.resize(1);
     else
         path.resize(slash);
     return path;
 }
 
-// ExecuteNameValueW: after the last separator
 inline std::wstring NameValue(PathFlavor flavor, const std::wstring& name)
 {
     const size_t slash = name.find_last_of(Separator(flavor));
     return slash == std::wstring::npos ? std::wstring() : name.substr(slash + 1);
 }
 
-// ExecuteFullNameValueW: the whole name; empty for a folder (ending with its separator)
 inline std::wstring FullNameValue(PathFlavor flavor, const std::wstring& name)
 {
     const size_t slash = name.find_last_of(Separator(flavor));
@@ -196,7 +166,7 @@ inline std::wstring NamePartValue(PathFlavor flavor, const std::wstring& name)
     std::wstring value = NameValue(flavor, name);
     const size_t dot = value.find_last_of(L'.');
     if (dot != std::wstring::npos)
-        value.resize(dot); // ".cvspass" is all extension, as Windows takes it
+        value.resize(dot);
     return value;
 }
 
@@ -207,7 +177,6 @@ inline std::wstring ExtPartValue(PathFlavor flavor, const std::wstring& name)
     return dot != std::wstring::npos ? value.substr(dot + 1) : std::wstring();
 }
 
-// ExecuteFullPathValueW: the folder with its root; a root keeps its separator
 inline std::wstring FullPathValue(PathFlavor flavor, const std::wstring& name, bool trailing)
 {
     std::wstring value(name);
@@ -222,7 +191,6 @@ inline std::wstring FullPathValue(PathFlavor flavor, const std::wstring& name, b
     return value;
 }
 
-// ExecuteExpDriveW: the root without its separator ("C:", "\\server\share"; POSIX empty)
 inline std::wstring DriveValue(PathFlavor flavor, const std::wstring& name)
 {
     std::wstring root = RootPath(flavor, name);
@@ -230,17 +198,16 @@ inline std::wstring DriveValue(PathFlavor flavor, const std::wstring& name)
         root.pop_back();
     return root;
 }
-} // namespace detail
+}
 
-// ExecuteWideExpData: one expansion's inputs
 struct ExpandData
 {
     const Environment* environment = nullptr;
-    std::wstring name;    // the item's full name (a folder's with its separator)
-    std::wstring dosName; // its short form
-    bool* fileNameUsed = nullptr; // set when a file variable was expanded
-    const AdvancedData* advanced = nullptr; // the user menu's own variables (else none)
-    std::wstring shortUnavailable; // a path whose short name was asked for and cannot be read
+    std::wstring name;
+    std::wstring dosName;
+    bool* fileNameUsed = nullptr;
+    const AdvancedData* advanced = nullptr;
+    std::wstring shortUnavailable;
 };
 
 namespace detail
@@ -253,7 +220,6 @@ inline ExpandData& Used(void* param)
         *d.fileNameUsed = true;
     return d;
 }
-// a DOS variable: without the item's short name the run is refused, never given an empty value or a drive's root
 inline ExpandData& UsedShort(void* param)
 {
     ExpandData& d = Used(param);
@@ -263,7 +229,6 @@ inline ExpandData& UsedShort(void* param)
 }
 inline PathFlavor Flavor(const ExpandData& d) { return d.environment != nullptr ? d.environment->flavor : NativePathFlavor(); }
 
-// ExecuteDirectoryValueW: the Windows or system folder, with or without its trailing separator
 inline std::wstring DirectoryValue(const ExpandData& d, bool windows, bool trailing)
 {
     std::wstring value;
@@ -281,7 +246,6 @@ inline std::wstring DirectoryValue(const ExpandData& d, bool windows, bool trail
     return value;
 }
 
-// ExecuteShortDirectoryValueW
 inline std::wstring ShortDirectoryValue(ExpandData& d, bool windows)
 {
     const std::wstring path = DirectoryValue(d, windows, false);
@@ -296,7 +260,6 @@ inline std::wstring ShortDirectoryValue(ExpandData& d, bool windows)
     return shortPath;
 }
 
-// ExecuteSalDirValueW: the program's folder
 inline std::wstring SalDirValue(const ExpandData& d, bool trailing)
 {
     const PathFlavor flavor = Flavor(d);
@@ -343,7 +306,6 @@ inline std::wstring CompareName2(void* p) { return Data(p).advanced->compareName
 inline std::wstring ListOfSelNames(void* p) { return Data(p).advanced->listOfSelNames; }
 inline std::wstring ListOfSelFullNames(void* p) { return Data(p).advanced->listOfSelFullNames; }
 
-// the validation table's: which variables are used
 inline Validation& V(void* p) { return *static_cast<Validation*>(p); }
 inline std::wstring Dummy(void*) { return std::wstring(); }
 inline std::wstring OneByOne(void* p) { V(p).mustHandleItemsOneByOne = true; return std::wstring(); }
@@ -357,7 +319,7 @@ inline void ComparePair(void* p, int type, bool first)
     if (v.usedCompareType == 0)
         v.usedCompareType = type;
     else if (v.usedCompareType != type)
-        v.usedCompareType = 5; // several pairs
+        v.usedCompareType = 5;
     (first ? v.usedCompareLeftOrActive : v.usedCompareRightOrInactive) = true;
 }
 inline std::wstring CompFileLeft(void* p) { ComparePair(p, 1, true); return std::wstring(); }
@@ -374,9 +336,8 @@ inline std::wstring CompActive(void* p) { ComparePair(p, 7, true); return std::w
 inline std::wstring CompInactive(void* p) { ComparePair(p, 7, false); return std::wstring(); }
 inline std::wstring ListNames(void* p) { V(p).mustHandleItemsAsGroup = true; V(p).usesListOfSelNames = true; return std::wstring(); }
 inline std::wstring ListFullNames(void* p) { V(p).mustHandleItemsAsGroup = true; V(p).usesListOfSelFullNames = true; return std::wstring(); }
-} // namespace detail
+}
 
-// UserMenuArgsExpArrayW: an item's arguments
 inline const WideVarEntry UserMenuArgumentVariables[] = {
     {L"Drive", detail::Drive}, {L"Path", detail::Path}, {L"Name", detail::Name},
     {L"DOSPath", detail::DOSPath}, {L"DOSName", detail::DOSName}, {L"FullName", detail::FullName},
@@ -394,7 +355,6 @@ inline const WideVarEntry UserMenuArgumentVariables[] = {
     {L"FileOrDirToCompareInactive", detail::CompareName2}, {L"ListOfSelectedNames", detail::ListOfSelNames},
     {L"ListOfSelectedFullNames", detail::ListOfSelFullNames}, {nullptr, nullptr}};
 
-// UserMenuArgsValidationArrayW: the same names, telling which are used (param: Validation)
 inline const WideVarEntry UserMenuValidationVariables[] = {
     {L"Drive", detail::Dummy}, {L"Path", detail::Dummy}, {L"DOSPath", detail::Dummy},
     {L"FullPath", detail::Dummy}, {L"WinDir", detail::Dummy}, {L"SysDir", detail::Dummy},
@@ -412,11 +372,9 @@ inline const WideVarEntry UserMenuValidationVariables[] = {
     {L"FileOrDirToCompareInactive", detail::CompInactive}, {L"ListOfSelectedNames", detail::ListNames},
     {L"ListOfSelectedFullNames", detail::ListFullNames}, {nullptr, nullptr}};
 
-// CommandExpArrayW: a command (the user menu's, an external viewer's or editor's)
 inline const WideVarEntry CommandVariables[] = {
     {L"WinDir", detail::WinDir}, {L"SysDir", detail::SysDir}, {L"SalDir", detail::SalDir}, {nullptr, nullptr}};
 
-// ArgumentsExpArrayW: an external viewer's or editor's arguments
 inline const WideVarEntry ArgumentVariables[] = {
     {L"Drive", detail::Drive}, {L"Path", detail::Path}, {L"Name", detail::Name},
     {L"DOSPath", detail::DOSPath}, {L"DOSName", detail::DOSName}, {L"FullName", detail::FullName},
@@ -425,17 +383,12 @@ inline const WideVarEntry ArgumentVariables[] = {
     {L"DOSSysDir", detail::DOSSysDir}, {L"NamePart", detail::NamePart}, {L"ExtPart", detail::ExtPart},
     {L"DOSNamePart", detail::DOSNamePart}, {L"DOSExtPart", detail::DOSExtPart}, {nullptr, nullptr}};
 
-// InitDirExpArrayW: an initial directory (the folders without their trailing separator)
 inline const WideVarEntry InitDirVariables[] = {
     {L"Drive", detail::Drive}, {L"Path", detail::Path2}, {L"FullPath", detail::FullPath2},
     {L"WinDir", detail::WinDir2}, {L"SysDir", detail::SysDir2}, {L"SalDir", detail::SalDir2}, {nullptr, nullptr}};
 
-// What a missing environment variable does: true goes on with it empty
 using EnvironmentMissing = std::function<bool(const WideVarError& error)>;
 
-// ExpandWideVarStringW: 'text' expanded with 'variables'. A missing $[NAME] goes on empty when
-// 'ignoreEnvironment', else asks 'missing' (none: stop); any other error stops. False with 'error'
-// (an environment variable's kind when it stopped there).
 inline bool ExpandText(const wchar_t* text, const WideVarEntry* variables, void* param, std::wstring& output,
                        bool ignoreEnvironment, const EnvironmentMissing& missing, WideVarError& error)
 {
@@ -471,15 +424,12 @@ inline bool ExpandText(const wchar_t* text, const WideVarEntry* variables, void*
                                                    (std::numeric_limits<size_t>::max)(), &error, environment);
 }
 
-// Whether an expansion error is said (an environment variable's stop was the user's answer)
 inline bool ErrorIsShown(const WideVarError& error)
 {
     return error.Kind != WideVarErrorKind::EnvironmentNotFound && error.Kind != WideVarErrorKind::EnvironmentTooLarge &&
            error.Kind != WideVarErrorKind::None && error.Kind != WideVarErrorKind::InvalidArguments;
 }
 
-// WideVarErrorResourceID: the message of an expansion error (its text takes error.Argument at %s for
-// the variable kinds)
 inline std::uint32_t ErrorTextId(WideVarErrorKind kind)
 {
     switch (kind)
@@ -498,9 +448,6 @@ inline std::uint32_t ErrorTextId(WideVarErrorKind kind)
     }
 }
 
-// WideVarErrorText (sally_strings_waitwindow.cpp:677-689): the message of an expansion error, its string loaded by
-// 'load' (an id -> the language's text); the argument goes in at the %s only for a variable not found and the two
-// environment kinds (FormatStrW there), every other kind's string as it is; nothing for a kind without a message
 template <class Load> std::wstring ErrorText(const WideVarError& error, Load load)
 {
     const std::uint32_t id = ErrorTextId(error.Kind);
@@ -517,7 +464,6 @@ template <class Load> std::wstring ErrorText(const WideVarError& error, Load loa
     return text;
 }
 
-// ExpandCommand: a command's variables, then its doubled separators made one
 inline bool ExpandCommandText(const Environment& environment, const std::wstring& command, std::wstring& output,
                               bool ignoreEnvironment, const EnvironmentMissing& missing, WideVarError& error)
 {
@@ -529,7 +475,6 @@ inline bool ExpandCommandText(const Environment& environment, const std::wstring
     return true;
 }
 
-// ExpandInitDir: an initial directory's variables for the item's file, then its doubled separators
 inline bool ExpandInitDirText(const Environment& environment, const std::wstring& name, const std::wstring& dosName,
                               const std::wstring& initDir, std::wstring& output, bool ignoreEnvironment,
                               const EnvironmentMissing& missing, WideVarError& error)
@@ -544,7 +489,6 @@ inline bool ExpandInitDirText(const Environment& environment, const std::wstring
     return true;
 }
 
-// ExpandUserMenuArguments
 inline bool ExpandArgumentsText(const Environment& environment, const std::wstring& name, const std::wstring& dosName,
                                 const std::wstring& arguments, std::wstring& output, bool* fileNameUsed,
                                 const AdvancedData* advanced, bool ignoreEnvironment, const EnvironmentMissing& missing,
@@ -560,7 +504,7 @@ inline bool ExpandArgumentsText(const Environment& environment, const std::wstri
     if (!ExpandText(arguments.c_str(), advanced != nullptr ? UserMenuArgumentVariables : ArgumentVariables, &data, expanded,
                     ignoreEnvironment, missing, error))
         return false;
-    if (!data.shortUnavailable.empty()) // IDS_EXECUTE_SHORTNAMEUNAVAILABLE
+    if (!data.shortUnavailable.empty())
     {
         if (shortUnavailable != nullptr)
             *shortUnavailable = data.shortUnavailable;
@@ -570,41 +514,39 @@ inline bool ExpandArgumentsText(const Environment& environment, const std::wstri
     return true;
 }
 
-// Why an item does not run (or stops), each with native's message
 enum class ProblemKind
 {
     None,
-    Syntax,             // the arguments' syntax (Error, the expansion's text); the arguments' error positions
-    Incompatible,       // IDS_INCOMPATIBLEARGS
-    CompareCollision,   // IDS_COMPAREARGSCOLISION
-    CompareNeedsBoth,   // IDS_COMPARENEEDSBOTHARGS
-    ListOfSelNames,     // User Menu Error: IDS_EMPTYLISTOFSELNAMES or IDS_TOOLONGLISTOFSELNAMES
-    ListOfSelFullNames, // IDS_EMPTYLISTOFSELFULLNAMES or IDS_TOOLONGLISTOFSELFULLNAMES
-    FullPathLeft,       // IDS_NOTDEFFULLPATHLEFT
-    FullPathRight,      // IDS_NOTDEFFULLPATHRIGHT
-    FullPathInactive,   // IDS_NOTDEFFULLPATHINACTIVE
-    Expansion,          // a run's expansion (Error, its text; nothing when the user stopped at a missing $[NAME])
-    TooLong,            // IDS_USRMNUTOOLONGCMDORARGS
-    ShortName,          // IDS_EXECUTE_SHORTNAMEUNAVAILABLE with the path (Problem::command)
-    Start,              // a run did not start (direct: IDS_EXECERROR with the command and the system's text)
+    Syntax,
+    Incompatible,
+    CompareCollision,
+    CompareNeedsBoth,
+    ListOfSelNames,
+    ListOfSelFullNames,
+    FullPathLeft,
+    FullPathRight,
+    FullPathInactive,
+    Expansion,
+    TooLong,
+    ShortName,
+    Start,
 };
 
 struct Problem
 {
     ProblemKind kind = ProblemKind::None;
-    WideVarError error;     // Syntax, Expansion
-    bool listEmpty = false; // ListOfSelNames, ListOfSelFullNames: empty (else too long)
-    std::uint32_t startError = 0; // Start
-    std::wstring command;   // Start: the command that did not start
+    WideVarError error;
+    bool listEmpty = false;
+    std::uint32_t startError = 0;
+    std::wstring command;
 };
 
-// The message a problem shows: its title and text ('shown' false: none)
 struct ProblemMessage
 {
     bool shown = false;
     std::uint32_t titleId = IDS_ERRORTITLE;
     std::uint32_t textId = 0;
-    std::wstring argument; // the expansion's variable name at the text's %s
+    std::wstring argument;
 };
 
 inline ProblemMessage MessageOf(const Problem& problem)
@@ -641,8 +583,6 @@ inline ProblemMessage MessageOf(const Problem& problem)
     return m;
 }
 
-// ValidateUserMenuArguments: the arguments' syntax, then the variables they use (incompatible kinds
-// and comparison pairs refused)
 inline Problem ValidateArguments(const std::wstring& arguments, Validation& validation)
 {
     validation = Validation();
@@ -673,9 +613,6 @@ inline Problem ValidateArguments(const std::wstring& arguments, Validation& vali
     return problem;
 }
 
-// CMainWindow::UserMenu's checks before any run: the arguments (ValidateUserMenuArguments), then the
-// values they use that are missing (the lists, the panels' paths). The comparison pairs come next
-// (CompareStep) when validation.usedCompareType is not 0.
 inline Problem CheckItem(const UserMenuItemValue& item, const AdvancedData& advanced, Validation& validation)
 {
     Problem problem = ValidateArguments(item.arguments, validation);
@@ -700,10 +637,6 @@ inline Problem CheckItem(const UserMenuItemValue& item, const AdvancedData& adva
     return problem;
 }
 
-// The comparison pair's names (UserMenu's switch over usedCompareType): whether files or directories
-// must be asked first (the file-or-directory pairs with no name at all: IDS_COMPAREFILESORDIRS), then,
-// with 'namesAreDirs' the answer, the names swapped or cleared, what is compared, and whether the
-// Choose Files to Compare dialog shows ('showNames': Configuration.CnfrmShowNamesToCompare)
 struct CompareStep
 {
     bool askFilesOrDirectories = false;
@@ -758,34 +691,25 @@ inline CompareStep ResolveCompare(const Validation& validation, AdvancedData& ad
     return step;
 }
 
-// CheckIfCanBeExecuted: the command line's limit (Windows 7 and later): 8191 through the shell, else
-// 32764, with the space between the command and its arguments
 inline bool CanBeExecuted(bool throughShell, size_t commandLength, size_t argumentsLength)
 {
     const size_t length = commandLength + argumentsLength + 1;
-    return throughShell ? length <= 8191 : length <= 32764; // ;! TODO hard-coded Windows limits (cmd.exe's, ShellExecuteEx's), applied on every platform
+    return throughShell ? length <= 8191 : length <= 32764;
 }
 
-// The items a run walks: GetNextFileFromPanel's are the panel's folder, then the selected items' names
-// in the panel's order, or (nothing selected) the caret's name, empty on ".." or in an empty panel;
-// the Find window's found items each have their own folder ('paths', when given)
 struct Files
 {
     std::wstring path;
     std::vector<std::wstring> names;
-    std::vector<std::wstring> paths; // each name's folder; empty: 'path' for all
+    std::vector<std::wstring> paths;
     const std::wstring& PathOf(size_t index) const { return index < paths.size() ? paths[index] : path; }
 };
 
-// One run: the expanded command, its arguments (through the shell: in 'command', after a space) and
-// the initial directory
 struct Run
 {
     std::wstring command, arguments, initDir;
 };
 
-// ExpandCommand2: a run's command, arguments and initial directory for the item 'longName' in 'path'
-// (empty 'path': the command alone). False with the problem.
 inline bool ExpandRun(const Environment& environment, const UserMenuItemValue& item, const std::wstring& path,
                       const std::wstring& longName, const AdvancedData* advanced, bool ignoreEnvironment,
                       const EnvironmentMissing& missing, Run& run, bool& fileNameUsed, Problem& problem)
@@ -823,7 +747,7 @@ inline bool ExpandRun(const Environment& environment, const UserMenuItemValue& i
     else
     {
         if (flavor == PathFlavor::Windows && fileName.length() == 2 && fileName[1] == L':')
-            fileName.push_back(L'\\'); // a drive's root
+            fileName.push_back(L'\\');
         dosName = shortOf(fileName);
         if (!dosName.empty())
             detail::AddSeparator(flavor, dosName);
@@ -854,22 +778,15 @@ inline bool ExpandRun(const Environment& environment, const UserMenuItemValue& i
     return true;
 }
 
-// What a run does: direct, start it (false with the system's error: the walk stops); through the
-// shell, add it to the script (false when it cannot be written)
 using StartRun = std::function<bool(const Run& run, std::uint32_t& error)>;
 
 struct Outcome
 {
     Problem problem;
-    std::vector<Run> runs;       // the runs started or written
-    bool clearSelection = false; // the walk went past the last item: the panel's selection cleared
+    std::vector<Run> runs;
+    bool clearSelection = false;
 };
 
-// CMainWindow::UserMenu's walk, after its checks and the names to compare: each item expanded
-// (the first run asks about a missing $[NAME] through 'missing', later ones take it empty), a run
-// for the first item and for each one whose arguments used a file variable or whose initial
-// directory changed, only the first with a group variable; direct runs lose the quotes around the
-// whole command. A problem stops the walk.
 inline Outcome WalkItems(const UserMenuItemValue& item, const Files& files, const AdvancedData& advanced,
                          const Validation& validation, const Environment& environment, const EnvironmentMissing& missing,
                          const StartRun& start)
@@ -881,7 +798,7 @@ inline Outcome WalkItems(const UserMenuItemValue& item, const Files& files, cons
     {
         if (index >= files.names.size())
         {
-            outcome.clearSelection = true; // GetNextFileFromPanel past the end: SetSel(FALSE, -1)
+            outcome.clearSelection = true;
             break;
         }
         prevInitDir = initDir;
@@ -915,13 +832,11 @@ inline Outcome WalkItems(const UserMenuItemValue& item, const Files& files, cons
         }
         firstRound = false;
         if (validation.mustHandleItemsAsGroup)
-            break; // one run for all the selected items
+            break;
     }
     return outcome;
 }
 
-// The environment variables the first run will ask about, in the order it asks (the command, the
-// arguments, the initial directory), up to the first error that stops it
 inline std::vector<WideVarError> FirstRunMissingEnvironment(const UserMenuItemValue& item, const Files& files,
                                                             const AdvancedData& advanced, const Environment& environment)
 {
@@ -938,8 +853,6 @@ inline std::vector<WideVarError> FirstRunMissingEnvironment(const UserMenuItemVa
     return asked;
 }
 
-// AppendUserMenuArgument: a name added to a list of names (a space between; quoted when it holds a
-// space); false when the list would pass 'maxLength'
 inline bool AppendListName(std::wstring& list, const std::wstring& name, size_t maxLength)
 {
     const bool quote = name.find(L' ') != std::wstring::npos;
@@ -988,27 +901,24 @@ inline AdvancedData FindSelectionData(const std::vector<commands::UserMenuFile>&
     return data;
 }
 
-// A panel as the CM_USERMENU_MIN..MAX command reads it: its folder and its rows in the panel's order
-// (directories first, ".." the first of them)
 struct PanelRow
 {
     std::wstring name;
     bool directory = false;
-    bool selected = false; // never ".."
+    bool selected = false;
 };
 
 struct PanelState
 {
-    bool disk = false; // a disk folder (else an archive or a plugin's file system)
+    bool disk = false;
     std::wstring path;
     std::vector<PanelRow> rows;
     int caret = 0;
-    bool upDir = false; // the first row is ".."
+    bool upDir = false;
 };
 
 namespace detail
 {
-// one of the lists (the names, or the full names) of the selected rows or of the caret's one
 inline void BuildList(const PanelState& panel, PathFlavor flavor, bool fullNames, std::wstring& list, bool& isEmpty)
 {
     list.clear();
@@ -1058,13 +968,8 @@ inline bool SameNameNoCase(const std::wstring& a, const std::wstring& b, PathFla
             return false;
     return true;
 }
-} // namespace detail
+}
 
-// The CM_USERMENU_MIN..MAX command's values (CUserMenuAdvancedData) from the active panel and the
-// other one: the lists of the selected names (or the caret's), the disk panels' paths with their
-// separator, the names to compare (two selected items of a kind; one selected and the caret's; the
-// selected or caret's item with the other panel's single selected one, else the item of its name
-// there). 'sameName' compares two names as the file system does (Windows: without case).
 inline AdvancedData BuildAdvancedData(const PanelState& active, const PanelState& inactive, bool activeIsLeft, PathFlavor flavor,
                                       const std::function<bool(const std::wstring&, const std::wstring&)>& sameName = {})
 {
@@ -1167,7 +1072,6 @@ inline AdvancedData BuildAdvancedData(const PanelState& active, const PanelState
     return data;
 }
 
-// GetNextFileFromPanel's items for the active panel
 inline Files PanelFiles(const PanelState& panel)
 {
     Files files;
@@ -1185,8 +1089,6 @@ inline Files PanelFiles(const PanelState& panel)
     return files;
 }
 
-// What "Execute through shell" writes for a run, native's batch file lines (before the OEM code
-// page): a drive's initial directory as "@C:" and "@cd "C:\dir"", then "call <command line>"
 inline std::vector<std::wstring> BatchLines(const Run& run)
 {
     std::vector<std::wstring> lines;
@@ -1199,7 +1101,6 @@ inline std::vector<std::wstring> BatchLines(const Run& run)
     return lines;
 }
 
-// A text for the POSIX shell inside single quotes ('\'' for a quote)
 inline std::wstring ShellQuote(const std::wstring& text)
 {
     std::wstring quoted = L"'";
@@ -1213,10 +1114,6 @@ inline std::wstring ShellQuote(const std::wstring& text)
     return quoted + L"'";
 }
 
-// The POSIX build's script for "Execute through shell" (run by /bin/sh): it removes itself, then for
-// each run goes to its initial directory and runs its command line as written (the shell's quoting,
-// as cmd's is the batch file's); with 'keepOpen' ("Open shell window" without "Close shell window")
-// the user's shell takes over at the end, so the terminal stays
 inline std::wstring ShellScript(const std::vector<Run>& runs, bool keepOpen)
 {
     std::wstring script = L"rm -f -- \"$0\"\n";
@@ -1230,4 +1127,4 @@ inline std::wstring ShellScript(const std::vector<Run>& runs, bool keepOpen)
         script += L"exec \"${SHELL:-/bin/sh}\"\n";
     return script;
 }
-} // namespace sally::usermenu
+}

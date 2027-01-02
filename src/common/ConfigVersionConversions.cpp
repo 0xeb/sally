@@ -9,7 +9,7 @@ namespace sally::config::versions
 
 int ColorScheme(unsigned version, int scheme)
 {
-    return version < 28 && scheme == 3 ? 4 : scheme; // DOS Navigator inserted at 3
+    return version < 28 && scheme == 3 ? 4 : scheme;
 }
 
 bool ShowGrepErrors(unsigned version, bool stored)
@@ -47,4 +47,4 @@ bool AddsEncryptedHighlighting(unsigned version)
     return version < 16;
 }
 
-} // namespace sally::config::versions
+}

@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 1997-2026 Simon Tatham and contributors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Compile the pinned pipe implementation unchanged, retaining join handles and
-// tracking each allocation until both its owner and worker have retired.
+
 #include "putty.h"
 
 typedef struct WinscpPipeOwner {
@@ -79,9 +78,6 @@ static void reap_pipe_threads(void)
         if (!owner->workers) {
             if (!owner->data) forget_pipe_owner(owner);
             else if (owner->retired) {
-                // EOF/error workers may return without the second ready
-                // notification expected by upstream's moribund handshake.
-                // Joining proves that no thread can touch this owner again.
                 handle_destroy((struct handle *)owner->data);
             }
         }
@@ -101,9 +97,6 @@ static HANDLE WINAPI start_pipe_thread(LPSECURITY_ATTRIBUTES security, SIZE_T st
         ++owner->workers; entry->owner = owner; entry->handle = thread;
         entry->next = pipe_threads; pipe_threads = entry;
     }
-    // Both pinned callers only close a non-null return value. This adapter
-    // owns the original handle instead, until joining the worker above.
-    // Avoid a second handle and its fallible duplication entirely.
     return NULL;
 }
 void handle_free(struct handle *handle)
@@ -111,7 +104,6 @@ void handle_free(struct handle *handle)
     WinscpPipeOwner *owner = find_pipe_owner(handle);
     owner->retired = true;
     if (!owner->workers) { handle_destroy(handle); return; }
-    // Suppress client callbacks before cancellation makes a read ready.
     retire_pipe_owner(handle);
     for (WinscpPipeThread *at = pipe_threads; at; at = at->next)
         if (at->owner == owner) CancelSynchronousIo(at->handle);

@@ -1,16 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Find Duplicate Files (CDuplicateCandidates, and the found items' order after it), toolkit-neutral:
-// the candidates (files only) sorted by name and/or size, the singles dropped; with content the MD5
-// sums decide (empty files all alike); each group alternately marked "different" (the list shades
-// every other group) and numbered. An item is read through FindItemName, FindItemPath, FindItemSize
-// (common/find/FindSort.h), FindItemDigest (its 16-byte MD5 sum), FindItemDifferent, FindItemGroup
-// and written through FindSetDifferent and FindSetGroup, found by argument-dependent lookup; names are
-// compared by the caller's comparison (native's RegSetStrICmpW for the candidates, CompareFindTextW for
-// the list). Native's Find thread and the Qt frontend group alike; the sums are each one's to read.
+#pragma once
 
 #include "FindSort.h"
 
@@ -19,7 +11,6 @@
 
 namespace sally::find
 {
-// what makes files the same (FIND_DUPLICATES_*): at least a name or a size; content only with the size
 enum FindDuplicatesFlags : unsigned
 {
     FindDuplicatesName = 0x00000001,
@@ -27,15 +18,13 @@ enum FindDuplicatesFlags : unsigned
     FindDuplicatesContent = 0x00000004,
 };
 
-constexpr int FindDigestSize = 16; // MD5_DIGEST_SIZE
+constexpr int FindDigestSize = 16;
 
 inline int FindItemDifferent(const FindFoundItem& item) { return item.different; }
 inline void FindSetDifferent(FindFoundItem& item, int different) { item.different = different; }
 inline std::uint64_t FindItemGroup(const FindFoundItem& item) { return item.group; }
 inline void FindSetGroup(FindFoundItem& item, std::uint64_t group) { item.group = group; }
 
-// CDuplicateCandidates::CompareFunc: by name, by size and the MD5 sum (empty files alike), by path last
-// (only for a clearer order)
 template <class Item, class CompareText>
 int FindDuplicateCompare(const Item& f1, const Item& f2, bool byName, bool bySize, bool byMD5, bool byPath,
                          const CompareText& compareText)
@@ -67,7 +56,6 @@ int FindDuplicateCompare(const Item& f1, const Item& f2, bool byName, bool bySiz
     }
     else
     {
-        // byName && !bySize
         res = compareText(FindItemName(f1), FindItemName(f2));
     }
     if (byPath && res == 0)
@@ -75,7 +63,6 @@ int FindDuplicateCompare(const Item& f1, const Item& f2, bool byName, bool bySiz
     return res;
 }
 
-// CDuplicateCandidates::QuickSort (with the path for a clearer order): the recursion on the smaller half
 template <class Array, class CompareText>
 void FindDuplicateQuickSort(Array& data, int left, int right, bool byName, bool bySize, bool byMD5,
                             const CompareText& compareText)
@@ -107,7 +94,7 @@ LABEL_QuickSort:
     {
         if (i < right)
         {
-            if (j - left < right - i) // both halves must be sorted: the smaller to the recursion, the other via "goto"
+            if (j - left < right - i)
             {
                 FindDuplicateQuickSort(data, left, j, byName, bySize, byMD5, compareText);
                 left = i;
@@ -136,8 +123,6 @@ LABEL_QuickSort:
     }
 }
 
-// RemoveSingleFiles: of 'count' sorted candidates, each one that has no equal is removed ('erase(i)':
-// the array shrinks behind it)
 template <class Array, class Erase, class CompareText>
 void FindDuplicateRemoveSingles(Array& data, int count, const Erase& erase, bool byName, bool bySize, bool byMD5,
                                 const CompareText& compareText)
@@ -157,16 +142,15 @@ void FindDuplicateRemoveSingles(Array& data, int count, const Erase& erase, bool
         else
         {
             if (lastIsSingle)
-                erase(lastDataIndex); // occurs only once
+                erase(lastDataIndex);
             lastDataIndex = i;
             lastIsSingle = true;
         }
     }
     if (lastIsSingle)
-        erase(lastDataIndex); // occurs only once
+        erase(lastDataIndex);
 }
 
-// SetDifferentFlag: the groups of equal candidates alternately 0 and 1
 template <class Array, class CompareText>
 void FindDuplicateSetDifferent(Array& data, int count, bool byName, bool bySize, bool byMD5, const CompareText& compareText)
 {
@@ -194,7 +178,6 @@ void FindDuplicateSetDifferent(Array& data, int count, bool byName, bool bySize,
     }
 }
 
-// SetGroupByDifferentFlag: the groups numbered 0, 1, 2, ... (a group: a run of the same mark)
 template <class Array>
 void FindDuplicateSetGroups(Array& data, int count)
 {
@@ -220,26 +203,21 @@ void FindDuplicateSetGroups(Array& data, int count)
     }
 }
 
-// CFoundFilesListView::CompareDuplicatesFunc: the duplicates listed by name (or by size), then size (or
-// name), then group, then path
 template <class Item, class CompareText>
 int FindDuplicateListCompare(const Item& f1, const Item& f2, bool byName, const CompareText& compareText)
 {
     int res;
     if (byName)
     {
-        // by name
         res = compareText(FindItemName(f1), FindItemName(f2));
         if (res == 0)
         {
-            // by size
             if (FindItemSize(f1) < FindItemSize(f2))
                 res = -1;
             else
             {
                 if (FindItemSize(f1) == FindItemSize(f2))
                 {
-                    // by group
                     if (FindItemGroup(f1) < FindItemGroup(f2))
                         res = -1;
                     else
@@ -257,18 +235,15 @@ int FindDuplicateListCompare(const Item& f1, const Item& f2, bool byName, const 
     }
     else
     {
-        // by size
         if (FindItemSize(f1) < FindItemSize(f2))
             res = -1;
         else
         {
             if (FindItemSize(f1) == FindItemSize(f2))
             {
-                // by name
                 res = compareText(FindItemName(f1), FindItemName(f2));
                 if (res == 0)
                 {
-                    // by group
                     if (FindItemGroup(f1) < FindItemGroup(f2))
                         res = -1;
                     else
@@ -289,7 +264,6 @@ int FindDuplicateListCompare(const Item& f1, const Item& f2, bool byName, const 
     return res;
 }
 
-// QuickSortDuplicates
 template <class Array, class CompareText>
 void FindDuplicateListQuickSort(Array& data, int left, int right, bool byName, const CompareText& compareText)
 {
@@ -349,7 +323,6 @@ LABEL_QuickSortDuplicates:
     }
 }
 
-// SetDifferentByGroup: after the duplicates' sort, the groups marked alternately again
 template <class Array>
 void FindDuplicateListSetDifferent(Array& data, int count)
 {
@@ -376,9 +349,6 @@ void FindDuplicateListSetDifferent(Array& data, int count)
     }
 }
 
-// SortItems after a duplicates search: Name and Size only when both were what made files the same,
-// Path and the times never; the duplicates' order then (by name when Name was the column), the groups
-// marked again. False: the column does not sort.
 template <class Array, class CompareText>
 bool FindSortDuplicates(Array& data, int count, int sortBy, unsigned flags, const CompareText& compareText)
 {
@@ -397,4 +367,4 @@ bool FindSortDuplicates(Array& data, int count, int sortBy, unsigned flags, cons
     }
     return true;
 }
-} // namespace sally::find
+}

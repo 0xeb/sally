@@ -85,17 +85,19 @@ void QtEditNewFileDialog::Command(std::uint32_t id)
     const QtDialogControl* button = Control(IDB_BROWSE);
     if (!openMenu_ || button == nullptr)
         return;
-    std::vector<QtMenuPopupRow> rows(2);
+    std::vector<QtMenuPopupRow> rows(3);
     rows[0].id = 1;
     rows[0].text = String(catalog_, IDS_EDITNEWFILE_SAVEASDEFAULT);
     rows[1].id = 2;
     rows[1].text = String(catalog_, IDS_EDITNEWFILE_REVERTDEFAULT);
     if (const size_t at = rows[1].text.find(L"%s"); at != std::wstring::npos)
         rows[1].text.replace(at, 2, String(catalog_, IDS_EDITNEWFILE_DEFAULTNAME));
+    rows[2].id = 3;
+    rows[2].text = String(catalog_, IDS_EDITNEWFILE_DERIVEDDEFAULT);
     const QRect global(mapToGlobal(button->Rect().topLeft()), button->Rect().size());
     QPointer<QtEditNewFileDialog> self(this);
     openMenu_(rows, global, [self](unsigned chosen) {
-        if (self == nullptr || (chosen != 1 && chosen != 2))
+        if (self == nullptr || (chosen != 1 && chosen != 2 && chosen != 3))
             return;
         std::wstring text;
         if (auto* combo = dynamic_cast<QtDialogCombo*>(self->Control(IDE_PATH)))

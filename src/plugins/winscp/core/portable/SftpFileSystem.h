@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "SessionChannel.h"
 #include "RemoteFiles.h"
@@ -31,8 +32,6 @@ struct SftpPathCodec {
 struct SftpCapabilities {
     bool rename = false, symbolicLinks = false, atomicReplace = false, ownerNames = false, subsecondTimes = false;
 };
-// Portable TSFTPFileSystem request/handle flow. The initial protocol surface is
-// Inherited SFTP versions 0 through 5, including advertised OpenSSH extensions.
 class SftpFileSystem
 {
 public:
@@ -51,7 +50,7 @@ public:
     };
     explicit SftpFileSystem(SessionChannel& channel) : channel_(channel) {}
     void Startup(const OperationContext& = {}, const SftpOptions& = {}, SftpPathCodec = {});
-    void Reset(); // only after the previous channel closed, before reconnecting
+    void Reset();
     unsigned Version() const noexcept { return version_; }
     bool Initialized() const noexcept { return initialized_; }
     std::uint64_t Generation() const noexcept { return generation_; }

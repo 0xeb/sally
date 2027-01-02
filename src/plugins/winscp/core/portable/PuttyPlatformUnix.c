@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 1997-2026 Simon Tatham and contributors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Upstream network/selection sources remain unchanged. Standalone frontends
-// exit instead of releasing their empty trees; a reloadable library owns them.
+
 #include "../../putty/upstream/unix/network.c"
 #include "../../putty/upstream/unix/uxsel.c"
 

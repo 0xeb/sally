@@ -3882,6 +3882,9 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                         // of plugin installation before first Salamander launch)
                         if (Plugins.ReadPluginsVer(MainWindow->HWindow, Configuration.ConfigVersion < THIS_CONFIG_VERSION))
                             saveNewConfig = TRUE; // new configuration must be saved (so this doesn't repeat on next launch)
+                        // Ensure a fresh profile defaults to ZIP (Plugin) rather than an external archiver,
+                        // and any profile whose preferred packer became invalid falls back cleanly.
+                        sally::packers::SelectPreferredPacker(PackerConfig.Entries(), currentCfgDoesNotExist != FALSE);
                         // load plugins that have load-on-start flag set
                         Plugins.HandleLoadOnStartFlag(MainWindow->HWindow);
                         // if we're starting for the first time with changed language, we'll load all plugins so

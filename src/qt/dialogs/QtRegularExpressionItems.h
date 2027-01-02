@@ -4,10 +4,6 @@
 
 #pragma once
 
-// RegularExpressionItems (execute.cpp:799-831; inherited from Open Salamander's execute.cpp): the regular expression pieces the viewer's Find dialog and the Find
-// window offer from the arrow beside their text (TrackExecuteMenu), one table for both
-// (interfaces/ui/menus/regular-expression-items)
-
 #include "lang/lang.rh"
 #include "texts.rh2"
 
@@ -18,9 +14,9 @@ namespace sally::qt
 {
 struct QtRegularExpressionItem
 {
-    const wchar_t* text; // the Keyword put in; nullptr: Help or a separator
-    std::uint32_t name;  // the row's string; 0: a separator
-    int back;            // EIF_CURSOR_1/2: the caret this many characters back after it
+    const wchar_t* text;
+    std::uint32_t name;
+    int back;
 };
 
 inline constexpr QtRegularExpressionItem RegularExpressionItems[] = {
@@ -38,7 +34,6 @@ inline constexpr QtRegularExpressionItem RegularExpressionItems[] = {
     {L"((\"[^\"]*\")|('[^']*'))", IDS_REGEXP_QUOTED_STRING, 0}, {nullptr, 0, 0},
     {nullptr, IDS_REGEXP_HELP, 0}};
 
-// the row id of item i (separators 0); the item of a chosen row id, nullptr for none
 constexpr unsigned RegularExpressionRowId(std::size_t i)
 {
     return RegularExpressionItems[i].name == 0 ? 0u : static_cast<unsigned>(i + 1);

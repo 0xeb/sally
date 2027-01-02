@@ -28,7 +28,6 @@ QtCompareArgsDialog::QtCompareArgsDialog(const CLanguageCatalog& catalog, bool c
       name2_(name2),
       showNames_(showNames)
 {
-    // WM_INITDIALOG: for folders the caption and the two labels say so
     if (!comparingFiles_)
     {
         setWindowTitle(QString::fromStdWString(String(IDS_USERMENUCOMPAREARGSTITLE)));
@@ -37,14 +36,12 @@ QtCompareArgsDialog::QtCompareArgsDialog(const CLanguageCatalog& catalog, bool c
         if (QtDialogControl* label = Control(IDT_UMC_NAME2))
             label->SetText(String(IDS_USERMENUCOMPAREARG2));
     }
-    // Transfer, ttDataToWindow: the names; the check box the reverse of CnfrmShowNamesToCompare
     if (QtDialogControl* box = Control(IDE_UMC_NAME1))
         box->SetText(name1_);
     if (QtDialogControl* box = Control(IDE_UMC_NAME2))
         box->SetText(name2_);
     if (auto* check = dynamic_cast<QtDialogCheck*>(Control(IDC_UMC_SHOWTHISDLG)))
         check->SetChecked(!showNames_);
-    // the "how to revert" link (CHyperLink, SetActionShowHint(IDS_UMCCONFIRMHOWTOREV))
     if (auto* link = dynamic_cast<QtDialogLink*>(Control(IDT_UMC_HOWTOREVERT)))
     {
         const std::wstring hint = String(IDS_UMCCONFIRMHOWTOREV);
@@ -66,8 +63,6 @@ void QtCompareArgsDialog::Command(std::uint32_t id)
 {
     if (id == IDB_UMC_BROWSENAME1 || id == IDB_UMC_BROWSENAME2)
     {
-        // BrowseCommand (a file that exists, "All files (*.*)") or GetTargetDirectoryW ("Choose Directory"),
-        // from the box's text; the name chosen into the box
         const std::uint32_t edit = id == IDB_UMC_BROWSENAME1 ? IDE_UMC_NAME1 : IDE_UMC_NAME2;
         QtDialogControl* box = Control(edit);
         if (box == nullptr || !context_.browse)
@@ -85,7 +80,6 @@ void QtCompareArgsDialog::Command(std::uint32_t id)
 
 bool QtCompareArgsDialog::Validate()
 {
-    // Validate: an empty name refused - the error, then that box (the first one first)
     for (std::uint32_t edit : {static_cast<std::uint32_t>(IDE_UMC_NAME1), static_cast<std::uint32_t>(IDE_UMC_NAME2)})
     {
         const QtDialogControl* box = Control(edit);
@@ -102,7 +96,6 @@ bool QtCompareArgsDialog::Validate()
 
 void QtCompareArgsDialog::TransferFromControls()
 {
-    // Transfer, ttDataFromWindow: the names; CnfrmShowNamesToCompare the check box's reverse
     if (const QtDialogControl* box = Control(IDE_UMC_NAME1))
         name1_ = box->Text();
     if (const QtDialogControl* box = Control(IDE_UMC_NAME2))

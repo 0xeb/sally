@@ -4,10 +4,6 @@
 
 #pragma once
 
-// Shared non-GUI SDK 109 plugin-host core contracts and helpers used by both native Sally
-// (plugins_ordering.cpp / plugins_registry_dispatch.cpp / plugins_fs_encapsulation.cpp)
-// and the Qt frontend (QtPluginHostSdk.cpp).
-
 #include "ImportedPluginsCheck.h"
 #include "PluginMenuModel.h"
 #include "PluginRecordsConfig.h"
@@ -25,7 +21,6 @@ namespace sally::plugins
         bool failed = false;
     };
 
-    // A failure does not prevent checking the remaining providers. Only new loads advance the bar.
     template <class Owner, class Resolve, class Loaded, class Test, class Begin, class Advance>
     TestAllResult TestInstalledPlugins(const std::vector<Owner>& owners, Resolve resolve, Loaded loaded,
                                        Test usable, Begin begin, Advance advance)
@@ -59,7 +54,6 @@ namespace sally::plugins
         return equal(directory, path.substr(0, directory.size())) ? path.substr(directory.size() + 1) : path;
     }
 
-    // In manual order only the newly installed suffix is sorted.
     inline size_t PluginSortStart(bool keepSorted, size_t firstNew)
     {
         return keepSorted ? 0 : firstNew;
@@ -105,4 +99,4 @@ inline bool MovePluginOrderEntry(std::vector<OrderEntry>& order, int index, int 
     return true;
 }
 
-} // namespace sally::plugins
+}

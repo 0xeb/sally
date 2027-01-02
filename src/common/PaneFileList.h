@@ -1,12 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Make File List's text, toolkit-neutral: native's MakeFileListExpArrayW (execute.cpp) over a panel's
-// items and CFilesWindow::MakeFileList's two passes (files_window_copy_move.cpp: the ":max" widths
-// measured first, then the Line expanded once per item, in the panel's order). The variables are
-// matched without case; a missing environment variable expands to nothing.
+#pragma once
 
 #include "PathDisplayUtils.h"
 #include "PathModel.h"
@@ -17,41 +13,38 @@
 #include <string>
 #include <vector>
 
-// The Line's default and the history's size (FILELIST_HISTORY_SIZE)
 inline const wchar_t* PaneFileListDefaultLine() { return L"$(FileName)$(CRLF)"; }
 constexpr int PaneFileListHistorySize = 15;
 
-// What Make File List keeps (File List History W, Make File List Destination, Name, Append)
 struct PaneFileListKept
 {
-    std::vector<std::wstring> history{PaneFileListDefaultLine()}; // the first is the current Line
-    int destination = 0; // 0 clipboard, 1 the internal viewer, 2 a file
+    std::vector<std::wstring> history{PaneFileListDefaultLine()};
+    int destination = 0;
     std::wstring fileName;
     bool append = false;
 };
 
-// One listed item (a CFileData as the expansion reads it)
 struct PaneFileListItem
 {
     std::wstring name;
     bool dir = false;
     std::uint64_t size = 0;
-    bool sizeValid = false; // a folder's size calculated
-    std::uint64_t lastWrite = 0; // FILETIME ticks, UTC
+    bool sizeValid = false;
+    std::uint64_t lastWrite = 0;
     std::uint32_t attributes = 0;
-    std::wstring dosName; // empty: none (the name itself)
+    std::wstring dosName;
 };
 
 struct PaneFileListContext
 {
     PathFlavor flavor = PathFlavor::Windows;
-    std::wstring panelPath; // GetPathW
-    std::wstring dosPanelPath; // GetShortPathW of it (empty: the same)
-    int fileNameFormat = 4;  // Configuration.FileNameFormat
-    std::wstring dirText;     // IDS_DIRCOLUMN
-    std::wstring invalidText; // IDS_INVALID_DATEORTIME
-    std::function<bool(std::uint64_t, SYSTEMTIME&)> toLocal; // FileTimeToLocalFileTime + FileTimeToSystemTime
-    std::function<std::wstring(const SYSTEMTIME&)> date, time; // the user's short date and time
+    std::wstring panelPath;
+    std::wstring dosPanelPath;
+    int fileNameFormat = 4;
+    std::wstring dirText;
+    std::wstring invalidText;
+    std::function<bool(std::uint64_t, SYSTEMTIME&)> toLocal;
+    std::function<std::wstring(const SYSTEMTIME&)> date, time;
 };
 
 namespace pane_file_list_detail
@@ -61,7 +54,6 @@ inline std::wstring Root(const PaneFileListContext& c, const std::wstring& path)
     return path.substr(0, PathRootLength(c.flavor, path));
 }
 
-// MFLFileDataPathW: the path after its root's last separator, with a trailing separator
 inline std::wstring PathPart(const PaneFileListContext& c, const std::wstring& path)
 {
     std::size_t rootLength = PathRootLength(c.flavor, path);
@@ -78,7 +70,6 @@ inline std::size_t ExtensionOffset(const PaneFileListItem& item)
     return sally::unicode::ExtensionOffsetAfterDotW(item.name, item.dir);
 }
 
-// The variable's value; false: no such variable
 inline bool Value(const std::wstring& name, const PaneFileListItem& item, const PaneFileListContext& c, std::wstring& value)
 {
     auto is = [&name](const wchar_t* v) { return sally::unicode::SegmentEqualsNoCase(name.c_str(), static_cast<int>(name.size()), v); };
@@ -90,7 +81,7 @@ inline bool Value(const std::wstring& name, const PaneFileListItem& item, const 
         value = sally::unicode::FileNamePartFromExtensionOffsetW(formatted(), ExtensionOffset(item));
     else if (is(L"FileExtension"))
         value = sally::unicode::FileExtensionFromExtensionOffsetW(formatted(), ExtensionOffset(item));
-    else if (is(L"FileSize")) // FileDataExpFileSizeNoSpacesW
+    else if (is(L"FileSize"))
         value = !item.dir || item.sizeValid ? std::to_wstring(item.size) : c.dirText;
     else if (is(L"FileDate"))
     {
@@ -138,7 +129,6 @@ inline bool Value(const std::wstring& name, const PaneFileListItem& item, const 
     return true;
 }
 
-// ExpandMakeFileListW: one item (validateOnly: ValidateMakeFileList, no item)
 inline bool Expand(const std::wstring& line, const PaneFileListItem* item, const PaneFileListContext& c, std::wstring* out,
                    bool detectMax, int* maxWidths, int maxCount, sally::unicode::WideVarError* error)
 {
@@ -169,14 +159,11 @@ inline bool Expand(const std::wstring& line, const PaneFileListItem* item, const
 }
 }
 
-// ValidateMakeFileList: the Line's syntax ('error' the kind and the faulty part)
 inline bool PaneFileListValidate(const std::wstring& line, sally::unicode::WideVarError& error)
 {
     return pane_file_list_detail::Expand(line, nullptr, PaneFileListContext(), nullptr, false, nullptr, 0, &error);
 }
 
-// CFilesWindow::MakeFileList's text: the ":max" widths measured over every item (at most 100), then
-// the Line once per item, in order
 inline bool PaneFileListText(const std::wstring& line, const std::vector<PaneFileListItem>& items, const PaneFileListContext& c,
                              std::wstring& text, sally::unicode::WideVarError& error)
 {

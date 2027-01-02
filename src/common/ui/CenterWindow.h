@@ -1,19 +1,14 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Where a window lands centred on another, toolkit-neutral: native's MultiMonCenterWindowByRect
-// arithmetic (integer halves, then kept inside the work area), which native and the Qt dialogs
-// share.
+#pragma once
 
 struct CenterRect
 {
     int left = 0, top = 0, right = 0, bottom = 0;
 };
 
-// Where a window of this size lands centred on 'by', kept inside 'clip' (the work area): a window
-// larger than the work area shows its left and top part (MultiMonCenterWindowByRect)
 inline CenterRect CenterRectInClip(int width, int height, const CenterRect& clip,
                                    const CenterRect& by)
 {

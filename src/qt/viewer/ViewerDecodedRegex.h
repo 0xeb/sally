@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// The internal viewer's regular-expression search in decoded text, a step at a time (CViewerWindow::FindDecodedRegex):
-// UTF-8 and UTF-16 lines given to the byte engine as UTF-8, a match mapped back to the file's bytes of whole
-// characters. The engine is prepared by the caller: FoldEncoding::Utf8, the pattern in UTF-8, searching forward.
+#pragma once
 
 #include "common/ViewerSearch.h"
 #include "common/ViewerTextLayout.h"
@@ -20,18 +17,17 @@ namespace sally::viewer
 {
 enum class DecodedRegexStep
 {
-    More, // call again
+    More,
     Found,
     NotFound,
-    EmptyMatch,  // the expression matches an empty string
-    EngineError, // the engine's GetLastErrorText
-    TextError,   // 'error': the line could not be converted
+    EmptyMatch,
+    EngineError,
+    TextError,
     ReadError,
 };
 
 namespace decoded_regex_detail
 {
-// The text as units (bytes, or UTF-16 units) for the line-end helpers, which look at the control characters only
 struct Units
 {
     const CodePageText& text;
@@ -55,7 +51,6 @@ struct Units
     std::int64_t Offset(std::int64_t index) const { return start + index * width; }
 };
 
-// The start of the character 'offset' falls into: a window's start may cut one
 inline std::int64_t CharacterStart(const Units& units, std::int64_t offset)
 {
     std::int64_t index = (std::max<std::int64_t>)(0, units.Index(offset));
@@ -66,11 +61,8 @@ inline std::int64_t CharacterStart(const Units& units, std::int64_t offset)
         index--;
     return units.Offset(index);
 }
-} // namespace decoded_regex_detail
+}
 
-// From 'findOffset': forward the first match starting there or later, backward the last one ending there or earlier
-// (the engine never runs backwards over UTF-8). 'findOffset' moves over the lines without a match; on Found it is
-// the match's far side, 'matchStart' and 'matchEnd' the match.
 inline DecodedRegexStep FindDecodedRegexStep(const CodePageText& text, CRegularExpression& regexp, bool forward, bool wholeWords,
                                              std::int64_t& findOffset, std::int64_t& matchStart, std::int64_t& matchEnd, DWORD& error,
                                              std::int64_t budget = FindStepBytes)
@@ -83,7 +75,7 @@ inline DecodedRegexStep FindDecodedRegexStep(const CodePageText& text, CRegularE
     std::int64_t read = 0;
     while (forward ? cursor < size : cursor > first)
     {
-        std::int64_t lineBegin = 0, lineEnd = 0, after = 0; // units
+        std::int64_t lineBegin = 0, lineEnd = 0, after = 0;
         const std::int64_t at = units.Index(cursor);
         bool ended;
         if (forward)
@@ -94,7 +86,6 @@ inline DecodedRegexStep FindDecodedRegexStep(const CodePageText& text, CRegularE
             ended = FindNextLineEnd(units, units.Count(), lineBegin, limit, eol, lineEnd, after);
             if (!ended && limit < units.Count() && limit - at < 4)
             {
-                // the window before left a character's part: go on from it, not over the same window again
                 lineBegin = at;
                 limit = (std::min)(units.Count(), lineBegin + longest);
                 ended = FindNextLineEnd(units, units.Count(), lineBegin, limit, eol, lineEnd, after);
@@ -147,7 +138,7 @@ inline DecodedRegexStep FindDecodedRegexStep(const CodePageText& text, CRegularE
                     if (forward)
                         break;
                 }
-                from = hit + 1; // overlapping candidates too; always further
+                from = hit + 1;
             }
             if (found)
             {
@@ -164,4 +155,4 @@ inline DecodedRegexStep FindDecodedRegexStep(const CodePageText& text, CRegularE
     }
     return DecodedRegexStep::NotFound;
 }
-} // namespace sally::viewer
+}

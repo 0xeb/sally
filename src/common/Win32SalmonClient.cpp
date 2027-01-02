@@ -38,7 +38,6 @@ HANDLE OpenBugReporterRegistryMutex()
     secAttr.lpSecurityDescriptor = &secDesc;
     InitializeSecurityDescriptor(secAttr.lpSecurityDescriptor, SECURITY_DESCRIPTOR_REVISION);
     SetSecurityDescriptorDacl(secAttr.lpSecurityDescriptor, TRUE, nullptr, FALSE);
-    // the mutex will be truly global so concurrent startups across sessions serialize UID writes.
     const wchar_t* mutexName = BugReporterRegistryMutexName();
     HANDLE hMutex = CreateMutexW(&secAttr, FALSE, mutexName);
     if (hMutex == nullptr)
@@ -195,13 +194,10 @@ std::string ModuleLocationForAddress(void* address)
                   static_cast<unsigned long long>(offset));
     return formatted;
 }
-} // namespace
+}
 
 Win32SalmonClient& Win32SalmonClient::Instance()
 {
-    // Native Sally's custom /ENTRY:MyEntryPoint calls SalmonInit() before
-    // WinMainCRTStartup() initializes the CRT onexit/atexit table; avoid
-    // registering a dynamic atexit destructor here.
     alignas(Win32SalmonClient) static unsigned char storage[sizeof(Win32SalmonClient)];
     static Win32SalmonClient* client = nullptr;
     if (client == nullptr)
@@ -290,7 +286,6 @@ bool Win32SalmonClient::Init(const wchar_t* initialSlgName, bool installExceptio
 
     LoadOrCreateBugReportUID(sharedMemory_->UID);
 
-    // Start utils\salmon.exe beside this executable with our directory on PATH.
     std::wstring exePath;
     if (GetCurrentExePath(exePath))
     {
@@ -602,4 +597,4 @@ LONG WINAPI Win32SalmonClient::TopLevelExceptionFilter(EXCEPTION_POINTERS* excep
     TerminateProcess(GetCurrentProcess(), code);
     return EXCEPTION_EXECUTE_HANDLER;
 }
-} // namespace sally::salmon
+}

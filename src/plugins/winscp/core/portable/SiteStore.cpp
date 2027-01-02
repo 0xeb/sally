@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "SiteStore.h"
 #include <set>
 #include <limits>
@@ -118,7 +119,7 @@ std::vector<SavedSite> DecodeSites(const std::vector<std::uint8_t>& bytes)
         if (version >= 3) {
             site.connection.sftp.maximumVersion = packet.GetCardinal(); site.connection.sftp.signedLegacyTimes = Flag(packet);
             site.connection.sftp.symlinkOrder = static_cast<SymlinkOrder>(packet.GetByte());
-        } else site.connection.sftp.maximumVersion = 3; // retain the previous port's actual wire limit
+        } else site.connection.sftp.maximumVersion = 3;
         if (version >= 4) site.connection.sftp.filenameEncoding = packet.GetString();
         if (version >= 5) site.kind = static_cast<SiteKind>(packet.GetByte());
         if (version >= 6) {
@@ -172,9 +173,6 @@ unsigned SaveSites(SiteStorage& storage, const std::vector<SavedSite>& sites, un
 {
     if (previousSlot > 1) throw std::invalid_argument("Saved session snapshot slot is invalid");
     const auto bytes = EncodeSites(sites); const auto next = 1-previousSlot;
-    // A recovered slot may not be the marker's currently selected slot. Select
-    // that known-good snapshot before reusing the other slot, so a failed final
-    // activation cannot expose the newly staged record as already committed.
     if (storage.ActiveSlot() != std::optional<unsigned>(previousSlot)) {
         if (const auto previous = storage.ReadSlot(previousSlot)) { DecodeSites(*previous); storage.Activate(previousSlot); }
     }

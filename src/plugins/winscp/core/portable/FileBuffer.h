@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2000-2023 Martin Prikryl
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -8,8 +9,6 @@
 #include <vector>
 
 namespace winscp {
-// Standard C++ storage for the transfer engine's TFileBuffer operations.
-// Streams are borrowed. The cursor advances only by successfully transferred bytes.
 class FileBuffer
 {
 public:

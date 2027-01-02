@@ -1,43 +1,38 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// What CSalamanderSafeFileAbstract::SafeFileCreate does about a target that is already there (safefile.cpp), without
-// its windows: which question is asked, what the plugin's silent mask and the confirmation settings answer by
-// themselves, and what an answer means. The questions come back through 'Ask'; the plugin SDK's DIALOG_*, BUTTONS_*
-// and SILENT_* values are the caller's (include spl_gen.h and spl_file.h first).
+#pragma once
 
 namespace sally::safe_file
 {
 struct ExistingTarget
 {
     DWORD Attributes = 0;
-    bool WantsFolder = false;            // isDir
+    bool WantsFolder = false;
     bool AllowSkip = false;
-    bool HasSource = false;              // the source's name given: the settings below count
-    bool ConfirmOverwrite = true;        // Configuration.CnfrmFileOver
-    bool ConfirmHiddenOverwrite = true;  // Configuration.CnfrmSHFileOver
+    bool HasSource = false;
+    bool ConfirmOverwrite = true;
+    bool ConfirmHiddenOverwrite = true;
 };
 
 enum class ExistingQuestion
 {
-    FolderInTheWay,  // a file is wanted (Retry, Skip, Skip All, Cancel; without Skip: Retry, Cancel)
-    FileInTheWay,    // a folder is wanted (the same buttons)
-    Overwrite,       // Yes, All, Skip, Skip All, Cancel; without Skip: Yes, No, Cancel
-    OverwriteHidden, // the same; without Skip: Yes, All, Cancel
+    FolderInTheWay,
+    FileInTheWay,
+    Overwrite,
+    OverwriteHidden,
 };
 
 enum class ExistingOutcome
 {
-    UseFolder, // the folder is there, as wanted
-    Overwrite, // the file may go; 'clearAttributes' first when it is hidden, system or read-only
-    LookAgain, // Retry: the target may have changed
+    UseFolder,
+    Overwrite,
+    LookAgain,
     Skipped,
-    Refused,   // Cancel, No, or the question could not be shown
+    Refused,
 };
 
-// 'ask(question, buttons)' returns a DIALOG_* value
 template <class Ask>
 ExistingOutcome ResolveExistingTarget(const ExistingTarget& target, DWORD* silentMask, bool& clearAttributes, Ask ask)
 {
@@ -101,4 +96,4 @@ ExistingOutcome ResolveExistingTarget(const ExistingTarget& target, DWORD* silen
     clearAttributes = true;
     return ExistingOutcome::Overwrite;
 }
-} // namespace sally::safe_file
+}

@@ -1,18 +1,8 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// Creating a directory from a typed name, toolkit-neutral: the steps behind native's Create
-// Directory dialog (common/CreateDirectoryFlow.cpp, which is these functions' Windows flavor),
-// shared with the Qt panes. The typed text is normalized and made full (common/PathFullName.h), its
-// parent found, the missing folders up to the parent created, the leaf's name checked; creating the
-// leaf, the questions and the messages are the caller's.
-//
-// A Windows path: '/' read as '\', doubled '\' collapsed (a "\\" or "\\?\" prefix kept), the leaf's
-// leading spaces and trailing spaces and dots trimmed (Explorer's rule); a folder or leaf starting
-// with white space or ending with it or a dot is refused. A POSIX path: doubled '/' collapsed, names
-// as typed.
+#pragma once
 
 #include "IFileSystem.h"
 #include "PathFullName.h"
@@ -25,7 +15,7 @@ struct NewDirectoryPlan
 {
     std::wstring fullPath;
     std::wstring parentPath;
-    std::wstring nextFocus; // the row to focus once created: the typed single name, else the leaf
+    std::wstring nextFocus;
 };
 
 struct NewDirectoryFailure
@@ -42,14 +32,12 @@ struct NewDirectoryFailure
     int errorTextId = 0;
 };
 
-// NormalizeManualCreateInputW
 inline void NewDirectoryNormalize(PathFlavor flavor, std::wstring& input)
 {
     const wchar_t sep = PathSeparator(flavor);
     for (wchar_t& ch : input)
         if (ch == L'/')
             ch = sep;
-    // RemoveDoubleBackslashesW: one separator of each run (a Windows "\\" or "\\?\" prefix kept)
     std::size_t write = 0, read = 0;
     if (flavor == PathFlavor::Windows && input.length() >= 2 && input[0] == L'\\' && input[1] == L'\\')
     {
@@ -67,9 +55,6 @@ inline void NewDirectoryNormalize(PathFlavor flavor, std::wstring& input)
     input.resize(write);
     if (flavor == PathFlavor::Posix)
         return;
-    // MakeValidFileNameComponentW on the leaf, in place as native's: leading spaces, then trailing
-    // spaces and dots removed by moving the text and writing a NUL - the string keeps its length
-    // (PathFullName ends it at the NUL)
     wchar_t* const text = input.data();
     wchar_t* leaf = std::wcsrchr(text, L'\\');
     leaf = leaf != nullptr ? leaf + 1 : text;
@@ -84,8 +69,6 @@ inline void NewDirectoryNormalize(PathFlavor flavor, std::wstring& input)
     *n = 0;
 }
 
-// CutDirectoryW: 'path' cut to its parent ("C:\dir" -> "C:\", "C:\a\b" -> "C:\a", "/a" -> "/",
-// "/a/b" -> "/a"); false at a root or for a single name
 inline bool NewDirectoryCutParent(PathFlavor flavor, std::wstring& path)
 {
     if (path.empty())
@@ -95,8 +78,8 @@ inline bool NewDirectoryCutParent(PathFlavor flavor, std::wstring& path)
     if (path[len - 1] == sep)
         len--;
     if (len == 0 && flavor == PathFlavor::Posix)
-        return false; // "/"
-    const std::size_t last = path.rfind(sep, len - 1); // Windows "\": from the end (native's npos)
+        return false;
+    const std::size_t last = path.rfind(sep, len - 1);
     if (last == std::wstring::npos)
         return false;
     if (flavor == PathFlavor::Posix)
@@ -105,21 +88,20 @@ inline bool NewDirectoryCutParent(PathFlavor flavor, std::wstring& path)
         return true;
     }
     const std::size_t prev = last > 0 ? path.rfind(L'\\', last - 1) : std::wstring::npos;
-    if (prev == std::wstring::npos) // "C:\somedir" -> "C:\"
+    if (prev == std::wstring::npos)
     {
         path.resize(last + 1);
         return true;
     }
     if (path.length() >= 2 && path[0] == L'\\' && path[1] == L'\\' && prev <= 2)
-        return false; // a UNC root
+        return false;
     path.resize(last);
     return true;
 }
 
-// GetRootPath: "C:\", "\\server\share\", "/"
 inline std::wstring NewDirectoryRoot(PathFlavor flavor, const std::wstring& held)
 {
-    const std::wstring path = held.c_str(); // up to a NUL, as native's C string
+    const std::wstring path = held.c_str();
     if (path.empty())
         return std::wstring();
     if (flavor == PathFlavor::Posix)
@@ -128,11 +110,11 @@ inline std::wstring NewDirectoryRoot(PathFlavor flavor, const std::wstring& held
     {
         std::size_t s = 2;
         while (s < path.length() && path[s] != L'\\')
-            s++; // the server
+            s++;
         if (s < path.length())
             s++;
         while (s < path.length() && path[s] != L'\\')
-            s++; // the share
+            s++;
         return path.substr(0, s) + L'\\';
     }
     std::wstring root;
@@ -142,8 +124,6 @@ inline std::wstring NewDirectoryRoot(PathFlavor flavor, const std::wstring& held
     return root;
 }
 
-// PrepareCreateDirectoryTargetW: the typed text normalized and made full from 'currentDir', its
-// parent, the row to focus; false with 'failure' (kResolve) when it names no creatable path
 inline bool NewDirectoryPrepare(PathFlavor flavor, const std::wstring& input, const wchar_t* currentDir,
                                 NewDirectoryPlan& plan, NewDirectoryFailure* failure,
                                 const std::function<std::wstring(wchar_t)>& defaultDirForDrive)
@@ -184,28 +164,23 @@ inline bool NewDirectoryPrepare(PathFlavor flavor, const std::wstring& input, co
         plan.nextFocus = nextFocus;
     else
     {
-        const std::wstring name = normalized.c_str(); // GetFileNameW
+        const std::wstring name = normalized.c_str();
         const std::size_t slash = name.rfind(PathSeparator(flavor));
         plan.nextFocus = slash == std::wstring::npos ? name : name.substr(slash + 1);
     }
     return true;
 }
 
-// IsManualCreateLeafInvalidW: a Windows leaf starting with white space or ending with it or a dot
-// (POSIX: any name)
 inline bool NewDirectoryLeafInvalid(PathFlavor flavor, const std::wstring& path)
 {
     if (flavor == PathFlavor::Posix)
         return false;
-    const std::wstring name = path.c_str(); // up to a NUL, as native's C string
+    const std::wstring name = path.c_str();
     const std::size_t slash = name.rfind(L'\\');
     const std::wstring leaf = slash == std::wstring::npos ? name : name.substr(slash + 1);
     return !leaf.empty() && (leaf.front() <= L' ' || leaf.back() <= L' ' || leaf.back() == L'.');
 }
 
-// EnsureDirectoryTreeExistsW: every missing folder of 'dirPath' created, from the deepest existing
-// one down; 'firstCreatedDir' the first created (empty when none was); a 'manualCreate' (typed)
-// Windows name starting with white space, or any Windows name ending with it or a dot, refused
 inline bool NewDirectoryEnsureTree(PathFlavor flavor, IFileSystem& fileSystem, const std::wstring& dirPath,
                                    bool manualCreate, std::wstring* firstCreatedDir, NewDirectoryFailure* failure)
 {
@@ -252,7 +227,7 @@ inline bool NewDirectoryEnsureTree(PathFlavor flavor, IFileSystem& fileSystem, c
         return fail(existingPath, ERROR_ALREADY_EXISTS, 0);
 
     std::wstring current = existingPath;
-    if (!current.empty() && current.back() != sep) // SalPathAddBackslashW
+    if (!current.empty() && current.back() != sep)
         current += sep;
     std::size_t tail = existingPath.size();
     if (tail < dirPath.size() && dirPath[tail] == sep)

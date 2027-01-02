@@ -1,38 +1,28 @@
 // SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// A thumbnail made from a plugin's rows (CSalamanderThumbnailMaker's work, UI-free): the picture's size
-// and flags (SetParameters), its rows of 32-bit pixels (GetBuffer, ProcessBuffer: top-down, or bottom-up
-// when mirrored vertically), shrunk to fit the thumbnail's square keeping the proportions (ThumbnailShrink:
-// each new pixel the weighted average of the pixels it covers), then mirrored or turned as the flags ask.
-// Native's icon reader and the Qt frontends share it; each makes its own bitmap from the result. A pixel is
-// a DWORD as a 32-bit DIB lays it out; the shrink treats its three low bytes alike.
+#pragma once
 
 #include <cstdint>
 #include <algorithm>
 #include <cstring>
 #include <vector>
 
-// spl_thum.h's flags
-constexpr std::uint32_t ThumbnailMirrorHor = 1;   // SSTHUMB_MIRROR_HOR
-constexpr std::uint32_t ThumbnailMirrorVert = 2;  // SSTHUMB_MIRROR_VERT
-constexpr std::uint32_t ThumbnailRotate90CW = 4;  // SSTHUMB_ROTATE_90CW
-constexpr std::uint32_t ThumbnailOnlyPreview = 8; // SSTHUMB_ONLY_PREVIEW
+constexpr std::uint32_t ThumbnailMirrorHor = 1;
+constexpr std::uint32_t ThumbnailMirrorVert = 2;
+constexpr std::uint32_t ThumbnailRotate90CW = 4;
+constexpr std::uint32_t ThumbnailOnlyPreview = 8;
 
-// CShrinkImage: the rows shrunk as they come
 class ThumbnailShrink
 {
 public:
-    // Alloc: false when a size is 0
     bool Alloc(std::uint32_t origWidth, std::uint32_t origHeight, std::uint16_t newWidth, std::uint16_t newHeight,
                std::uint32_t* outBuff, bool processTopDown)
     {
         Destroy();
         if (origWidth == 0 || origHeight == 0 || newWidth == 0 || newHeight == 0)
             return false;
-        // the coefficients, a cleared buffer
         rowCoeff_ = CreateCoeff(origWidth, newWidth, normCoeffX_);
         colCoeff_ = CreateCoeff(origHeight, newHeight, normCoeffY_);
         buff_.assign(3 * static_cast<size_t>(newWidth), 0);
@@ -40,10 +30,9 @@ public:
         newWidth_ = newWidth;
         processTopDown_ = processTopDown;
         yCoeff_ = colCoeff_.data();
-        normCoeff_ = normCoeffY_ * normCoeffX_; // the centre's and the right pixel's for a next round
-        yBndr_ = *yCoeff_++;                    // the section's last row
-        yCoeff_++;                              // the first row's coefficient skipped
-        // from the bottom: the last row first
+        normCoeff_ = normCoeffY_ * normCoeffX_;
+        yBndr_ = *yCoeff_++;
+        yCoeff_++;
         outLine_ = processTopDown_ ? outBuff : outBuff + static_cast<size_t>(newWidth) * (newHeight - 1);
         return true;
     }
@@ -77,13 +66,12 @@ public:
         {
             currPix = buff_.data();
             ptrXCoeff = rowCoeff_.data();
-            xBndr = *ptrXCoeff++; // the largest x
-            ptrXCoeff++;          // the row's first left coefficient is the centre's
-            xCoeff = *ptrXCoeff++; // the right one
+            xBndr = *ptrXCoeff++;
+            ptrXCoeff++;
+            xCoeff = *ptrXCoeff++;
             x2 = 0;
             if (y == yBndr_)
             {
-                // the section's last row: its coefficient, and the next section's first row's
                 const std::uint32_t yLastCoeff = *yCoeff_++;
                 if (y + 1 < origHeight_)
                 {
@@ -99,7 +87,7 @@ public:
                 xCoeff *= yLastCoeff;
                 const std::uint32_t midNewCoeff = yCoeff * normCoeffX_;
                 const std::uint32_t midCoeff = yLastCoeff * normCoeffX_;
-                std::uint32_t nextR = 0, nextG = 0, nextB = 0; // the next row's pixel
+                std::uint32_t nextR = 0, nextG = 0, nextB = 0;
                 for (x1 = 0; x1 + 1 < newWidth_; x1++)
                 {
                     for (; x2 < xBndr; x2++)
@@ -113,7 +101,7 @@ public:
                         nextG += midNewCoeff * g;
                         nextB += midNewCoeff * b;
                     }
-                    rgb = *inBuff++; // the rightmost pixel
+                    rgb = *inBuff++;
                     r = c0(rgb), g = c1(rgb), b = c2(rgb);
                     *outLine_++ = out((currPix[0] + xCoeff * r) >> 24, (currPix[1] + xCoeff * g) >> 24,
                                       (currPix[2] + xCoeff * b) >> 24);
@@ -134,7 +122,6 @@ public:
                     xNewCoeff = yCoeff * *ptrXCoeff;
                     xCoeff = yLastCoeff * *ptrXCoeff++;
                 }
-                // the last pixel: no next pixel's left part
                 for (; x2 < xBndr; x2++)
                 {
                     rgb = *inBuff++;
@@ -153,7 +140,7 @@ public:
                 currPix[0] = nextR + xNewCoeff * r;
                 currPix[1] = nextG + xNewCoeff * g;
                 currPix[2] = nextB + xNewCoeff * b;
-                if (!processTopDown_) // from the bottom: a row up
+                if (!processTopDown_)
                     outLine_ -= static_cast<size_t>(newWidth_) * 2;
             }
             else
@@ -202,7 +189,6 @@ public:
     }
 
 private:
-    // CreateCoeff: per new pixel the last old pixel it covers, the left one's and the right one's weights
     static std::vector<std::uint32_t> CreateCoeff(std::uint32_t origLen, std::uint16_t newLen, std::uint32_t& norm)
     {
         std::vector<std::uint32_t> res(3 * static_cast<size_t>(newLen));
@@ -212,12 +198,12 @@ private:
         for (std::uint32_t i = 0; i < newLen; i++)
         {
             sum += origLen;
-            boundary = sum / newLen; // the pixel the new boundary crosses
+            boundary = sum / newLen;
             lCoeff = norm - rCoeff;
             modulo = sum % newLen;
             if (modulo == 0)
             {
-                boundary--; // between two pixels: the left one
+                boundary--;
                 rCoeff = norm;
             }
             else
@@ -239,11 +225,9 @@ private:
     bool processTopDown_ = true;
 };
 
-// CSalamanderThumbnailMaker's state and its interface's work; 'cancelled' is the reader's stop (ICStopWork)
 class ThumbnailMakerCore
 {
 public:
-    // Clear: before the next thumbnail ('maxSize' the square's side; -1 keeps it)
     void Clear(int maxSize = -1)
     {
         error_ = false;
@@ -266,9 +250,8 @@ public:
     bool OnlyPreview() const { return (flags_ & ThumbnailOnlyPreview) != 0; }
     int Width() const { return realWidth_; }
     int Height() const { return realHeight_; }
-    const std::uint32_t* Pixels() const { return thumbnail_.data(); } // Width() x Height(), top-down
+    const std::uint32_t* Pixels() const { return thumbnail_.data(); }
 
-    // TransformThumbnail: the mirror and the turn left to do (the vertical mirror is already done)
     void Transform()
     {
         const std::uint32_t t = flags_ & (ThumbnailMirrorHor | ThumbnailRotate90CW);
@@ -310,8 +293,6 @@ public:
         }
     }
 
-    // HandleIncompleteImages: a picture cut short (no error, at least three thumbnail rows made) is
-    // finished in white so no earlier thumbnail shows through
     void HandleIncompleteImages(bool cancelled)
     {
         if (!error_ && nextLine_ < originalHeight_ && realHeight_ > 0 && nextLine_ >= (3 * originalHeight_ / realHeight_) &&
@@ -341,13 +322,12 @@ public:
         processTopDown_ = (flags & ThumbnailMirrorVert) == 0;
         if (originalWidth_ <= maxWidth_ && originalHeight_ <= maxHeight_)
         {
-            realWidth_ = originalWidth_; // copied as it is
+            realWidth_ = originalWidth_;
             realHeight_ = originalHeight_;
             shrink_ = false;
         }
         else
         {
-            // the proportions kept
             if (static_cast<double>(maxWidth_) / maxHeight_ < static_cast<double>(originalWidth_) / originalHeight_)
             {
                 realWidth_ = maxWidth_;
@@ -360,7 +340,7 @@ public:
                 realWidth_ = static_cast<int>(static_cast<double>(maxHeight_) /
                                               (static_cast<double>(originalHeight_) / originalWidth_));
             }
-            if (realWidth_ < 1) // never 0: rather the proportions broken
+            if (realWidth_ < 1)
                 realWidth_ = 1;
             if (realHeight_ < 1)
                 realHeight_ = 1;
@@ -384,7 +364,6 @@ public:
 
     bool GetCancelProcessing(bool cancelled) const { return error_ || nextLine_ >= originalHeight_ || cancelled; }
 
-    // ProcessBuffer: 'buffer' nullptr is GetBuffer's; true while rows are still expected
     bool ProcessBuffer(const void* buffer, int rowsCount, bool cancelled)
     {
         if (error_ || nextLine_ >= originalHeight_ || cancelled || nextLine_ == -1)
@@ -433,9 +412,9 @@ public:
     void SetError() { error_ = true; }
 
 private:
-    std::vector<std::uint32_t> buffer_;    // the plugin's rows
-    std::vector<std::uint32_t> thumbnail_; // the shrunk picture
-    std::vector<std::uint32_t> aux_;       // TransformThumbnail's
+    std::vector<std::uint32_t> buffer_;
+    std::vector<std::uint32_t> thumbnail_;
+    std::vector<std::uint32_t> aux_;
     bool error_ = false;
     int nextLine_ = -1;
     int maxWidth_ = 0, maxHeight_ = 0;

@@ -14,7 +14,7 @@
 #include "resource.rh2"
 #include "texts.rh2"
 
-#include "mainwindow/QtMainFrameSpec.h" // QtMenuPopupRow
+#include "mainwindow/QtMainFrameSpec.h"
 
 #include <QPointer>
 
@@ -38,8 +38,6 @@ bool ReadViewerOffset(const std::wstring& text, bool hex, std::uint64_t& value)
            value <= static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)());
 }
 
-// HistoryComboBox's check in HEX-mode: hex digits, spaces and quoted text; the first character that is not, or
-// an unclosed quote's; npos when the text is good
 size_t HexPatternError(const std::wstring& text)
 {
     size_t pos = 0, lastQuotes = std::wstring::npos;
@@ -59,7 +57,7 @@ size_t HexPatternError(const std::wstring& text)
         pos = lastQuotes;
     return pos < text.size() ? pos : std::wstring::npos;
 }
-} // namespace
+}
 
 const SalLangDialog* QtViewerFindDialog::Template(const CLanguageCatalog& catalog)
 {
@@ -71,9 +69,6 @@ QtViewerFindDialog::QtViewerFindDialog(const CLanguageCatalog& catalog, const Qt
                                        const std::wstring& seedText, const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner), catalog_(catalog), options_(options), history_(history)
 {
-    // Transfer (ttDataToWindow): the boxes, the text (the history in the list), then the selection's seed: hex
-    // pairs in HEX-mode, else the bytes as code-page text; the direction and the options. WM_INITDIALOG: HEX-mode
-    // disabled (and unchecked) with Regular expression; the expressions' button an arrow
     SetChecked(IDC_FINDHEX, options_.hex);
     SetChecked(IDC_VIEWREGEXP, options_.regular);
     if (auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDC_FINDTEXT)))
@@ -89,13 +84,13 @@ QtViewerFindDialog::QtViewerFindDialog(const CLanguageCatalog& catalog, const Qt
                     text = seeded;
             }
             else if (!seedText.empty())
-                text = seedText; // GetFindTextW: decoded text's characters
+                text = seedText;
             else if (sally::legacy_search::DecodeAcp(reinterpret_cast<const char*>(seed.data()), seed.size(), seeded) &&
                      !seeded.empty())
                 text = seeded;
         }
         combo->SetText(text);
-        combo->SetEditSelection(0, -1); // the dialog manager's focus selects an edit's text (DLGC_HASSETSEL)
+        combo->SetEditSelection(0, -1);
         combo->SetChanged([this] { HexValidation(); });
     }
     if (auto* radio = dynamic_cast<QtDialogCheck*>(Control(options_.forward ? IDC_SFORWARD : IDC_SBACKWARD)))
@@ -107,7 +102,7 @@ QtViewerFindDialog::QtViewerFindDialog(const CLanguageCatalog& catalog, const Qt
     if (options_.regular)
         SetChecked(IDC_FINDHEX, false);
     if (auto* browse = dynamic_cast<QtDialogPushButton*>(Control(IDC_REGEXP_BROWSE)))
-        browse->SetSallyButton(QtDialogPushButton::SallyRightArrow); // ChangeToArrowButton
+        browse->SetSallyButton(QtDialogPushButton::SallyRightArrow);
 }
 
 bool QtViewerFindDialog::Checked(std::uint32_t id) const
@@ -124,7 +119,7 @@ void QtViewerFindDialog::SetChecked(std::uint32_t id, bool checked)
 
 void QtViewerFindDialog::Clicked(std::uint32_t id)
 {
-    if (id == IDC_VIEWREGEXP) // Regular expression: HEX-mode disabled and unchecked
+    if (id == IDC_VIEWREGEXP)
     {
         const bool regular = Checked(IDC_VIEWREGEXP);
         if (QtDialogControl* hex = Control(IDC_FINDHEX))
@@ -133,7 +128,7 @@ void QtViewerFindDialog::Clicked(std::uint32_t id)
             SetChecked(IDC_FINDHEX, false);
         Repaint();
     }
-    else if (id == IDC_FINDHEX && Checked(IDC_FINDHEX)) // HEX-mode: Case sensitive on
+    else if (id == IDC_FINDHEX && Checked(IDC_FINDHEX))
     {
         SetChecked(IDC_CASESENSITIVE, true);
         Repaint();
@@ -152,9 +147,6 @@ void QtViewerFindDialog::Command(std::uint32_t id)
 
 void QtViewerFindDialog::ExpressionsMenu()
 {
-    // TrackExecuteMenu(RegularExpressionItems) at the button's right top: the piece replaces the combo's selection
-    // (ReplaceText), EIF_CURSOR_1/2 the caret one or two characters back, the focus to the text; any piece but
-    // Help turns Regular expression on (BN_CLICKED: HEX-mode off and disabled)
     const QtDialogControl* button = Control(IDC_REGEXP_BROWSE);
     if (!openMenu_ || button == nullptr)
         return;
@@ -183,7 +175,6 @@ void QtViewerFindDialog::ExpressionsMenu()
         }
         if (auto* combo = dynamic_cast<QtDialogCombo*>(self->Control(IDC_FINDTEXT)))
         {
-            // the caret as it is after the piece, kept when the focus (which selects the text) comes back
             combo->ReplaceSelection(piece.text, piece.back);
             const int caret = combo->SelectionEnd();
             self->SetFocusToId(IDC_FINDTEXT);
@@ -200,8 +191,6 @@ void QtViewerFindDialog::ExpressionsMenu()
 
 void QtViewerFindDialog::HexValidation()
 {
-    // CBN_EDITUPDATE with HEX-mode (and no expression): DoHexValidation spaces the text as pairs, the
-    // selection kept with it
     if (Checked(IDC_VIEWREGEXP) || !Checked(IDC_FINDHEX))
         return;
     auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDC_FINDTEXT));
@@ -220,7 +209,6 @@ void QtViewerFindDialog::HexValidation()
 
 bool QtViewerFindDialog::Validate()
 {
-    // HistoryComboBox in HEX-mode: a text that is not a hex pattern refused, its bad character selected
     if (Checked(IDC_VIEWREGEXP) || !Checked(IDC_FINDHEX))
         return true;
     auto* combo = dynamic_cast<QtDialogCombo*>(Control(IDC_FINDTEXT));
@@ -238,8 +226,6 @@ bool QtViewerFindDialog::Validate()
 
 void QtViewerFindDialog::TransferFromControls()
 {
-    // Transfer (ttDataFromWindow): the options; a text not empty to the front of the history (moved there when
-    // it is in it already, the last one dropped when it is full)
     options_.hex = Checked(IDC_FINDHEX);
     options_.regular = Checked(IDC_VIEWREGEXP);
     if (const auto* combo = dynamic_cast<const QtDialogCombo*>(Control(IDC_FINDTEXT)))
@@ -267,7 +253,6 @@ QtViewerGoToDialog::QtViewerGoToDialog(const CLanguageCatalog& catalog, std::int
                                        const QtControlPainter& painter, QWidget* owner)
     : QtDialogHost(*Template(catalog), painter, owner), catalog_(catalog), offset_(offset), hex_(hex)
 {
-    // Transfer (ttDataToWindow): the HEX box, the offset in its base, all of it selected
     if (auto* check = dynamic_cast<QtDialogCheck*>(Control(IDC_VGTO_HEX)))
         check->SetChecked(hex_);
     if (auto* edit = dynamic_cast<QtDialogEdit*>(Control(IDE_VGTO_OFFSET)))
@@ -286,7 +271,6 @@ bool QtViewerGoToDialog::HexChecked() const
 
 void QtViewerGoToDialog::Clicked(std::uint32_t id)
 {
-    // the HEX box: the number read in the other base (quietly; nothing when it is no number) and written in this
     if (id != IDC_VGTO_HEX)
         return;
     auto* edit = dynamic_cast<QtDialogEdit*>(Control(IDE_VGTO_OFFSET));
@@ -301,7 +285,6 @@ void QtViewerGoToDialog::Clicked(std::uint32_t id)
 
 bool QtViewerGoToDialog::Validate()
 {
-    // Validate: EditLine's number check ("Invalid number.", the edit focused, its text selected)
     auto* edit = dynamic_cast<QtDialogEdit*>(Control(IDE_VGTO_OFFSET));
     std::uint64_t value = 0;
     if (edit && ReadViewerOffset(edit->Text(), HexChecked(), value))
@@ -316,4 +299,4 @@ bool QtViewerGoToDialog::Validate()
         edit->SetEditSelection(0, -1);
     return false;
 }
-} // namespace sally::qt
+}

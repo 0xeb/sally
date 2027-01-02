@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 1997-2026 Simon Tatham and contributors
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Compile the unchanged event facilities with an explicit library lifetime.
+
 #include "../../putty/upstream/callback.c"
 #include "../../putty/upstream/timing.c"
 

@@ -4,13 +4,9 @@
 // SPDX-FileCopyrightText: 2008 Reece H. Dunn
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: LGPL-2.1-or-later
+
 #pragma once
 
-// The themed check box, radio button and group box as comctl32 v6 lays them out (Wine 11
-// dlls/comctl32/button.c: CB_ThemedPaint, GB_ThemedPaint, get_box_rect, BUTTON_PositionRect,
-// BUTTON_GetTextMargin) for a text-only button: where the visual style's glyph, the text and the
-// focus rectangle go, and where a group box's frame and caption go. Toolkit-neutral: the caller
-// measures the text and asks the style for its sizes, then draws.
 #include <cstdint>
 
 struct ButtonLayoutRect
@@ -24,16 +20,14 @@ struct ButtonLayoutRect
     }
 };
 
-constexpr std::uint32_t ButtonStyleLeftText = 0x00000020; // BS_LEFTTEXT
-constexpr std::uint32_t ButtonStyleLeft = 0x00000100;     // BS_LEFT
-constexpr std::uint32_t ButtonStyleRight = 0x00000200;    // BS_RIGHT
-constexpr std::uint32_t ButtonStyleCenter = 0x00000300;   // BS_CENTER
-constexpr std::uint32_t ButtonStyleTop = 0x00000400;      // BS_TOP
-constexpr std::uint32_t ButtonStyleBottom = 0x00000800;   // BS_BOTTOM
-constexpr std::uint32_t ButtonStyleVCenter = 0x00000C00;  // BS_VCENTER
+constexpr std::uint32_t ButtonStyleLeftText = 0x00000020;
+constexpr std::uint32_t ButtonStyleLeft = 0x00000100;
+constexpr std::uint32_t ButtonStyleRight = 0x00000200;
+constexpr std::uint32_t ButtonStyleCenter = 0x00000300;
+constexpr std::uint32_t ButtonStyleTop = 0x00000400;
+constexpr std::uint32_t ButtonStyleBottom = 0x00000800;
+constexpr std::uint32_t ButtonStyleVCenter = 0x00000C00;
 
-// BUTTON_PositionRect for a check box's, radio button's or group box's text, with the one-pixel
-// text margin a text-only button has; 'groupBox': top aligned unless the style says otherwise
 inline ButtonLayoutRect ButtonPositionText(std::uint32_t style, const ButtonLayoutRect& outer, int width, int height,
                                            bool groupBox)
 {
@@ -41,7 +35,7 @@ inline ButtonLayoutRect ButtonPositionText(std::uint32_t style, const ButtonLayo
     ButtonLayoutRect inner;
     std::uint32_t horizontal = style & ButtonStyleCenter;
     if (horizontal == 0)
-        horizontal = ButtonStyleLeft; // check boxes, radio buttons and group boxes do not centre
+        horizontal = ButtonStyleLeft;
     std::uint32_t vertical = style & ButtonStyleVCenter;
     if (vertical == 0 && groupBox)
         vertical = ButtonStyleTop;
@@ -76,14 +70,11 @@ inline ButtonLayoutRect ButtonPositionText(std::uint32_t style, const ButtonLayo
 
 struct ThemedCheckLayout
 {
-    ButtonLayoutRect box;   // the style's glyph (BP_CHECKBOX, BP_RADIOBUTTON)
-    ButtonLayoutRect text;  // the text, drawn with DrawThemeText
-    ButtonLayoutRect focus; // DrawFocusRect when focused
+    ButtonLayoutRect box;
+    ButtonLayoutRect text;
+    ButtonLayoutRect focus;
 };
 
-// CB_ThemedPaint: 'content' the part's content rectangle within the client, 'boxWidth' and
-// 'boxHeight' the glyph's size (GetThemePartSize), 'zeroWidth' the font's width of '0'
-// (GetCharWidth), the text's extent (DrawText DT_CALCRECT, single line)
 inline ThemedCheckLayout ThemedCheckButtonLayout(std::uint32_t style, bool exRight, const ButtonLayoutRect& content,
                                                  int boxWidth, int boxHeight, int zeroWidth, int textWidth,
                                                  int textHeight)
@@ -100,10 +91,8 @@ inline ThemedCheckLayout ThemedCheckButtonLayout(std::uint32_t style, bool exRig
     std::uint32_t textStyle = style;
     if (exRight)
         textStyle |= ButtonStyleRight;
-    // the text alone (no image): positioned within the label rectangle
     l.text = ButtonPositionText(textStyle, label, textWidth, textHeight, false);
     label = l.text;
-    // get_box_rect: beside the text, the box's own height centred on the label's
     ButtonLayoutRect box = content;
     if (textLeft)
         box.left = box.right - boxWidth;
@@ -136,7 +125,6 @@ inline ThemedCheckLayout ThemedCheckButtonLayout(std::uint32_t style, bool exRig
         box.bottom = box.top + boxHeight;
     }
     l.box = box;
-    // the focus around the text, a pixel wider each side, kept within the label rectangle
     ButtonLayoutRect focus = label;
     focus.left--;
     focus.right++;
@@ -150,11 +138,10 @@ inline ThemedCheckLayout ThemedCheckButtonLayout(std::uint32_t style, bool exRig
 
 struct ThemedGroupBoxLayout
 {
-    ButtonLayoutRect frame; // BP_GROUPBOX drawn here (its content left alone)
-    ButtonLayoutRect text;  // the caption: its background filled, the text drawn
+    ButtonLayoutRect frame;
+    ButtonLayoutRect text;
 };
 
-// GB_ThemedPaint: the frame half a line below the top, the caption 7 pixels in (and the text margin)
 inline ThemedGroupBoxLayout ThemedGroupBoxLayoutFor(std::uint32_t style, const ButtonLayoutRect& client, int fontHeight,
                                                     int textWidth, int textHeight)
 {

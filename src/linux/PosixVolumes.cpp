@@ -130,28 +130,6 @@ VolumeEntry EntryOf(const Mount& m, VolumeKind kind)
 }
 }
 
-bool SalTreeMountIsLocal(const std::string& path)
-{
-#ifdef __APPLE__
-    struct statfs fs{};
-    return statfs(path.c_str(), &fs) == 0 && (fs.f_flags & MNT_LOCAL) != 0;
-#else
-    std::ifstream in("/proc/self/mountinfo");
-    size_t longest = 0;
-    bool local = false;
-    for (std::string line; std::getline(in, line);)
-    {
-        Mount m;
-        if (ParseLine(line, m) && (m.point == "/" || Under(path, m.point)) && m.point.size() >= longest)
-        {
-            longest = m.point.size();
-            local = kNetwork.count(m.type) == 0 && m.type != "autofs";
-        }
-    }
-    return in.eof() && local;
-#endif
-}
-
 std::vector<VolumeEntry> SalVolumesFromMountInfo(const std::string& mountInfo, const std::string& home,
                                                  const std::function<bool(unsigned, unsigned)>& removable)
 {
